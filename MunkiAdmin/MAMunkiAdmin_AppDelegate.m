@@ -2266,6 +2266,17 @@ DDLogLevel ddLogLevel;
     if ([self.defaults boolForKey:@"makecatalogsSkipPkgCheck"]) {
         [makecatalogsArgs addObject:@"--skip-pkg-check"];
     }
+    // Verify installer item hashes option (Munki 7.4+). makecatalogs only
+    // checks hashes as part of the installer item checks, so it has no
+    // effect together with --skip-pkg-check.
+    else if ([self.defaults boolForKey:@"makecatalogsCheckHashes"]) {
+        if ([[MAMunkiRepositoryManager sharedManager] makecatalogsSupportsCheckHashes]) {
+            [makecatalogsArgs addObject:@"--check-hashes"];
+        } else {
+            DDLogInfo(@"Not verifying installer item hashes, makecatalogs version %@ does not support --check-hashes",
+                      [[MAMunkiRepositoryManager sharedManager] makecatalogsVersion]);
+        }
+    }
     
     [makecatalogsArgs addObject:[self.repoURL path]];
     task.arguments = makecatalogsArgs;

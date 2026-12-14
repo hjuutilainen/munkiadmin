@@ -3458,9 +3458,11 @@ static dispatch_queue_t serialQueue;
         [task setStandardOutput:pipe];
         [task launch];
         NSData *outputData = [filehandle readDataToEndOfFile];
-        NSString *results;
-        results = [[NSString alloc] initWithData:outputData encoding:NSUTF8StringEncoding];
-        self.makepkginfoVersion = results;
+        NSString *results = [self versionStringFromToolOutput:outputData];
+        // The version is bound to the UI, update it on the main thread
+        dispatch_async(dispatch_get_main_queue(), ^{
+            self.makepkginfoVersion = results;
+        });
     });
 }
 
@@ -3476,10 +3478,42 @@ static dispatch_queue_t serialQueue;
         [task setStandardOutput:pipe];
         [task launch];
         NSData *outputData = [filehandle readDataToEndOfFile];
-        NSString *results;
-        results = [[NSString alloc] initWithData:outputData encoding:NSUTF8StringEncoding];
-        self.makecatalogsVersion = results;
+        NSString *results = [self versionStringFromToolOutput:outputData];
+        // The version is bound to the UI, update it on the main thread
+        dispatch_async(dispatch_get_main_queue(), ^{
+            self.makecatalogsVersion = results;
+        });
     });
+}
+
+/*
+ Munki tools print their version (for example "7.4.2.5903") followed by
+ a newline. Return it without surrounding whitespace, or nil if there
+ was no output.
+ */
+- (NSString *)versionStringFromToolOutput:(NSData *)outputData
+{
+    NSString *output = [[NSString alloc] initWithData:outputData encoding:NSUTF8StringEncoding];
+    NSString *trimmed = [output stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    return ([trimmed length] > 0) ? trimmed : nil;
+}
+
++ (NSSet *)keyPathsForValuesAffectingMakecatalogsSupportsCheckHashes
+{
+    return [NSSet setWithObject:@"makecatalogsVersion"];
+}
+
+/*
+ The --check-hashes option was added to makecatalogs in Munki 7.4.
+ Older versions exit with an error if they are given an unknown option.
+ */
+- (BOOL)makecatalogsSupportsCheckHashes
+{
+    NSString *version = self.makecatalogsVersion;
+    if (!version) {
+        return NO;
+    }
+    return ([version compare:@"7.4" options:NSNumericSearch] != NSOrderedAscending);
 }
 
 - (void)updateMunkiVersions

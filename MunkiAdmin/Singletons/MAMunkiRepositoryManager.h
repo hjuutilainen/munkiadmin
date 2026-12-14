@@ -33,6 +33,7 @@
 @property NSUInteger lengthForUniqueCatalogTitles;
 @property (readonly, strong) NSString *makepkginfoVersion;
 @property (readonly, strong) NSString *makecatalogsVersion;
+@property (readonly) BOOL makecatalogsSupportsCheckHashes;
 @property (strong) NSDictionary *pkginfoBasicKeyMappings;
 @property (strong) NSDictionary *pkginfoArrayKeyMappings;
 @property (readonly, strong) NSArray *pkginfoAssimilateKeys;

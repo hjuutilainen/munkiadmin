@@ -32,11 +32,11 @@
             <point key="canvasLocation" x="13" y="111"/>
         </window>
         <customView id="4" userLabel="General">
-            <rect key="frame" x="0.0" y="0.0" width="540" height="359"/>
+            <rect key="frame" x="0.0" y="0.0" width="540" height="379"/>
             <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
             <subviews>
                 <textField verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="37">
-                    <rect key="frame" x="71" y="278" width="88" height="17"/>
+                    <rect key="frame" x="71" y="298" width="88" height="17"/>
                     <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                     <textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" sendsActionOnEndEditing="YES" alignment="right" title="When saving:" id="38">
                         <font key="font" metaFont="system"/>
@@ -54,7 +54,7 @@
                     </textFieldCell>
                 </textField>
                 <textField verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="118">
-                    <rect key="frame" x="83" y="321" width="76" height="17"/>
+                    <rect key="frame" x="83" y="341" width="76" height="17"/>
                     <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                     <textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" sendsActionOnEndEditing="YES" alignment="right" title="On Startup:" id="125">
                         <font key="font" metaFont="system"/>
@@ -63,7 +63,7 @@
                     </textFieldCell>
                 </textField>
                 <popUpButton verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="119">
-                    <rect key="frame" x="163" y="315" width="235" height="26"/>
+                    <rect key="frame" x="163" y="335" width="235" height="26"/>
                     <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                     <popUpButtonCell key="cell" type="push" title="Prompt to select a repository" bezelStyle="rounded" alignment="left" lineBreakMode="truncatingTail" state="on" borderStyle="borderAndBezel" imageScaling="proportionallyDown" inset="2" selectedItem="123" id="120">
                         <behavior key="behavior" lightByBackground="YES" lightByGray="YES"/>
@@ -81,7 +81,7 @@
                     </connections>
                 </popUpButton>
                 <button fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="39">
-                    <rect key="frame" x="163" y="237" width="357" height="18"/>
+                    <rect key="frame" x="163" y="257" width="357" height="18"/>
                     <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                     <buttonCell key="cell" type="check" title="Run makecatalogs" bezelStyle="regularSquare" imagePosition="left" alignment="left" state="on" inset="2" id="40">
                         <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
@@ -92,7 +92,7 @@
                     </connections>
                 </button>
                 <button toolTip="Adds --force option to makecatalogs command" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="Ty4-GS-RZX">
-                    <rect key="frame" x="183" y="217" width="157" height="18"/>
+                    <rect key="frame" x="183" y="237" width="157" height="18"/>
                     <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                     <buttonCell key="cell" type="check" title="Disable sanity checks" bezelStyle="regularSquare" imagePosition="left" alignment="left" state="on" inset="2" id="LCh-sQ-L7G">
                         <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
@@ -104,7 +104,7 @@
                     </connections>
                 </button>
                 <button fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="7wR-no-LHF">
-                    <rect key="frame" x="183" y="197" width="214" height="18"/>
+                    <rect key="frame" x="183" y="217" width="214" height="18"/>
                     <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                     <string key="toolTip">Adds --skip-pkg-check option to makecatalogs command
 </string>
@@ -117,8 +117,38 @@
                         <binding destination="12" name="value" keyPath="values.makecatalogsSkipPkgCheck" id="BDt-di-er6"/>
                     </connections>
                 </button>
+                <button fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="ChH-7a-B01">
+                    <rect key="frame" x="183" y="197" width="230" height="18"/>
+                    <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+                    <string key="toolTip">Adds --check-hashes option to makecatalogs command. Each installer_item_hash is compared with the installer item in the repository, and items that don't match are left out of the catalogs unless sanity checks are disabled. Reads every installer item, so it can be slow on large repositories. Requires Munki tools 7.4 or later and has no effect when checking of pkg existence is skipped.</string>
+                    <buttonCell key="cell" type="check" title="Verify installer item hashes" bezelStyle="regularSquare" imagePosition="left" alignment="left" inset="2" id="ChH-7a-B02">
+                        <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
+                        <font key="font" metaFont="system"/>
+                    </buttonCell>
+                    <connections>
+                        <binding destination="12" name="enabled" keyPath="values.UpdateCatalogsOnSave" id="ChH-7a-E01"/>
+                        <binding destination="12" name="enabled2" keyPath="values.makecatalogsSkipPkgCheck" previousBinding="ChH-7a-E01" id="ChH-7a-E02">
+                            <dictionary key="options">
+                                <integer key="NSMultipleValuesPlaceholder" value="-1"/>
+                                <integer key="NSNoSelectionPlaceholder" value="-1"/>
+                                <integer key="NSNotApplicablePlaceholder" value="-1"/>
+                                <integer key="NSNullPlaceholder" value="-1"/>
+                                <string key="NSValueTransformerName">NSNegateBoolean</string>
+                            </dictionary>
+                        </binding>
+                        <binding destination="328" name="enabled3" keyPath="makecatalogsSupportsCheckHashes" previousBinding="ChH-7a-E02" id="ChH-7a-E03">
+                            <dictionary key="options">
+                                <integer key="NSMultipleValuesPlaceholder" value="-1"/>
+                                <integer key="NSNoSelectionPlaceholder" value="-1"/>
+                                <integer key="NSNotApplicablePlaceholder" value="-1"/>
+                                <integer key="NSNullPlaceholder" value="-1"/>
+                            </dictionary>
+                        </binding>
+                        <binding destination="12" name="value" keyPath="values.makecatalogsCheckHashes" id="ChH-7a-V01"/>
+                    </connections>
+                </button>
                 <button fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="43">
-                    <rect key="frame" x="163" y="257" width="286" height="18"/>
+                    <rect key="frame" x="163" y="277" width="286" height="18"/>
                     <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                     <buttonCell key="cell" type="check" title="Write changed manifest files to repository" bezelStyle="regularSquare" imagePosition="left" alignment="left" state="on" inset="2" id="44">
                         <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
@@ -129,7 +159,7 @@
                     </connections>
                 </button>
                 <button fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="41">
-                    <rect key="frame" x="163" y="277" width="280" height="18"/>
+                    <rect key="frame" x="163" y="297" width="280" height="18"/>
                     <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                     <buttonCell key="cell" type="check" title="Write changed pkginfo files to repository" bezelStyle="regularSquare" imagePosition="left" alignment="left" state="on" inset="2" id="42">
                         <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
