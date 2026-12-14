@@ -181,7 +181,7 @@ DDLogLevel ddLogLevel;
         for (StringObjectMO *requiresItem in self.sourcePkginfo.requirements) {
             StringObjectMO *newRequiredPkgInfo = [NSEntityDescription insertNewObjectForEntityForName:@"StringObject" inManagedObjectContext:moc];
             newRequiredPkgInfo.title = requiresItem.title;
-            newRequiredPkgInfo.typeString = @"package";
+            newRequiredPkgInfo.typeString = @"requires";
             [self.targetPkginfo addRequirementsObject:newRequiredPkgInfo];
         }
     }
@@ -193,7 +193,7 @@ DDLogLevel ddLogLevel;
         for (StringObjectMO *updateForItem in self.sourcePkginfo.updateFor) {
             StringObjectMO *newUpdateForItem = [NSEntityDescription insertNewObjectForEntityForName:@"StringObject" inManagedObjectContext:moc];
             newUpdateForItem.title = updateForItem.title;
-            newUpdateForItem.typeString = @"package";
+            newUpdateForItem.typeString = @"updateFor";
             [self.targetPkginfo addUpdateForObject:newUpdateForItem];
         }
     }

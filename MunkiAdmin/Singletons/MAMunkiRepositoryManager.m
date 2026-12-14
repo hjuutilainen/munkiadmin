@@ -244,7 +244,7 @@ static dispatch_queue_t serialQueue;
         for (StringObjectMO *requiresItem in source.requirements) {
             StringObjectMO *newRequiredPkgInfo = [NSEntityDescription insertNewObjectForEntityForName:@"StringObject" inManagedObjectContext:moc];
             newRequiredPkgInfo.title = requiresItem.title;
-            newRequiredPkgInfo.typeString = @"package";
+            newRequiredPkgInfo.typeString = @"requires";
             [target addRequirementsObject:newRequiredPkgInfo];
         }
     } else if ([type isEqualToString:@"supported_architectures"]) {
@@ -258,7 +258,7 @@ static dispatch_queue_t serialQueue;
         for (StringObjectMO *updateForItem in source.updateFor) {
             StringObjectMO *newUpdateForItem = [NSEntityDescription insertNewObjectForEntityForName:@"StringObject" inManagedObjectContext:moc];
             newUpdateForItem.title = updateForItem.title;
-            newUpdateForItem.typeString = @"package";
+            newUpdateForItem.typeString = @"updateFor";
             [target addUpdateForObject:newUpdateForItem];
         }
     }

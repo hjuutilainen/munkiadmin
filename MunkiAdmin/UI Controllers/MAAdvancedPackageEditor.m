@@ -85,7 +85,7 @@ NSString *stringObjectPboardType = @"stringObjectPboardType";
     if (returnCode == NSModalResponseCancel) return;
     
     for (StringObjectMO *selectedItem in [pkginfoSelector selectionAsStringObjects]) {
-        selectedItem.typeString = @"package";
+        selectedItem.typeString = @"requires";
         [self.pkginfoToEdit addRequirementsObject:selectedItem];
     }
 }
@@ -103,7 +103,7 @@ NSString *stringObjectPboardType = @"stringObjectPboardType";
     if (returnCode == NSModalResponseCancel) return;
     
     for (StringObjectMO *selectedItem in [pkginfoSelector selectionAsStringObjects]) {
-        selectedItem.typeString = @"package";
+        selectedItem.typeString = @"updateFor";
         [self.pkginfoToEdit addUpdateForObject:selectedItem];
     }
 }
