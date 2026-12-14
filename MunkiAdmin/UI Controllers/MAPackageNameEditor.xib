@@ -9,6 +9,7 @@
         <customObject id="-2" userLabel="File's Owner" customClass="MAPackageNameEditor">
             <connections>
                 <outlet property="changeDescriptionsArrayController" destination="40" id="56"/>
+                <outlet property="descriptionColumn" destination="35" id="RnD-9c-T01"/>
                 <outlet property="window" destination="1" id="20"/>
             </connections>
         </customObject>
@@ -130,18 +131,17 @@ Gw
                                     <color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
                                     <color key="gridColor" name="gridColor" catalog="System" colorSpace="catalog"/>
                                     <tableColumns>
-                                        <tableColumn width="25" minWidth="10" maxWidth="3.4028234663852886e+38" id="58">
+                                        <tableColumn width="25" minWidth="25" maxWidth="25" id="58">
                                             <tableHeaderCell key="headerCell" lineBreakMode="truncatingTail" borderStyle="border" alignment="left">
                                                 <color key="textColor" name="headerTextColor" catalog="System" colorSpace="catalog"/>
                                                 <color key="backgroundColor" name="headerColor" catalog="System" colorSpace="catalog"/>
                                             </tableHeaderCell>
                                             <imageCell key="dataCell" controlSize="small" refusesFirstResponder="YES" alignment="left" imageScaling="proportionallyDown" id="61"/>
-                                            <tableColumnResizingMask key="resizingMask" resizeWithTable="YES" userResizable="YES"/>
                                             <connections>
                                                 <binding destination="40" name="value" keyPath="arrangedObjects.icon" id="62"/>
                                             </connections>
                                         </tableColumn>
-                                        <tableColumn editable="NO" width="398" minWidth="40" maxWidth="1000" id="35">
+                                        <tableColumn editable="NO" width="398" minWidth="40" maxWidth="3.4028234663852886e+38" id="35">
                                             <tableHeaderCell key="headerCell" lineBreakMode="truncatingTail" borderStyle="border" alignment="left">
                                                 <color key="textColor" name="headerTextColor" catalog="System" colorSpace="catalog"/>
                                                 <color key="backgroundColor" white="0.33333298560000002" alpha="1" colorSpace="calibratedWhite"/>

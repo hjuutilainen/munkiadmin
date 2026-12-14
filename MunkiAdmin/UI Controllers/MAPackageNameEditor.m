@@ -277,6 +277,41 @@
     [self setChangeDescriptions:[NSArray arrayWithArray:changeDescriptionsForPackage]];
     self.changedName = self.packageToRename.munki_name;
     self.oldName = self.packageToRename.munki_name;
+    [self updateDescriptionColumnWidth];
+}
+
+/*
+ Make the description column at least as wide as its longest entry so
+ long manifest/condition paths are never truncated. The table scrolls
+ horizontally when the window is narrower than that, and the column
+ still grows with the window (it is the last column) when it is wider.
+ */
+- (void)updateDescriptionColumnWidth
+{
+    // The editor window is reused, make sure the nib is loaded before
+    // touching the column
+    (void)[self window];
+    if (!self.descriptionColumn) {
+        return;
+    }
+
+    NSFont *font = [(NSCell *)self.descriptionColumn.dataCell font] ?: [NSFont systemFontOfSize:[NSFont smallSystemFontSize]];
+    NSDictionary *attributes = @{NSFontAttributeName: font};
+    CGFloat longest = 0.0;
+    for (NSDictionary *changeDescription in self.changeDescriptions) {
+        NSString *title = changeDescription[@"title"];
+        if (title) {
+            longest = MAX(longest, ceil([title sizeWithAttributes:attributes].width));
+        }
+    }
+
+    // Leave room for the cell's own text insets
+    CGFloat minimumWidth = MAX(40.0, longest + 12.0);
+    self.descriptionColumn.minWidth = minimumWidth;
+    if (self.descriptionColumn.width < minimumWidth) {
+        self.descriptionColumn.width = minimumWidth;
+    }
+    [self.descriptionColumn.tableView sizeLastColumnToFit];
 }
 
 

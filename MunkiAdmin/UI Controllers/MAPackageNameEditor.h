@@ -23,5 +23,6 @@
 @property (strong) NSString *oldName;
 @property (strong) NSArray *changeDescriptions;
 @property (weak) IBOutlet NSArrayController *changeDescriptionsArrayController;
+@property (weak) IBOutlet NSTableColumn *descriptionColumn;
 
 @end
