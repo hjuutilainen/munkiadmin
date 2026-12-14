@@ -748,7 +748,7 @@ static dispatch_queue_t serialQueue;
         else if (aReference.requiresReference) {
             [requiresItemsWithVersion addObject:aReference];
         } else if (aReference.updateForReference) {
-            [updateForItems addObject:aReference];
+            [updateForItemsWithVersion addObject:aReference];
         }
     }
     
