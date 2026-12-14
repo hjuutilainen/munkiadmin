@@ -29,6 +29,7 @@ NS_ASSUME_NONNULL_BEGIN
 @class OptionalInstallMO;
 @class StringObjectMO;
 @class StringObjectMO;
+@class StringObjectMO;
 
 @class NSObject;
 
@@ -122,6 +123,9 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, strong, nullable) NSSet<StringObjectMO*> *optionalInstallsFaster;
 - (nullable NSMutableSet<StringObjectMO*>*)optionalInstallsFasterSet;
 
+@property (nonatomic, strong, nullable) NSSet<StringObjectMO*> *optionalUninstalls;
+- (nullable NSMutableSet<StringObjectMO*>*)optionalUninstallsSet;
+
 @property (nonatomic, strong, nullable) NSSet<StringObjectMO*> *referencingManifests;
 - (nullable NSMutableSet<StringObjectMO*>*)referencingManifestsSet;
 
@@ -138,6 +142,8 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, readonly, nullable) NSArray *allManagedUpdates;
 
 @property (nonatomic, readonly, nullable) NSArray *allOptionalInstalls;
+
+@property (nonatomic, readonly, nullable) NSArray *allOptionalUninstalls;
 
 @property (nonatomic, readonly, nullable) NSArray *allReferencingManifests;
 
@@ -279,6 +285,14 @@ NS_ASSUME_NONNULL_BEGIN
 
 @end
 
+@interface _ManifestMO (OptionalUninstallsCoreDataGeneratedAccessors)
+- (void)addOptionalUninstalls:(NSSet<StringObjectMO*>*)value_;
+- (void)removeOptionalUninstalls:(NSSet<StringObjectMO*>*)value_;
+- (void)addOptionalUninstallsObject:(StringObjectMO*)value_;
+- (void)removeOptionalUninstallsObject:(StringObjectMO*)value_;
+
+@end
+
 @interface _ManifestMO (ReferencingManifestsCoreDataGeneratedAccessors)
 - (void)addReferencingManifests:(NSSet<StringObjectMO*>*)value_;
 - (void)removeReferencingManifests:(NSSet<StringObjectMO*>*)value_;
@@ -376,6 +390,9 @@ NS_ASSUME_NONNULL_BEGIN
 - (NSMutableSet<StringObjectMO*>*)primitiveOptionalInstallsFaster;
 - (void)setPrimitiveOptionalInstallsFaster:(NSMutableSet<StringObjectMO*>*)value;
 
+- (NSMutableSet<StringObjectMO*>*)primitiveOptionalUninstalls;
+- (void)setPrimitiveOptionalUninstalls:(NSMutableSet<StringObjectMO*>*)value;
+
 - (NSMutableSet<StringObjectMO*>*)primitiveReferencingManifests;
 - (void)setPrimitiveReferencingManifests:(NSMutableSet<StringObjectMO*>*)value;
 
@@ -413,6 +430,7 @@ NS_ASSUME_NONNULL_BEGIN
 + (NSString *)manifestInfos;
 + (NSString *)optionalInstalls;
 + (NSString *)optionalInstallsFaster;
++ (NSString *)optionalUninstalls;
 + (NSString *)referencingManifests;
 @end
 
@@ -424,6 +442,7 @@ NS_ASSUME_NONNULL_BEGIN
 + (NSString *)allManagedUninstalls;
 + (NSString *)allManagedUpdates;
 + (NSString *)allOptionalInstalls;
++ (NSString *)allOptionalUninstalls;
 + (NSString *)allReferencingManifests;
 @end
 

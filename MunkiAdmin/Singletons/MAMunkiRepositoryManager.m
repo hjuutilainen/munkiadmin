@@ -518,6 +518,7 @@ static dispatch_queue_t serialQueue;
                                    @"managedUpdate",
                                    @"optionalInstall",
                                    @"defaultInstall",
+                                   @"optionalUninstall",
                                    @"featuredItem",
                                    @"requires",
                                    @"updateFor"];
@@ -583,6 +584,7 @@ static dispatch_queue_t serialQueue;
     NSMutableArray *managedUpdates = [[NSMutableArray alloc] init];
     NSMutableArray *optionalInstalls = [[NSMutableArray alloc] init];
     NSMutableArray *defaultInstalls = [[NSMutableArray alloc] init];
+    NSMutableArray *optionalUninstalls = [[NSMutableArray alloc] init];
     NSMutableArray *featuredItems = [[NSMutableArray alloc] init];
     
     // Manifest conditional items
@@ -591,6 +593,7 @@ static dispatch_queue_t serialQueue;
     NSMutableArray *conditionalManagedUpdates = [[NSMutableArray alloc] init];
     NSMutableArray *conditionalOptionalInstalls = [[NSMutableArray alloc] init];
     NSMutableArray *conditionalDefaultInstalls = [[NSMutableArray alloc] init];
+    NSMutableArray *conditionalOptionalUninstalls = [[NSMutableArray alloc] init];
     NSMutableArray *conditionalFeaturedItems = [[NSMutableArray alloc] init];
     
     // Pkginfo items
@@ -604,6 +607,7 @@ static dispatch_queue_t serialQueue;
      - managed_updates item in a manifest
      - optional_installs item in a manifest
      - default_installs item in a manifest
+     - optional_uninstalls item in a manifest
      - featured_items item in a manifest
      - any of the above within a condition in a manifest
      - requires item in a pkginfo
@@ -623,6 +627,8 @@ static dispatch_queue_t serialQueue;
             [optionalInstalls addObject:aReference];
         } else if (aReference.defaultInstallReference) {
             [defaultInstalls addObject:aReference];
+        } else if (aReference.optionalUninstallReference) {
+            [optionalUninstalls addObject:aReference];
         } else if (aReference.featuredItemReference) {
             [featuredItems addObject:aReference];
         }
@@ -637,6 +643,8 @@ static dispatch_queue_t serialQueue;
             [conditionalOptionalInstalls addObject:aReference];
         } else if (aReference.defaultInstallConditionalReference) {
             [conditionalDefaultInstalls addObject:aReference];
+        } else if (aReference.optionalUninstallConditionalReference) {
+            [conditionalOptionalUninstalls addObject:aReference];
         } else if (aReference.featuredItemConditionalReference) {
             [conditionalFeaturedItems addObject:aReference];
         }
@@ -653,6 +661,7 @@ static dispatch_queue_t serialQueue;
     if (managedUpdates) combined[@"managedUpdates"] = managedUpdates;
     if (optionalInstalls) combined[@"optionalInstalls"] = optionalInstalls;
     if (defaultInstalls) combined[@"defaultInstalls"] = defaultInstalls;
+    if (optionalUninstalls) combined[@"optionalUninstalls"] = optionalUninstalls;
     if (featuredItems) combined[@"featuredItems"] = featuredItems;
     
     if (conditionalManagedInstalls) combined[@"conditionalManagedInstalls"] = conditionalManagedInstalls;
@@ -660,6 +669,7 @@ static dispatch_queue_t serialQueue;
     if (conditionalManagedUpdates) combined[@"conditionalManagedUpdates"] = conditionalManagedUpdates;
     if (conditionalOptionalInstalls) combined[@"conditionalOptionalInstalls"] = conditionalOptionalInstalls;
     if (conditionalDefaultInstalls) combined[@"conditionalDefaultInstalls"] = conditionalDefaultInstalls;
+    if (conditionalOptionalUninstalls) combined[@"conditionalOptionalUninstalls"] = conditionalOptionalUninstalls;
     if (conditionalFeaturedItems) combined[@"conditionalFeaturedItems"] = conditionalFeaturedItems;
     
     if (requiresItems) combined[@"requiresItems"] = requiresItems;
@@ -684,6 +694,7 @@ static dispatch_queue_t serialQueue;
     NSMutableArray *managedUpdatesWithVersion = [[NSMutableArray alloc] init];
     NSMutableArray *optionalInstallsWithVersion = [[NSMutableArray alloc] init];
     NSMutableArray *defaultInstallsWithVersion = [[NSMutableArray alloc] init];
+    NSMutableArray *optionalUninstallsWithVersion = [[NSMutableArray alloc] init];
     NSMutableArray *featuredItemsWithVersion = [[NSMutableArray alloc] init];
     
     // Manifest conditional items
@@ -692,6 +703,7 @@ static dispatch_queue_t serialQueue;
     NSMutableArray *conditionalManagedUpdatesWithVersion = [[NSMutableArray alloc] init];
     NSMutableArray *conditionalOptionalInstallsWithVersion = [[NSMutableArray alloc] init];
     NSMutableArray *conditionalDefaultInstallsWithVersion = [[NSMutableArray alloc] init];
+    NSMutableArray *conditionalOptionalUninstallsWithVersion = [[NSMutableArray alloc] init];
     NSMutableArray *conditionalFeaturedItemsWithVersion = [[NSMutableArray alloc] init];
     
     // Pkginfo items
@@ -711,6 +723,8 @@ static dispatch_queue_t serialQueue;
             [optionalInstallsWithVersion addObject:aReference];
         } else if (aReference.defaultInstallReference) {
             [defaultInstallsWithVersion addObject:aReference];
+        } else if (aReference.optionalUninstallReference) {
+            [optionalUninstallsWithVersion addObject:aReference];
         } else if (aReference.featuredItemReference) {
             [featuredItemsWithVersion addObject:aReference];
         }
@@ -725,6 +739,8 @@ static dispatch_queue_t serialQueue;
             [conditionalOptionalInstallsWithVersion addObject:aReference];
         } else if (aReference.defaultInstallConditionalReference) {
             [conditionalDefaultInstallsWithVersion addObject:aReference];
+        } else if (aReference.optionalUninstallConditionalReference) {
+            [conditionalOptionalUninstallsWithVersion addObject:aReference];
         } else if (aReference.featuredItemConditionalReference) {
             [conditionalFeaturedItemsWithVersion addObject:aReference];
         }
@@ -741,6 +757,7 @@ static dispatch_queue_t serialQueue;
     if (managedUpdatesWithVersion) combined[@"managedUpdatesWithVersion"] = managedUpdatesWithVersion;
     if (optionalInstallsWithVersion) combined[@"optionalInstallsWithVersion"] = optionalInstallsWithVersion;
     if (defaultInstallsWithVersion) combined[@"defaultInstallsWithVersion"] = defaultInstallsWithVersion;
+    if (optionalUninstallsWithVersion) combined[@"optionalUninstallsWithVersion"] = optionalUninstallsWithVersion;
     if (featuredItemsWithVersion) combined[@"featuredItemsWithVersion"] = featuredItemsWithVersion;
     
     if (conditionalManagedInstallsWithVersion) combined[@"conditionalManagedInstallsWithVersion"] = conditionalManagedInstallsWithVersion;
@@ -748,6 +765,7 @@ static dispatch_queue_t serialQueue;
     if (conditionalManagedUpdatesWithVersion) combined[@"conditionalManagedUpdatesWithVersion"] = conditionalManagedUpdatesWithVersion;
     if (conditionalOptionalInstallsWithVersion) combined[@"conditionalOptionalInstallsWithVersion"] = conditionalOptionalInstallsWithVersion;
     if (conditionalDefaultInstallsWithVersion) combined[@"conditionalDefaultInstallsWithVersion"] = conditionalDefaultInstallsWithVersion;
+    if (conditionalOptionalUninstallsWithVersion) combined[@"conditionalOptionalUninstallsWithVersion"] = conditionalOptionalUninstallsWithVersion;
     if (conditionalFeaturedItemsWithVersion) combined[@"conditionalFeaturedItemsWithVersion"] = conditionalFeaturedItemsWithVersion;
     
     if (requiresItemsWithVersion) combined[@"requiresItemsWithVersion"] = requiresItemsWithVersion;
@@ -925,6 +943,8 @@ static dispatch_queue_t serialQueue;
         aReference.optionalInstallReference.hasUnstagedChangesValue = YES;
     } else if (aReference.defaultInstallReference) {
         aReference.defaultInstallReference.hasUnstagedChangesValue = YES;
+    } else if (aReference.optionalUninstallReference) {
+        aReference.optionalUninstallReference.hasUnstagedChangesValue = YES;
     } else if (aReference.featuredItemReference) {
         aReference.featuredItemReference.hasUnstagedChangesValue = YES;
     } else if (aReference.managedInstallConditionalReference) {
@@ -937,6 +957,8 @@ static dispatch_queue_t serialQueue;
         aReference.optionalInstallConditionalReference.manifest.hasUnstagedChangesValue = YES;
     } else if (aReference.defaultInstallConditionalReference) {
         aReference.defaultInstallConditionalReference.manifest.hasUnstagedChangesValue = YES;
+    } else if (aReference.optionalUninstallConditionalReference) {
+        aReference.optionalUninstallConditionalReference.manifest.hasUnstagedChangesValue = YES;
     } else if (aReference.featuredItemConditionalReference) {
         aReference.featuredItemConditionalReference.manifest.hasUnstagedChangesValue = YES;
     } else if (aReference.requiresReference) {
@@ -1245,6 +1267,7 @@ static dispatch_queue_t serialQueue;
          - managed_updates item in a manifest
          - optional_installs item in a manifest
          - default_installs item in a manifest
+         - optional_uninstalls item in a manifest
          - featured_items item in a manifest
          - requires item in a package
          - update_for item in a package
@@ -1275,6 +1298,10 @@ static dispatch_queue_t serialQueue;
                 ManifestMO *manifest = aReference.defaultInstallReference;
                 manifest.hasUnstagedChangesValue = YES;
                 logMessage = [NSString stringWithFormat:@"Renamed default_installs reference \"%@\" to \"%@\" in manifest %@", oldName, aReference.title, manifest.title];
+            } else if (aReference.optionalUninstallReference) {
+                ManifestMO *manifest = aReference.optionalUninstallReference;
+                manifest.hasUnstagedChangesValue = YES;
+                logMessage = [NSString stringWithFormat:@"Renamed optional_uninstalls reference \"%@\" to \"%@\" in manifest %@", oldName, aReference.title, manifest.title];
             } else if (aReference.featuredItemReference) {
                 ManifestMO *manifest = aReference.featuredItemReference;
                 manifest.hasUnstagedChangesValue = YES;
@@ -1307,6 +1334,11 @@ static dispatch_queue_t serialQueue;
                 ManifestMO *manifest = aReference.defaultInstallConditionalReference.manifest;
                 manifest.hasUnstagedChangesValue = YES;
                 logMessage = [NSString stringWithFormat:@"Renamed default_installs reference \"%@\" to \"%@\" in manifest %@ under condition \"%@\"", oldName, aReference.title, manifest.title, cond.titleWithParentTitle];
+            } else if (aReference.optionalUninstallConditionalReference) {
+                ConditionalItemMO *cond = aReference.optionalUninstallConditionalReference;
+                ManifestMO *manifest = aReference.optionalUninstallConditionalReference.manifest;
+                manifest.hasUnstagedChangesValue = YES;
+                logMessage = [NSString stringWithFormat:@"Renamed optional_uninstalls reference \"%@\" to \"%@\" in manifest %@ under condition \"%@\"", oldName, aReference.title, manifest.title, cond.titleWithParentTitle];
             } else if (aReference.featuredItemConditionalReference) {
                 ConditionalItemMO *cond = aReference.featuredItemConditionalReference;
                 ManifestMO *manifest = aReference.featuredItemConditionalReference.manifest;
@@ -1354,6 +1386,10 @@ static dispatch_queue_t serialQueue;
                 ManifestMO *manifest = aReference.defaultInstallReference;
                 manifest.hasUnstagedChangesValue = YES;
                 logMessage = [NSString stringWithFormat:@"Renamed default_installs reference \"%@\" to \"%@\" in manifest %@", oldNameWithVersion, aReference.title, manifest.title];
+            } else if (aReference.optionalUninstallReference) {
+                ManifestMO *manifest = aReference.optionalUninstallReference;
+                manifest.hasUnstagedChangesValue = YES;
+                logMessage = [NSString stringWithFormat:@"Renamed optional_uninstalls reference \"%@\" to \"%@\" in manifest %@", oldNameWithVersion, aReference.title, manifest.title];
             } else if (aReference.featuredItemReference) {
                 ManifestMO *manifest = aReference.featuredItemReference;
                 manifest.hasUnstagedChangesValue = YES;
@@ -1385,6 +1421,11 @@ static dispatch_queue_t serialQueue;
                 ManifestMO *manifest = aReference.defaultInstallConditionalReference.manifest;
                 manifest.hasUnstagedChangesValue = YES;
                 logMessage = [NSString stringWithFormat:@"Renamed default_installs reference \"%@\" to \"%@\" in manifest %@ under condition \"%@\"", oldNameWithVersion, aReference.title, manifest.title, cond.titleWithParentTitle];
+            } else if (aReference.optionalUninstallConditionalReference) {
+                ConditionalItemMO *cond = aReference.optionalUninstallConditionalReference;
+                ManifestMO *manifest = aReference.optionalUninstallConditionalReference.manifest;
+                manifest.hasUnstagedChangesValue = YES;
+                logMessage = [NSString stringWithFormat:@"Renamed optional_uninstalls reference \"%@\" to \"%@\" in manifest %@ under condition \"%@\"", oldNameWithVersion, aReference.title, manifest.title, cond.titleWithParentTitle];
             } else if (aReference.featuredItemConditionalReference) {
                 ConditionalItemMO *cond = aReference.featuredItemConditionalReference;
                 ManifestMO *manifest = aReference.featuredItemConditionalReference.manifest;
@@ -3165,6 +3206,7 @@ static dispatch_queue_t serialQueue;
                                   @"managed_updates",
                                   @"optional_installs",
                                   @"default_installs",
+                                  @"optional_uninstalls",
                                   @"featured_items",
                                   [[NSUserDefaults standardUserDefaults] stringForKey:@"manifestUserNameKey"],
                                   [[NSUserDefaults standardUserDefaults] stringForKey:@"manifestDisplayNameKey"],

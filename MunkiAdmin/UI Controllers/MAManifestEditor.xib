@@ -34,6 +34,7 @@
                 <outlet property="managedUninstallsArrayController" destination="3La-SU-3MO" id="VrA-Oq-KjT"/>
                 <outlet property="managedUpdatesArrayController" destination="8ah-wn-8sf" id="vtq-PB-vRb"/>
                 <outlet property="optionalInstallsArrayController" destination="HKL-gQ-lir" id="MIh-5l-MP9"/>
+                <outlet property="optionalUninstallsArrayController" destination="OpU-7a-A01" id="OpU-7a-O01"/>
                 <outlet property="referencingManifestsArrayController" destination="ZVl-hH-R4M" id="Cbw-pj-NAb"/>
                 <outlet property="referencingManifestsListView" destination="0uI-82-Vv8" id="fea-AJ-it1"/>
                 <outlet property="referencingManifestsTableView" destination="pHl-bS-r8s" id="6w9-Sz-sZm"/>
@@ -1197,6 +1198,12 @@
             <connections>
                 <binding destination="-3" name="managedObjectContext" keyPath="delegate.managedObjectContext" id="Ynw-8Z-s6n"/>
                 <binding destination="-2" name="contentArray" keyPath="manifestToEdit.allDefaultInstalls" id="83W-s9-Bh6"/>
+            </connections>
+        </arrayController>
+        <arrayController mode="entity" entityName="StringObject" automaticallyPreparesContent="YES" avoidsEmptySelection="NO" automaticallyRearrangesObjects="YES" id="OpU-7a-A01" userLabel="All Optional Uninstalls">
+            <connections>
+                <binding destination="-3" name="managedObjectContext" keyPath="delegate.managedObjectContext" id="OpU-7a-M01"/>
+                <binding destination="-2" name="contentArray" keyPath="manifestToEdit.allOptionalUninstalls" id="OpU-7a-C01"/>
             </connections>
         </arrayController>
     </objects>

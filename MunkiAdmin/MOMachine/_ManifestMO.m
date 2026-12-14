@@ -265,6 +265,17 @@
 	return result;
 }
 
+@dynamic optionalUninstalls;
+
+- (NSMutableSet<StringObjectMO*>*)optionalUninstallsSet {
+	[self willAccessValueForKey:@"optionalUninstalls"];
+
+	NSMutableSet<StringObjectMO*> *result = (NSMutableSet<StringObjectMO*>*)[self mutableSetValueForKey:@"optionalUninstalls"];
+
+	[self didAccessValueForKey:@"optionalUninstalls"];
+	return result;
+}
+
 @dynamic referencingManifests;
 
 - (NSMutableSet<StringObjectMO*>*)referencingManifestsSet {
@@ -289,6 +300,8 @@
 @dynamic allManagedUpdates;
 
 @dynamic allOptionalInstalls;
+
+@dynamic allOptionalUninstalls;
 
 @dynamic allReferencingManifests;
 
@@ -382,6 +395,9 @@
 + (NSString *)optionalInstallsFaster {
 	return @"optionalInstallsFaster";
 }
++ (NSString *)optionalUninstalls {
+	return @"optionalUninstalls";
+}
 + (NSString *)referencingManifests {
 	return @"referencingManifests";
 }
@@ -408,6 +424,9 @@
 }
 + (NSString *)allOptionalInstalls {
 	return @"allOptionalInstalls";
+}
++ (NSString *)allOptionalUninstalls {
+	return @"allOptionalUninstalls";
 }
 + (NSString *)allReferencingManifests {
 	return @"allReferencingManifests";

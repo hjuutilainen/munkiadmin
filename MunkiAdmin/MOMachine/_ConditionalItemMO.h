@@ -20,6 +20,7 @@ NS_ASSUME_NONNULL_BEGIN
 @class StringObjectMO;
 @class ManifestMO;
 @class StringObjectMO;
+@class StringObjectMO;
 @class ConditionalItemMO;
 @class StringObjectMO;
 
@@ -65,6 +66,9 @@ NS_ASSUME_NONNULL_BEGIN
 
 @property (nonatomic, strong, nullable) NSSet<StringObjectMO*> *optionalInstalls;
 - (nullable NSMutableSet<StringObjectMO*>*)optionalInstallsSet;
+
+@property (nonatomic, strong, nullable) NSSet<StringObjectMO*> *optionalUninstalls;
+- (nullable NSMutableSet<StringObjectMO*>*)optionalUninstallsSet;
 
 @property (nonatomic, strong, nullable) ConditionalItemMO *parent;
 
@@ -137,6 +141,14 @@ NS_ASSUME_NONNULL_BEGIN
 
 @end
 
+@interface _ConditionalItemMO (OptionalUninstallsCoreDataGeneratedAccessors)
+- (void)addOptionalUninstalls:(NSSet<StringObjectMO*>*)value_;
+- (void)removeOptionalUninstalls:(NSSet<StringObjectMO*>*)value_;
+- (void)addOptionalUninstallsObject:(StringObjectMO*)value_;
+- (void)removeOptionalUninstallsObject:(StringObjectMO*)value_;
+
+@end
+
 @interface _ConditionalItemMO (ReferencingManifestsCoreDataGeneratedAccessors)
 - (void)addReferencingManifests:(NSSet<StringObjectMO*>*)value_;
 - (void)removeReferencingManifests:(NSSet<StringObjectMO*>*)value_;
@@ -183,6 +195,9 @@ NS_ASSUME_NONNULL_BEGIN
 - (NSMutableSet<StringObjectMO*>*)primitiveOptionalInstalls;
 - (void)setPrimitiveOptionalInstalls:(NSMutableSet<StringObjectMO*>*)value;
 
+- (NSMutableSet<StringObjectMO*>*)primitiveOptionalUninstalls;
+- (void)setPrimitiveOptionalUninstalls:(NSMutableSet<StringObjectMO*>*)value;
+
 - (nullable ConditionalItemMO*)primitiveParent;
 - (void)setPrimitiveParent:(nullable ConditionalItemMO*)value;
 
@@ -206,6 +221,7 @@ NS_ASSUME_NONNULL_BEGIN
 + (NSString *)managedUpdates;
 + (NSString *)manifest;
 + (NSString *)optionalInstalls;
++ (NSString *)optionalUninstalls;
 + (NSString *)parent;
 + (NSString *)referencingManifests;
 @end

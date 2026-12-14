@@ -26,6 +26,8 @@ NS_ASSUME_NONNULL_BEGIN
 @class ManifestMO;
 @class ConditionalItemMO;
 @class ManifestMO;
+@class ConditionalItemMO;
+@class ManifestMO;
 @class ApplicationMO;
 @class ManifestMO;
 @class ConditionalItemMO;
@@ -88,6 +90,10 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, strong, nullable) ConditionalItemMO *optionalInstallConditionalReference;
 
 @property (nonatomic, strong, nullable) ManifestMO *optionalInstallReference;
+
+@property (nonatomic, strong, nullable) ConditionalItemMO *optionalUninstallConditionalReference;
+
+@property (nonatomic, strong, nullable) ManifestMO *optionalUninstallReference;
 
 @property (nonatomic, strong, nullable) ApplicationMO *originalApplication;
 
@@ -174,6 +180,12 @@ NS_ASSUME_NONNULL_BEGIN
 - (nullable ManifestMO*)primitiveOptionalInstallReference;
 - (void)setPrimitiveOptionalInstallReference:(nullable ManifestMO*)value;
 
+- (nullable ConditionalItemMO*)primitiveOptionalUninstallConditionalReference;
+- (void)setPrimitiveOptionalUninstallConditionalReference:(nullable ConditionalItemMO*)value;
+
+- (nullable ManifestMO*)primitiveOptionalUninstallReference;
+- (void)setPrimitiveOptionalUninstallReference:(nullable ManifestMO*)value;
+
 - (nullable ApplicationMO*)primitiveOriginalApplication;
 - (void)setPrimitiveOriginalApplication:(nullable ApplicationMO*)value;
 
@@ -220,6 +232,8 @@ NS_ASSUME_NONNULL_BEGIN
 + (NSString *)manifestReference;
 + (NSString *)optionalInstallConditionalReference;
 + (NSString *)optionalInstallReference;
++ (NSString *)optionalUninstallConditionalReference;
++ (NSString *)optionalUninstallReference;
 + (NSString *)originalApplication;
 + (NSString *)originalManifest;
 + (NSString *)originalManifestConditionalReference;

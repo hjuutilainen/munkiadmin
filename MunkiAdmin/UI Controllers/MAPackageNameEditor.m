@@ -76,6 +76,13 @@
                 [changeDescriptionsForPackage addObject:objectDict];
             }];
             
+        } else if ([referencingKey isEqualToString:@"optionalUninstalls"]) {
+            [referencingObject enumerateObjectsUsingBlock:^(StringObjectMO *obj, NSUInteger idx, BOOL *stop) {
+                NSString *description = [NSString stringWithFormat:@"%@: optional_uninstalls: \"%@\"", obj.optionalUninstallReference.title, obj.title];
+                NSDictionary *objectDict = @{@"title" : description, @"type" : @"optionalUninstall", @"icon" : manifestIcon};
+                [changeDescriptionsForPackage addObject:objectDict];
+            }];
+            
         } else if ([referencingKey isEqualToString:@"featuredItems"]) {
             [referencingObject enumerateObjectsUsingBlock:^(StringObjectMO *obj, NSUInteger idx, BOOL *stop) {
                 NSString *description = [NSString stringWithFormat:@"%@: featured_items: \"%@\"", obj.featuredItemReference.title, obj.title];
@@ -114,6 +121,14 @@
                 ConditionalItemMO *conditional = obj.optionalInstallConditionalReference;
                 NSString *description = [NSString stringWithFormat:@"%@: condition \"%@\": optional_installs: \"%@\"", conditional.manifest.title, conditional.titleWithParentTitle, obj.title];
                 NSDictionary *objectDict = @{@"title" : description, @"type" : @"optionalInstall", @"icon" : manifestIcon};
+                [changeDescriptionsForPackage addObject:objectDict];
+            }];
+            
+        } else if ([referencingKey isEqualToString:@"conditionalOptionalUninstalls"]) {
+            [referencingObject enumerateObjectsUsingBlock:^(StringObjectMO *obj, NSUInteger idx, BOOL *stop) {
+                ConditionalItemMO *conditional = obj.optionalUninstallConditionalReference;
+                NSString *description = [NSString stringWithFormat:@"%@: condition \"%@\": optional_uninstalls: \"%@\"", conditional.manifest.title, conditional.titleWithParentTitle, obj.title];
+                NSDictionary *objectDict = @{@"title" : description, @"type" : @"optionalUninstall", @"icon" : manifestIcon};
                 [changeDescriptionsForPackage addObject:objectDict];
             }];
             
@@ -174,6 +189,13 @@
                 [changeDescriptionsForPackage addObject:objectDict];
             }];
             
+        } else if ([referencingKey isEqualToString:@"optionalUninstallsWithVersion"]) {
+            [referencingObject enumerateObjectsUsingBlock:^(StringObjectMO *obj, NSUInteger idx, BOOL *stop) {
+                NSString *description = [NSString stringWithFormat:@"%@: optional_uninstalls: \"%@\"", obj.optionalUninstallReference.title, obj.title];
+                NSDictionary *objectDict = [NSDictionary dictionaryWithObjectsAndKeys:description, @"title", @"optionalUninstall", @"type", manifestIcon, @"icon", nil];
+                [changeDescriptionsForPackage addObject:objectDict];
+            }];
+            
         } else if ([referencingKey isEqualToString:@"featuredItemsWithVersion"]) {
             [referencingObject enumerateObjectsUsingBlock:^(StringObjectMO *obj, NSUInteger idx, BOOL *stop) {
                 NSString *description = [NSString stringWithFormat:@"%@: featured_items: \"%@\"", obj.featuredItemReference.title, obj.title];
@@ -212,6 +234,14 @@
                 ConditionalItemMO *conditional = obj.optionalInstallConditionalReference;
                 NSString *description = [NSString stringWithFormat:@"%@: condition \"%@\": optional_installs: \"%@\"", conditional.manifest.title, conditional.titleWithParentTitle, obj.title];
                 NSDictionary *objectDict = [NSDictionary dictionaryWithObjectsAndKeys:description, @"title", @"optionalInstall", @"type", manifestIcon, @"icon", nil];
+                [changeDescriptionsForPackage addObject:objectDict];
+            }];
+            
+        } else if ([referencingKey isEqualToString:@"conditionalOptionalUninstallsWithVersion"]) {
+            [referencingObject enumerateObjectsUsingBlock:^(StringObjectMO *obj, NSUInteger idx, BOOL *stop) {
+                ConditionalItemMO *conditional = obj.optionalUninstallConditionalReference;
+                NSString *description = [NSString stringWithFormat:@"%@: condition \"%@\": optional_uninstalls: \"%@\"", conditional.manifest.title, conditional.titleWithParentTitle, obj.title];
+                NSDictionary *objectDict = [NSDictionary dictionaryWithObjectsAndKeys:description, @"title", @"optionalUninstall", @"type", manifestIcon, @"icon", nil];
                 [changeDescriptionsForPackage addObject:objectDict];
             }];
             

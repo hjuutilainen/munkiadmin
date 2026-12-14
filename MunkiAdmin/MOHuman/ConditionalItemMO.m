@@ -20,7 +20,7 @@ unichar kSeparatorCharacter = 0x02192;
      */
     NSArray *catalogDescriptionKeys = @[@"containedItemsCountDescriptionShort", @"containedItemsCountDescriptionLong"];
     if ([catalogDescriptionKeys containsObject:key]) {
-        NSSet *affectingKeys = [NSSet setWithObjects:@"managedInstalls", @"managedUninstalls", @"optionalInstalls", @"managedUpdates", @"defaultInstalls", @"includedManifests", nil];
+        NSSet *affectingKeys = [NSSet setWithObjects:@"managedInstalls", @"managedUninstalls", @"optionalInstalls", @"managedUpdates", @"defaultInstalls", @"optionalUninstalls", @"includedManifests", nil];
         keyPaths = [keyPaths setByAddingObjectsFromSet:affectingKeys];
     }
 	
@@ -50,6 +50,7 @@ unichar kSeparatorCharacter = 0x02192;
     NSNumber *numFeaturedItems = [self valueForKeyPath:@"featuredItems.@count"];
     NSNumber *numManagedUpdates = [self valueForKeyPath:@"managedUpdates.@count"];
     NSNumber *numDefaultInstalls = [self valueForKeyPath:@"defaultInstalls.@count"];
+    NSNumber *numOptionalUninstalls = [self valueForKeyPath:@"optionalUninstalls.@count"];
     NSNumber *numIncludedManifests = [self valueForKeyPath:@"includedManifests.@count"];
     
     NSInteger sum = (numManagedInstalls.integerValue +
@@ -58,9 +59,10 @@ unichar kSeparatorCharacter = 0x02192;
                      numOptionalInstalls.integerValue +
                      numFeaturedItems.integerValue +
                      numDefaultInstalls.integerValue +
+                     numOptionalUninstalls.integerValue +
                      numIncludedManifests.integerValue);
     if (sum == 0) {
-        return @"Condition contains no managed installs, uninstalls, updates, optional installs, featured items, default installs or included manifests.";
+        return @"Condition contains no managed installs, uninstalls, updates, optional installs, featured items, default installs, optional uninstalls or included manifests.";
     }
     
     if (numManagedInstalls.integerValue > 0) {
@@ -77,6 +79,9 @@ unichar kSeparatorCharacter = 0x02192;
     }
     if (numDefaultInstalls.integerValue > 0) {
         longDescription = [longDescription stringByAppendingFormat:@"%li default installs\n", numDefaultInstalls.integerValue];
+    }
+    if (numOptionalUninstalls.integerValue > 0) {
+        longDescription = [longDescription stringByAppendingFormat:@"%li optional uninstalls\n", numOptionalUninstalls.integerValue];
     }
     if (numManagedUpdates.integerValue > 0) {
         longDescription = [longDescription stringByAppendingFormat:@"%li managed updates\n", numManagedUpdates.integerValue];
@@ -99,6 +104,7 @@ unichar kSeparatorCharacter = 0x02192;
     NSNumber *numFeaturedItems = [self valueForKeyPath:@"featuredItems.@count"];
     NSNumber *numManagedUpdates = [self valueForKeyPath:@"managedUpdates.@count"];
     NSNumber *numDefaultInstalls = [self valueForKeyPath:@"defaultInstalls.@count"];
+    NSNumber *numOptionalUninstalls = [self valueForKeyPath:@"optionalUninstalls.@count"];
     NSNumber *numIncludedManifests = [self valueForKeyPath:@"includedManifests.@count"];
     
     NSInteger sum = (numManagedInstalls.integerValue +
@@ -107,6 +113,7 @@ unichar kSeparatorCharacter = 0x02192;
                      numOptionalInstalls.integerValue +
                      numFeaturedItems.integerValue +
                      numDefaultInstalls.integerValue +
+                     numOptionalUninstalls.integerValue +
                      numIncludedManifests.integerValue);
     
     if (sum == 0) {
@@ -227,6 +234,23 @@ unichar kSeparatorCharacter = 0x02192;
             [defaultInstalls addObject:defaultInstall.title];
         }
         [tmpDict setObject:defaultInstalls forKey:@"default_installs"];
+    }
+    
+    // =====================
+    // optional_uninstalls
+    // =====================
+    NSArray *optionalUninstallsSorters;
+    if ([defaults boolForKey:@"sortOptionalUninstallsByTitle"]) {
+        optionalUninstallsSorters = [NSArray arrayWithObjects:sortByTitle, sortByIndex, nil];
+    } else {
+        optionalUninstallsSorters = [NSArray arrayWithObjects:sortByIndex, sortByTitle, nil];
+    }
+    if ([conditionalItem.optionalUninstalls count] > 0) {
+        NSMutableArray *optionalUninstalls = [NSMutableArray arrayWithCapacity:[conditionalItem.optionalUninstalls count]];
+        for (StringObjectMO *optionalUninstall in [conditionalItem.optionalUninstalls sortedArrayUsingDescriptors:optionalUninstallsSorters]) {
+            [optionalUninstalls addObject:optionalUninstall.title];
+        }
+        [tmpDict setObject:optionalUninstalls forKey:@"optional_uninstalls"];
     }
     
     // =====================

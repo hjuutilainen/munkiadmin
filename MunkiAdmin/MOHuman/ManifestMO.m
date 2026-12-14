@@ -17,6 +17,7 @@
 @synthesize cachedManagedUpdatesCount;
 @synthesize cachedOptionalInstallsCount;
 @synthesize cachedDefaultInstallsCount;
+@synthesize cachedOptionalUninstallsCount;
 @synthesize cachedFeaturedItemsCount;
 @synthesize cachedIncludedManifestsCount;
 @synthesize cachedReferencingManifestsCount;
@@ -55,6 +56,10 @@
                                    @"defaultInstallsCount",
                                    @"defaultInstallsCountDescription",
                                    @"defaultInstallsCountShortDescription"];
+    NSArray *optionalUninstallsKeys = @[@"optionalUninstallsStrings",
+                                   @"optionalUninstallsCount",
+                                   @"optionalUninstallsCountDescription",
+                                   @"optionalUninstallsCountShortDescription"];
     NSArray *featuredItemsKeys = @[@"featuredItemsStrings",
                                    @"featuredItemsCount",
                                    @"featuredItemsCountDescription",
@@ -93,6 +98,9 @@
         keyPaths = [keyPaths setByAddingObjectsFromSet:affectingKeys];
     } else if ([defaultInstallsKeys containsObject:key]) {
         NSSet *affectingKeys = [NSSet setWithObjects:@"defaultInstalls", @"conditionalItems", nil];
+        keyPaths = [keyPaths setByAddingObjectsFromSet:affectingKeys];
+    } else if ([optionalUninstallsKeys containsObject:key]) {
+        NSSet *affectingKeys = [NSSet setWithObjects:@"optionalUninstalls", @"conditionalItems", nil];
         keyPaths = [keyPaths setByAddingObjectsFromSet:affectingKeys];
     } else if ([conditionalsKeys containsObject:key]) {
         NSSet *affectingKeys = [NSSet setWithObjects:@"conditionalItems", nil];
@@ -189,6 +197,11 @@
     }
     
     for (StringObjectMO *item in self.defaultInstalls) {
+        if (![items containsObject:[item title]]) {
+            [items addObject:[item title]];
+        }
+    }
+    for (StringObjectMO *item in self.optionalUninstalls) {
         if (![items containsObject:[item title]]) {
             [items addObject:[item title]];
         }
@@ -313,6 +326,30 @@
     for (ConditionalItemMO *condition in self.conditionalItems) {
         for (StringObjectMO *item in condition.defaultInstalls) {
             if (![items containsObject:[item title]] && item.defaultInstallConditionalReference.manifest == self) {
+                [items addObject:[item title]];
+            }
+        }
+    }
+    
+    if ([items count] == 0) {
+        return [NSArray new];
+    } else {
+        return [items sortedArrayUsingSelector:@selector(localizedStandardCompare:)];
+    }
+}
+
+- (NSArray *)optionalUninstallsStrings
+{
+    NSMutableArray *items = [NSMutableArray new];
+    for (StringObjectMO *item in self.optionalUninstalls) {
+        if (![items containsObject:[item title]] && [item optionalUninstallReference] == self) {
+            [items addObject:[item title]];
+        }
+    }
+    
+    for (ConditionalItemMO *condition in self.conditionalItems) {
+        for (StringObjectMO *item in condition.optionalUninstalls) {
+            if (![items containsObject:[item title]] && item.optionalUninstallConditionalReference.manifest == self) {
                 [items addObject:[item title]];
             }
         }
@@ -653,6 +690,51 @@
     }
 }
 
+- (NSNumber *)optionalUninstallsCount
+{
+    // Check if we have a cached value
+    if (!self.cachedOptionalUninstallsCount) {
+        NSUInteger count = [self.optionalUninstalls count];
+
+        // Add conditional items count
+        for (ConditionalItemMO *condition in self.conditionalItems) {
+            count += [condition.optionalUninstalls count];
+        }
+
+        self.cachedOptionalUninstallsCount = @(count);
+    }
+    return self.cachedOptionalUninstallsCount;
+}
+
++ (NSSet *)keyPathsForValuesAffectingOptionalUninstallsCount
+{
+    return [NSSet setWithObjects:@"optionalUninstalls", @"conditionalItems", nil];
+}
+
+- (NSString *)optionalUninstallsCountShortDescription
+{
+    NSUInteger all = [self.optionalUninstallsCount unsignedIntegerValue];
+    if (all == 0) {
+        return nil;
+    } else {
+        return [self.optionalUninstallsCount stringValue];
+    }
+}
+
+- (NSString *)optionalUninstallsCountDescription
+{
+    NSUInteger all = [self.optionalUninstallsCount unsignedIntegerValue];
+    if (all == 0) {
+        return @"No optional uninstalls";
+    } else if (all == 1) {
+        return @"1 optional uninstall";
+    } else if (all > 1) {
+        return [NSString stringWithFormat:@"%lu optional uninstalls", (unsigned long)all];
+    } else {
+        return [NSString stringWithFormat:@""];
+    }
+}
+
 - (NSNumber *)featuredItemsCount
 {
     // Check if we have a cached value
@@ -892,6 +974,7 @@
     NSUInteger manUpCount = 0;
     NSUInteger optInCount = 0;
     NSUInteger defInCount = 0;
+    NSUInteger optUnCount = 0;
     NSUInteger featCount = 0;
     NSUInteger incManCount = 0;
     
@@ -901,6 +984,7 @@
         manUpCount += [condition.managedUpdates count];
         optInCount += [condition.optionalInstalls count];
         defInCount += [condition.defaultInstalls count];
+        optUnCount += [condition.optionalUninstalls count];
         featCount += [condition.featuredItems count];
         incManCount += [condition.includedManifests count];
     }
@@ -911,6 +995,7 @@
     optInCount += [self.optionalInstallsFaster count];
     featCount += [self.featuredItems count];
     defInCount += [self.defaultInstalls count];
+    optUnCount += [self.optionalUninstalls count];
     incManCount += [self.includedManifestsFaster count];
     
     if (manInCount > 0) {
@@ -924,6 +1009,9 @@
     }
     if (defInCount > 0) {
         descriptionString = [descriptionString stringByAppendingFormat:@"%lu default installs, ", (unsigned long)defInCount];
+    }
+    if (optUnCount > 0) {
+        descriptionString = [descriptionString stringByAppendingFormat:@"%lu optional uninstalls, ", (unsigned long)optUnCount];
     }
     if (featCount > 0) {
         descriptionString = [descriptionString stringByAppendingFormat:@"%lu featured items, ", (unsigned long)featCount];
@@ -1104,6 +1192,27 @@
     }
     
     /*
+     optional_uninstalls
+     */
+    NSArray *optionalUninstallsSorters;
+    if ([defaults boolForKey:@"sortOptionalUninstallsByTitle"]) {
+        optionalUninstallsSorters = [NSArray arrayWithObjects:sortByTitle, sortByIndex, nil];
+    } else {
+        optionalUninstallsSorters = [NSArray arrayWithObjects:sortByIndex, sortByTitle, nil];
+    }
+    if ([self.optionalUninstalls count] > 0) {
+        NSMutableArray *optionalUninstalls = [NSMutableArray arrayWithCapacity:[self.optionalUninstalls count]];
+        for (StringObjectMO *optionalUninstall in [self.optionalUninstalls sortedArrayUsingDescriptors:optionalUninstallsSorters]) {
+            [optionalUninstalls addObject:optionalUninstall.title];
+        }
+        [tmpDict setObject:optionalUninstalls forKey:@"optional_uninstalls"];
+    } else {
+        if ([(NSDictionary *)self.originalManifest objectForKey:@"optional_uninstalls"] != nil) {
+            [tmpDict setObject:[NSArray array] forKey:@"optional_uninstalls"];
+        }
+    }
+    
+    /*
      featured_items
      */
     NSArray *featuredItemsSorters;
@@ -1172,6 +1281,7 @@
     [self willChangeValueForKey:@"managedUpdatesCount"];
     [self willChangeValueForKey:@"optionalInstallsCount"];
     [self willChangeValueForKey:@"defaultInstallsCount"];
+    [self willChangeValueForKey:@"optionalUninstallsCount"];
     [self willChangeValueForKey:@"featuredItemsCount"];
     [self willChangeValueForKey:@"includedManifestsCount"];
     [self willChangeValueForKey:@"referencingManifestsCount"];
@@ -1182,6 +1292,7 @@
     [self willChangeValueForKey:@"managedUpdatesCountDescription"];
     [self willChangeValueForKey:@"optionalInstallsCountDescription"];
     [self willChangeValueForKey:@"defaultInstallsCountDescription"];
+    [self willChangeValueForKey:@"optionalUninstallsCountDescription"];
     [self willChangeValueForKey:@"featuredItemsCountDescription"];
     [self willChangeValueForKey:@"includedManifestsCountDescription"];
     [self willChangeValueForKey:@"referencingManifestsCountDescription"];
@@ -1193,6 +1304,7 @@
     self.cachedManagedUpdatesCount = nil;
     self.cachedOptionalInstallsCount = nil;
     self.cachedDefaultInstallsCount = nil;
+    self.cachedOptionalUninstallsCount = nil;
     self.cachedFeaturedItemsCount = nil;
     self.cachedIncludedManifestsCount = nil;
     self.cachedReferencingManifestsCount = nil;
@@ -1203,6 +1315,7 @@
     [self didChangeValueForKey:@"managedUpdatesCount"];
     [self didChangeValueForKey:@"optionalInstallsCount"];
     [self didChangeValueForKey:@"defaultInstallsCount"];
+    [self didChangeValueForKey:@"optionalUninstallsCount"];
     [self didChangeValueForKey:@"featuredItemsCount"];
     [self didChangeValueForKey:@"includedManifestsCount"];
     [self didChangeValueForKey:@"referencingManifestsCount"];
@@ -1213,6 +1326,7 @@
     [self didChangeValueForKey:@"managedUpdatesCountDescription"];
     [self didChangeValueForKey:@"optionalInstallsCountDescription"];
     [self didChangeValueForKey:@"defaultInstallsCountDescription"];
+    [self didChangeValueForKey:@"optionalUninstallsCountDescription"];
     [self didChangeValueForKey:@"featuredItemsCountDescription"];
     [self didChangeValueForKey:@"includedManifestsCountDescription"];
     [self didChangeValueForKey:@"referencingManifestsCountDescription"];

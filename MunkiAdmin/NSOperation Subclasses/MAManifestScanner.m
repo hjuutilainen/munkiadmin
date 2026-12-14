@@ -131,6 +131,15 @@ DDLogLevel ddLogLevel;
                 newDefaultInstall.originalIndex = [NSNumber numberWithUnsignedInteger:defaultInstallIndex];
                 [newConditionalItem addDefaultInstallsObject:newDefaultInstall];
             }];
+            NSArray *optionalUninstalls = [(NSDictionary *)obj ma_validatedArrayForKey:@"optional_uninstalls" context:manifest.title];
+            [optionalUninstalls enumerateObjectsWithOptions:0 usingBlock:^(id optionalUninstallName, NSUInteger optionalUninstallIndex, BOOL *stopOptionalUninstallsEnum) {
+                DDLogVerbose(@"%@ conditional_item --> optional_uninstalls item %lu --> Name: %@", manifest.title, (unsigned long)optionalUninstallIndex, optionalUninstallName);
+                StringObjectMO *newOptionalUninstall = [NSEntityDescription insertNewObjectForEntityForName:@"StringObject" inManagedObjectContext:moc];
+                newOptionalUninstall.title = (NSString *)optionalUninstallName;
+                newOptionalUninstall.typeString = @"optionalUninstall";
+                newOptionalUninstall.originalIndex = [NSNumber numberWithUnsignedInteger:optionalUninstallIndex];
+                [newConditionalItem addOptionalUninstallsObject:newOptionalUninstall];
+            }];
             NSArray *featuredItems = [(NSDictionary *)obj ma_validatedArrayForKey:@"featured_items" context:manifest.title];
             [featuredItems enumerateObjectsWithOptions:0 usingBlock:^(id featuredItemName, NSUInteger featuredItemIndex, BOOL *stopFeaturedItemsEnum) {
                 DDLogVerbose(@"%@ conditional_item --> featured_items item %lu --> Name: %@", manifest.title, (unsigned long)featuredItemIndex, featuredItemName);
@@ -373,6 +382,17 @@ DDLogLevel ddLogLevel;
             aDefaultInstall.originalPackage = matchingObject;
         }
     }
+    for (StringObjectMO *anOptionalUninstall in currentManifest.optionalUninstalls) {
+        DDLogVerbose(@"%@: linking optional_uninstall object %@", currentManifest.fileName, anOptionalUninstall.title);
+        id matchingObject = [self matchingAppOrPkgForString:anOptionalUninstall.title];
+        if (!matchingObject) {
+            DDLogError(@"%@: Error: Could not link optional_uninstall object: %@", currentManifest.title, anOptionalUninstall.title);
+        } else if ([matchingObject isKindOfClass:[ApplicationMO class]]) {
+            anOptionalUninstall.originalApplication = matchingObject;
+        } else if ([matchingObject isKindOfClass:[PackageMO class]]) {
+            anOptionalUninstall.originalPackage = matchingObject;
+        }
+    }
     for (StringObjectMO *featuredItem in currentManifest.featuredItems) {
         DDLogVerbose(@"%@: linking featured_item object %@", currentManifest.fileName, featuredItem.title);
         id matchingObject = [self matchingAppOrPkgForString:featuredItem.title];
@@ -457,6 +477,17 @@ DDLogLevel ddLogLevel;
                 defaultInstall.originalApplication = matchingObject;
             } else if ([matchingObject isKindOfClass:[PackageMO class]]) {
                 defaultInstall.originalPackage = matchingObject;
+            }
+        }
+        for (StringObjectMO *optionalUninstall in conditionalItem.optionalUninstalls) {
+            DDLogVerbose(@"%@: linking conditional optional_uninstall object %@", currentManifest.fileName, optionalUninstall.title);
+            id matchingObject = [self matchingAppOrPkgForString:optionalUninstall.title];
+            if (!matchingObject) {
+                DDLogError(@"%@: Error: Could not link conditional optional_uninstall object: %@", currentManifest.title, optionalUninstall.title);
+            } else if ([matchingObject isKindOfClass:[ApplicationMO class]]) {
+                optionalUninstall.originalApplication = matchingObject;
+            } else if ([matchingObject isKindOfClass:[PackageMO class]]) {
+                optionalUninstall.originalPackage = matchingObject;
             }
         }
         for (StringObjectMO *featuredItem in conditionalItem.featuredItems) {
@@ -715,6 +746,29 @@ DDLogLevel ddLogLevel;
                 }];
                 now = [NSDate date];
                 DDLogVerbose(@"Scanning optional_installs took %lf (ms)", [now timeIntervalSinceDate:startTime] * 1000.0);
+                
+                
+                // =================================
+                // Get "optional_uninstalls" items
+                // =================================
+                startTime = [NSDate date];
+                NSArray *optionalUninstalls = [manifestInfoDict ma_validatedArrayForKey:@"optional_uninstalls" context:self.fileName];
+                if ([optionalUninstalls count] > 0) {
+                    DDLogVerbose(@"%@: Found %lu optional_uninstalls items", self.fileName, (unsigned long)[optionalUninstalls count]);
+                }
+                [optionalUninstalls enumerateObjectsWithOptions:0 usingBlock:^(id obj, NSUInteger idx, BOOL *stop) {
+                    @autoreleasepool {
+                        DDLogVerbose(@"%@ optional_uninstalls item %lu --> Name: %@", manifest.title, (unsigned long)idx, obj);
+                        StringObjectMO *newOptionalUninstall = [NSEntityDescription insertNewObjectForEntityForName:@"StringObject" inManagedObjectContext:privateContext];
+                        newOptionalUninstall.title = (NSString *)obj;
+                        newOptionalUninstall.typeString = @"optionalUninstall";
+                        newOptionalUninstall.originalIndex = [NSNumber numberWithUnsignedInteger:idx];
+                        [manifest addOptionalUninstallsObject:newOptionalUninstall];
+                        
+                    }
+                }];
+                now = [NSDate date];
+                DDLogVerbose(@"Scanning optional_uninstalls took %lf (ms)", [now timeIntervalSinceDate:startTime] * 1000.0);
                 
                 
                 // =================================

@@ -701,6 +701,46 @@ Gw
                                                             </tableCellView>
                                                         </prototypeCellViews>
                                                     </tableColumn>
+                                                    <tableColumn identifier="manifestsTableColumnOptionalUninstallsCount" editable="NO" hidden="YES" width="40" minWidth="40" maxWidth="60" headerToolTip="Number of optional uninstalls" id="OpU-8b-003" userLabel="Optional Uninstalls Count">
+                                                        <tableHeaderCell key="headerCell" lineBreakMode="truncatingTail" borderStyle="border" alignment="left" title="OptU">
+                                                            <color key="textColor" name="headerTextColor" catalog="System" colorSpace="catalog"/>
+                                                            <color key="backgroundColor" name="headerColor" catalog="System" colorSpace="catalog"/>
+                                                        </tableHeaderCell>
+                                                        <textFieldCell key="dataCell" lineBreakMode="truncatingTail" selectable="YES" editable="YES" alignment="left" title="Text Cell" id="OpU-8b-005">
+                                                            <font key="font" metaFont="system"/>
+                                                            <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
+                                                            <color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
+                                                        </textFieldCell>
+                                                        <sortDescriptor key="sortDescriptorPrototype" selector="compare:" sortKey="optionalUninstallsCount"/>
+                                                        <tableColumnResizingMask key="resizingMask" userResizable="YES"/>
+                                                        <prototypeCellViews>
+                                                            <tableCellView id="OpU-8b-002">
+                                                                <rect key="frame" x="670" y="1" width="40" height="17"/>
+                                                                <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+                                                                <subviews>
+                                                                    <textField focusRingType="none" verticalHuggingPriority="750" horizontalCompressionResistancePriority="250" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="OpU-8b-006">
+                                                                        <rect key="frame" x="0.0" y="0.0" width="44" height="17"/>
+                                                                        <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+                                                                        <textFieldCell key="cell" lineBreakMode="truncatingTail" sendsActionOnEndEditing="YES" title="Table View Cell" id="OpU-8b-001">
+                                                                            <font key="font" metaFont="cellTitle"/>
+                                                                            <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
+                                                                            <color key="backgroundColor" name="controlColor" catalog="System" colorSpace="catalog"/>
+                                                                        </textFieldCell>
+                                                                        <connections>
+                                                                            <binding destination="OpU-8b-002" name="value" keyPath="objectValue.optionalUninstallsCountShortDescription" id="OpU-8b-000">
+                                                                                <dictionary key="options">
+                                                                                    <string key="NSNullPlaceholder">--</string>
+                                                                                </dictionary>
+                                                                            </binding>
+                                                                        </connections>
+                                                                    </textField>
+                                                                </subviews>
+                                                                <connections>
+                                                                    <outlet property="textField" destination="OpU-8b-006" id="OpU-8b-004"/>
+                                                                </connections>
+                                                            </tableCellView>
+                                                        </prototypeCellViews>
+                                                    </tableColumn>
                                                     <tableColumn identifier="manifestsTableColumnFeaturedItemsCount" editable="NO" width="40" minWidth="40" maxWidth="60" headerToolTip="Number of featured items" id="mLo-lg-3ca" userLabel="Featured Items Count">
                                                         <tableHeaderCell key="headerCell" lineBreakMode="truncatingTail" borderStyle="border" alignment="left" title="Feat.">
                                                             <color key="textColor" name="headerTextColor" catalog="System" colorSpace="catalog"/>

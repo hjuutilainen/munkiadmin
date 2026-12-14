@@ -150,6 +150,17 @@
 	return result;
 }
 
+@dynamic optionalUninstalls;
+
+- (NSMutableSet<StringObjectMO*>*)optionalUninstallsSet {
+	[self willAccessValueForKey:@"optionalUninstalls"];
+
+	NSMutableSet<StringObjectMO*> *result = (NSMutableSet<StringObjectMO*>*)[self mutableSetValueForKey:@"optionalUninstalls"];
+
+	[self didAccessValueForKey:@"optionalUninstalls"];
+	return result;
+}
+
 @dynamic parent;
 
 @dynamic referencingManifests;
@@ -201,6 +212,9 @@
 }
 + (NSString *)optionalInstalls {
 	return @"optionalInstalls";
+}
++ (NSString *)optionalUninstalls {
+	return @"optionalUninstalls";
 }
 + (NSString *)parent {
 	return @"parent";

@@ -117,6 +117,10 @@
 
 @dynamic optionalInstallReference;
 
+@dynamic optionalUninstallConditionalReference;
+
+@dynamic optionalUninstallReference;
+
 @dynamic originalApplication;
 
 @dynamic originalManifest;
@@ -197,6 +201,12 @@
 }
 + (NSString *)optionalInstallReference {
 	return @"optionalInstallReference";
+}
++ (NSString *)optionalUninstallConditionalReference {
+	return @"optionalUninstallConditionalReference";
+}
++ (NSString *)optionalUninstallReference {
+	return @"optionalUninstallReference";
 }
 + (NSString *)originalApplication {
 	return @"originalApplication";

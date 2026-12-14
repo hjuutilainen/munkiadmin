@@ -50,6 +50,7 @@
         <relationship name="managedUpdates" optional="YES" toMany="YES" deletionRule="Cascade" destinationEntity="StringObject" inverseName="managedUpdateConditionalReference" inverseEntity="StringObject" indexed="YES" syncable="YES"/>
         <relationship name="manifest" optional="YES" minCount="1" maxCount="1" deletionRule="Nullify" destinationEntity="Manifest" inverseName="conditionalItems" inverseEntity="Manifest" indexed="YES" syncable="YES"/>
         <relationship name="optionalInstalls" optional="YES" toMany="YES" deletionRule="Cascade" destinationEntity="StringObject" inverseName="optionalInstallConditionalReference" inverseEntity="StringObject" indexed="YES" syncable="YES"/>
+        <relationship name="optionalUninstalls" optional="YES" toMany="YES" deletionRule="Cascade" destinationEntity="StringObject" inverseName="optionalUninstallConditionalReference" inverseEntity="StringObject" indexed="YES" syncable="YES"/>
         <relationship name="parent" optional="YES" minCount="1" maxCount="1" deletionRule="Nullify" destinationEntity="ConditionalItem" inverseName="children" inverseEntity="ConditionalItem" indexed="YES" syncable="YES"/>
         <relationship name="referencingManifests" optional="YES" toMany="YES" deletionRule="Nullify" destinationEntity="StringObject" inverseName="originalManifestConditionalReference" inverseEntity="StringObject" syncable="YES"/>
     </entity>
@@ -155,6 +156,7 @@
         <relationship name="manifestInfos" optional="YES" toMany="YES" deletionRule="Nullify" destinationEntity="ManifestInfo" inverseName="parentManifest" inverseEntity="ManifestInfo" indexed="YES" syncable="YES"/>
         <relationship name="optionalInstalls" optional="YES" toMany="YES" deletionRule="Nullify" destinationEntity="OptionalInstall" inverseName="manifest" inverseEntity="OptionalInstall" indexed="YES" syncable="YES"/>
         <relationship name="optionalInstallsFaster" optional="YES" toMany="YES" deletionRule="Nullify" destinationEntity="StringObject" inverseName="optionalInstallReference" inverseEntity="StringObject" indexed="YES" syncable="YES"/>
+        <relationship name="optionalUninstalls" optional="YES" toMany="YES" deletionRule="Nullify" destinationEntity="StringObject" inverseName="optionalUninstallReference" inverseEntity="StringObject" indexed="YES" syncable="YES"/>
         <relationship name="referencingManifests" optional="YES" toMany="YES" deletionRule="Cascade" destinationEntity="StringObject" inverseName="originalManifest" inverseEntity="StringObject" syncable="YES"/>
         <fetchedProperty name="allDefaultInstalls" optional="YES" syncable="YES">
             <fetchRequest name="fetchedPropertyFetchRequest" entity="StringObject" predicateString="(defaultInstallReference == $FETCH_SOURCE) OR (defaultInstallConditionalReference.manifest == $FETCH_SOURCE)"/>
@@ -176,6 +178,9 @@
         </fetchedProperty>
         <fetchedProperty name="allOptionalInstalls" optional="YES" transient="YES" syncable="YES">
             <fetchRequest name="fetchedPropertyFetchRequest" entity="StringObject" predicateString="(optionalInstallReference == $FETCH_SOURCE) OR (optionalInstallConditionalReference.manifest == $FETCH_SOURCE)"/>
+        </fetchedProperty>
+        <fetchedProperty name="allOptionalUninstalls" optional="YES" transient="YES" syncable="YES">
+            <fetchRequest name="fetchedPropertyFetchRequest" entity="StringObject" predicateString="(optionalUninstallReference == $FETCH_SOURCE) OR (optionalUninstallConditionalReference.manifest == $FETCH_SOURCE)"/>
         </fetchedProperty>
         <fetchedProperty name="allReferencingManifests" optional="YES" syncable="YES">
             <fetchRequest name="fetchedPropertyFetchRequest" entity="StringObject" predicateString="(originalManifest == $FETCH_SOURCE) OR (originalManifestConditionalReference.manifest == $FETCH_SOURCE)"/>
@@ -352,6 +357,8 @@
         <relationship name="manifestReference" optional="YES" minCount="1" maxCount="1" deletionRule="Nullify" destinationEntity="Manifest" inverseName="includedManifestsFaster" inverseEntity="Manifest" indexed="YES" syncable="YES"/>
         <relationship name="optionalInstallConditionalReference" optional="YES" minCount="1" maxCount="1" deletionRule="Nullify" destinationEntity="ConditionalItem" inverseName="optionalInstalls" inverseEntity="ConditionalItem" indexed="YES" syncable="YES"/>
         <relationship name="optionalInstallReference" optional="YES" minCount="1" maxCount="1" deletionRule="Nullify" destinationEntity="Manifest" inverseName="optionalInstallsFaster" inverseEntity="Manifest" indexed="YES" syncable="YES"/>
+        <relationship name="optionalUninstallConditionalReference" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="ConditionalItem" inverseName="optionalUninstalls" inverseEntity="ConditionalItem" indexed="YES" syncable="YES"/>
+        <relationship name="optionalUninstallReference" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="Manifest" inverseName="optionalUninstalls" inverseEntity="Manifest" indexed="YES" syncable="YES"/>
         <relationship name="originalApplication" optional="YES" minCount="1" maxCount="1" deletionRule="Nullify" destinationEntity="Application" inverseName="referencingStringObjects" inverseEntity="Application" indexed="YES" syncable="YES"/>
         <relationship name="originalManifest" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="Manifest" inverseName="referencingManifests" inverseEntity="Manifest" syncable="YES"/>
         <relationship name="originalManifestConditionalReference" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="ConditionalItem" inverseName="referencingManifests" inverseEntity="ConditionalItem" syncable="YES"/>

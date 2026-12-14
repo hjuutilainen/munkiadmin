@@ -184,6 +184,40 @@
     [self didChangeValueForKey:@"defaultInstallConditionalReference"];
 }
 
+- (void)setOptionalUninstallConditionalReference:(ConditionalItemMO *)optionalUninstallConditionalReference
+{
+    // Get the current state before changing anything
+    ConditionalItemMO *oldConditionalReference = [self optionalUninstallConditionalReference];
+    ManifestMO *currentManifestReference = [self optionalUninstallReference];
+
+    [self willChangeValueForKey:@"optionalUninstallConditionalReference"];
+
+    if (optionalUninstallConditionalReference) {
+        // Moving to conditional: clear regular reference
+        if (currentManifestReference) {
+            [self setOptionalUninstallReference:nil];
+        }
+    } else {
+        // Moving back to regular: clear conditional reference first, then set regular
+        if (oldConditionalReference) {
+            // First, set the conditional reference to nil to break the relationship
+            [self setPrimitiveValue:nil forKey:@"optionalUninstallConditionalReference"];
+            // Explicitly remove from the old conditional's optional uninstalls
+            [oldConditionalReference removeOptionalUninstallsObject:self];
+            // Then set the regular reference
+            [self setOptionalUninstallReference:[oldConditionalReference manifest]];
+        }
+        // Set the new conditional reference (which is nil in this case)
+        [self setPrimitiveValue:optionalUninstallConditionalReference forKey:@"optionalUninstallConditionalReference"];
+        [self didChangeValueForKey:@"optionalUninstallConditionalReference"];
+        return; // Early return to avoid setting the value twice
+    }
+
+    // Set the new conditional reference
+    [self setPrimitiveValue:optionalUninstallConditionalReference forKey:@"optionalUninstallConditionalReference"];
+    [self didChangeValueForKey:@"optionalUninstallConditionalReference"];
+}
+
 - (void)setFeaturedItemConditionalReference:(ConditionalItemMO *)featuredItemConditionalReference
 {
     // Get the current state before changing anything
@@ -313,6 +347,8 @@
         currentManifest = self.optionalInstallReference;
     } else if (self.defaultInstallReference) {
         currentManifest = self.defaultInstallReference;
+    } else if (self.optionalUninstallReference) {
+        currentManifest = self.optionalUninstallReference;
     } else if (self.featuredItemReference) {
         currentManifest = self.featuredItemReference;
     }
@@ -439,6 +475,7 @@
     [[self managedUpdateReference] invalidateCountCaches];
     [[self optionalInstallReference] invalidateCountCaches];
     [[self defaultInstallReference] invalidateCountCaches];
+    [[self optionalUninstallReference] invalidateCountCaches];
     [[self featuredItemReference] invalidateCountCaches];
     [[self manifestReference] invalidateCountCaches];
 
@@ -448,6 +485,7 @@
     [[[self managedUpdateConditionalReference] manifest] invalidateCountCaches];
     [[[self optionalInstallConditionalReference] manifest] invalidateCountCaches];
     [[[self defaultInstallConditionalReference] manifest] invalidateCountCaches];
+    [[[self optionalUninstallConditionalReference] manifest] invalidateCountCaches];
     [[[self featuredItemConditionalReference] manifest] invalidateCountCaches];
     [[[self includedManifestConditionalReference] manifest] invalidateCountCaches];
 }

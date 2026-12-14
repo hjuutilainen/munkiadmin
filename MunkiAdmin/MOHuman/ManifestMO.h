@@ -14,6 +14,7 @@
 @property (readonly) NSNumber *managedUpdatesCount;
 @property (readonly) NSNumber *optionalInstallsCount;
 @property (readonly) NSNumber *defaultInstallsCount;
+@property (readonly) NSNumber *optionalUninstallsCount;
 @property (readonly) NSNumber *featuredItemsCount;
 @property (readonly) NSNumber *includedManifestsCount;
 @property (readonly) NSNumber *referencingManifestsCount;
@@ -25,6 +26,7 @@
 @property (strong, nonatomic) NSNumber *cachedManagedUpdatesCount;
 @property (strong, nonatomic) NSNumber *cachedOptionalInstallsCount;
 @property (strong, nonatomic) NSNumber *cachedDefaultInstallsCount;
+@property (strong, nonatomic) NSNumber *cachedOptionalUninstallsCount;
 @property (strong, nonatomic) NSNumber *cachedFeaturedItemsCount;
 @property (strong, nonatomic) NSNumber *cachedIncludedManifestsCount;
 @property (strong, nonatomic) NSNumber *cachedReferencingManifestsCount;

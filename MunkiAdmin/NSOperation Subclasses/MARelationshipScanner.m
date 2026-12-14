@@ -305,6 +305,17 @@ static const int BatchSize = 50;
                 aDefaultInstall.originalPackage = matchingObject;
             }
         }
+        for (StringObjectMO *anOptionalUninstall in currentManifest.optionalUninstalls) {
+            DDLogVerbose(@"%@: linking optional_uninstall object %@", currentManifest.title, anOptionalUninstall.title);
+            id matchingObject = [self matchingAppOrPkgForString:anOptionalUninstall.title];
+            if (!matchingObject) {
+                DDLogError(@"%@: Error: Could not link optional_uninstall object: %@", currentManifest.title, anOptionalUninstall.title);
+            } else if ([matchingObject isKindOfClass:[ApplicationMO class]]) {
+                anOptionalUninstall.originalApplication = matchingObject;
+            } else if ([matchingObject isKindOfClass:[PackageMO class]]) {
+                anOptionalUninstall.originalPackage = matchingObject;
+            }
+        }
         for (StringObjectMO *featuredItem in currentManifest.featuredItems) {
             DDLogVerbose(@"%@: linking featured_item object %@", currentManifest.title, featuredItem.title);
             id matchingObject = [self matchingAppOrPkgForString:featuredItem.title];
@@ -389,6 +400,17 @@ static const int BatchSize = 50;
                     defaultInstall.originalApplication = matchingObject;
                 } else if ([matchingObject isKindOfClass:[PackageMO class]]) {
                     defaultInstall.originalPackage = matchingObject;
+                }
+            }
+            for (StringObjectMO *optionalUninstall in conditionalItem.optionalUninstalls) {
+                DDLogVerbose(@"%@: linking conditional optional_uninstall object %@", currentManifest.title, optionalUninstall.title);
+                id matchingObject = [self matchingAppOrPkgForString:optionalUninstall.title];
+                if (!matchingObject) {
+                    DDLogError(@"%@: Error: Could not link conditional optional_uninstall object: %@", currentManifest.title, optionalUninstall.title);
+                } else if ([matchingObject isKindOfClass:[ApplicationMO class]]) {
+                    optionalUninstall.originalApplication = matchingObject;
+                } else if ([matchingObject isKindOfClass:[PackageMO class]]) {
+                    optionalUninstall.originalPackage = matchingObject;
                 }
             }
             for (StringObjectMO *featuredItem in conditionalItem.featuredItems) {

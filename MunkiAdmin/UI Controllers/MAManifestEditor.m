@@ -32,6 +32,7 @@ typedef NS_ENUM(NSInteger, MAEditorSectionTag) {
     MAEditorSectionTagManagedUpdates,
     MAEditorSectionTagOptionalInstalls,
     MAEditorSectionTagDefaultInstalls,
+    MAEditorSectionTagOptionalUninstalls,
     MAEditorSectionTagFeaturedItems,
     MAEditorSectionTagIncludedManifests,
     MAEditorSectionTagReferencingManifests,
@@ -98,6 +99,7 @@ typedef NS_ENUM(NSInteger, MAEditorSectionTag) {
     self.featuredItemsArrayController.sortDescriptors = @[sortByTitle];
     self.includedManifestsArrayController.sortDescriptors = @[sortByTitle];
     self.defaultInstallsArrayController.sortDescriptors = @[sortByTitle];
+    self.optionalUninstallsArrayController.sortDescriptors = @[sortByTitle];
     
     NSSortDescriptor *sortByReferenceTitle = [NSSortDescriptor sortDescriptorWithKey:@"manifestReference.title" ascending:YES selector:@selector(localizedStandardCompare:)];
     NSSortDescriptor *sortByTitleOrDisplayName = [NSSortDescriptor sortDescriptorWithKey:@"manifestReference.titleOrDisplayName" ascending:YES selector:@selector(localizedStandardCompare:)];
@@ -357,6 +359,13 @@ typedef NS_ENUM(NSInteger, MAEditorSectionTag) {
             }
             break;
         
+        case MAEditorSectionTagOptionalUninstalls:
+            for (StringObjectMO *selectedItem in selectedItems) {
+                selectedItem.typeString = @"optionalUninstall";
+                [self.manifestToEdit addOptionalUninstallsObject:selectedItem];
+            }
+            break;
+        
         case MAEditorSectionTagIncludedManifests:
             for (ManifestMO *manifestToAdd in [self.selectManifestsWindowController.manifestsArrayController selectedObjects]) {
                 StringObjectMO *manifestToAddAsStringObject = [NSEntityDescription insertNewObjectForEntityForName:@"StringObject" inManagedObjectContext:manifestToAdd.managedObjectContext];
@@ -467,6 +476,10 @@ typedef NS_ENUM(NSInteger, MAEditorSectionTag) {
             existingObjects = self.manifestToEdit.defaultInstalls;
             conditionalObjects = [self.manifestToEdit.conditionalItems valueForKeyPath:@"@distinctUnionOfSets.defaultInstalls"];
             break;
+        case MAEditorSectionTagOptionalUninstalls:
+            existingObjects = self.manifestToEdit.optionalUninstalls;
+            conditionalObjects = [self.manifestToEdit.conditionalItems valueForKeyPath:@"@distinctUnionOfSets.optionalUninstalls"];
+            break;
             
         default:
             DDLogError(@"addNewItemsAction: tag %ld not handled...", (long)selected.tag);
@@ -540,6 +553,12 @@ typedef NS_ENUM(NSInteger, MAEditorSectionTag) {
         
         case MAEditorSectionTagDefaultInstalls:
             for (StringObjectMO *selectedItem in [self.defaultInstallsArrayController selectedObjects]) {
+                [self.manifestToEdit.managedObjectContext deleteObject:selectedItem];
+            }
+            break;
+        
+        case MAEditorSectionTagOptionalUninstalls:
+            for (StringObjectMO *selectedItem in [self.optionalUninstallsArrayController selectedObjects]) {
                 [self.manifestToEdit.managedObjectContext deleteObject:selectedItem];
             }
             break;
@@ -793,6 +812,13 @@ typedef NS_ENUM(NSInteger, MAEditorSectionTag) {
         defaultInstallsIcon = [NSImage imageNamed:@"cart"];
         [defaultInstallsIcon setTemplate:YES];
     }
+    NSImage *optionalUninstallsIcon;
+    if (@available(macOS 11.0, *)) {
+        optionalUninstallsIcon = [NSImage imageWithSystemSymbolName:@"cart.badge.minus" accessibilityDescription:@"Cart icon"];
+    } else {
+        optionalUninstallsIcon = [NSImage imageNamed:@"cart"];
+        [optionalUninstallsIcon setTemplate:YES];
+    }
     NSImage *featuredItemsIcon;
     if (@available(macOS 11.0, *)) {
         featuredItemsIcon = [NSImage imageWithSystemSymbolName:@"star" accessibilityDescription:@"Star icon"];
@@ -876,6 +902,14 @@ typedef NS_ENUM(NSInteger, MAEditorSectionTag) {
     [defaultInstallsSection bind:@"subtitle" toObject:self withKeyPath:@"manifestToEdit.defaultInstallsCountDescription" options:bindOptions];
     defaultInstallsSection.view = self.contentItemsListView;
     [newSourceListItems addObject:defaultInstallsSection];
+    
+    MAManifestEditorSection *optionalUninstallsSection = [MAManifestEditorSection new];
+    optionalUninstallsSection.title = @"Optional Uninstalls";
+    optionalUninstallsSection.tag = MAEditorSectionTagOptionalUninstalls;
+    optionalUninstallsSection.icon = optionalUninstallsIcon;
+    [optionalUninstallsSection bind:@"subtitle" toObject:self withKeyPath:@"manifestToEdit.optionalUninstallsCountDescription" options:bindOptions];
+    optionalUninstallsSection.view = self.contentItemsListView;
+    [newSourceListItems addObject:optionalUninstallsSection];
     
     MAManifestEditorSection *featuredItemsSection = [MAManifestEditorSection new];
     featuredItemsSection.title = @"Featured Items";
@@ -1076,6 +1110,9 @@ typedef NS_ENUM(NSInteger, MAEditorSectionTag) {
         } else if (selected.tag == MAEditorSectionTagDefaultInstalls) {
             [self.contentItemsTableView bind:NSContentBinding toObject:self.defaultInstallsArrayController withKeyPath:@"arrangedObjects" options:nil];
             [self.contentItemsTableView bind:NSSelectionIndexesBinding toObject:self.defaultInstallsArrayController withKeyPath:@"selectionIndexes" options:nil];
+        } else if (selected.tag == MAEditorSectionTagOptionalUninstalls) {
+            [self.contentItemsTableView bind:NSContentBinding toObject:self.optionalUninstallsArrayController withKeyPath:@"arrangedObjects" options:nil];
+            [self.contentItemsTableView bind:NSSelectionIndexesBinding toObject:self.optionalUninstallsArrayController withKeyPath:@"selectionIndexes" options:nil];
         } else if (selected.tag == MAEditorSectionTagFeaturedItems) {
             [self.contentItemsTableView bind:NSContentBinding toObject:self.featuredItemsArrayController withKeyPath:@"arrangedObjects" options:nil];
             [self.contentItemsTableView bind:NSSelectionIndexesBinding toObject:self.featuredItemsArrayController withKeyPath:@"selectionIndexes" options:nil];
@@ -1117,6 +1154,8 @@ typedef NS_ENUM(NSInteger, MAEditorSectionTag) {
                 [itemCellView.popupButton bind:NSSelectedObjectBinding toObject:itemCellView withKeyPath:@"objectValue.optionalInstallConditionalReference" options:nil];
             } else if (selected.tag == MAEditorSectionTagDefaultInstalls) {
                 [itemCellView.popupButton bind:NSSelectedObjectBinding toObject:itemCellView withKeyPath:@"objectValue.defaultInstallConditionalReference" options:nil];
+            } else if (selected.tag == MAEditorSectionTagOptionalUninstalls) {
+                [itemCellView.popupButton bind:NSSelectedObjectBinding toObject:itemCellView withKeyPath:@"objectValue.optionalUninstallConditionalReference" options:nil];
             } else if (selected.tag == MAEditorSectionTagFeaturedItems) {
                 [itemCellView.popupButton bind:NSSelectedObjectBinding toObject:itemCellView withKeyPath:@"objectValue.featuredItemConditionalReference" options:nil];
             } else if (selected.tag == MAEditorSectionTagIncludedManifests) {
