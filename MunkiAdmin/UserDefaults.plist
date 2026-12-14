@@ -179,6 +179,8 @@
 	<true/>
 	<key>assimilate_display_name</key>
 	<true/>
+	<key>assimilate_download_on_low_data</key>
+	<true/>
 	<key>assimilate_icon_hash</key>
 	<true/>
 	<key>assimilate_icon_name</key>
@@ -216,6 +218,10 @@
 	<key>assimilate_receipts</key>
 	<false/>
 	<key>assimilate_requires</key>
+	<true/>
+	<key>assimilate_RestartAction</key>
+	<true/>
+	<key>assimilate_RestartActionForUninstall</key>
 	<true/>
 	<key>assimilate_supported_architectures</key>
 	<true/>

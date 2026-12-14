@@ -40,7 +40,10 @@ DDLogLevel ddLogLevel;
                                @"assimilate_unattended_install",
                                @"assimilate_unattended_uninstall",
                                @"assimilate_uninstallable",
-                               @"assimilate_uninstaller_item_location"];
+                               @"assimilate_uninstaller_item_location",
+                               @"assimilate_RestartAction",
+                               @"assimilate_RestartActionForUninstall",
+                               @"assimilate_download_on_low_data"];
         
         NSArray *scriptKeys = @[@"assimilate_installcheck_script",
                                 @"assimilate_preinstall_script",
@@ -75,6 +78,7 @@ DDLogLevel ddLogLevel;
                                 @"assimilate_description",
                                 @"assimilate_developer",
                                 @"assimilate_display_name",
+                                @"assimilate_download_on_low_data",
                                 @"assimilate_icon_name",
                                 @"assimilate_installable_condition",
                                 @"assimilate_installcheck_script",
@@ -91,6 +95,8 @@ DDLogLevel ddLogLevel;
                                 @"assimilate_postuninstall_script",
                                 @"assimilate_version_script",
                                 @"assimilate_requires",
+                                @"assimilate_RestartAction",
+                                @"assimilate_RestartActionForUninstall",
                                 @"assimilate_supported_architectures",
                                 @"assimilate_unattended_install",
                                 @"assimilate_unattended_uninstall",
