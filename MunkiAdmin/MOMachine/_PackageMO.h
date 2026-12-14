@@ -99,6 +99,18 @@ NS_ASSUME_NONNULL_BEGIN
 
 @property (nonatomic, strong, nullable) NSString* munki_blocking_applications_quit_script;
 
+@property (nonatomic, strong, nullable) NSString* munki_custom_action_labels_install;
+
+@property (nonatomic, strong, nullable) NSString* munki_custom_action_labels_installed;
+
+@property (nonatomic, strong, nullable) NSString* munki_custom_action_labels_installing;
+
+@property (nonatomic, strong, nullable) NSString* munki_custom_action_labels_remove;
+
+@property (nonatomic, strong, nullable) NSString* munki_custom_action_labels_removing;
+
+@property (nonatomic, strong, nullable) NSString* munki_custom_action_labels_update;
+
 @property (nonatomic, strong, nullable) NSString* munki_description;
 
 @property (nonatomic, strong, nullable) NSString* munki_description_staged;
@@ -478,6 +490,24 @@ NS_ASSUME_NONNULL_BEGIN
 - (nullable NSString*)primitiveMunki_blocking_applications_quit_script;
 - (void)setPrimitiveMunki_blocking_applications_quit_script:(nullable NSString*)value;
 
+- (nullable NSString*)primitiveMunki_custom_action_labels_install;
+- (void)setPrimitiveMunki_custom_action_labels_install:(nullable NSString*)value;
+
+- (nullable NSString*)primitiveMunki_custom_action_labels_installed;
+- (void)setPrimitiveMunki_custom_action_labels_installed:(nullable NSString*)value;
+
+- (nullable NSString*)primitiveMunki_custom_action_labels_installing;
+- (void)setPrimitiveMunki_custom_action_labels_installing:(nullable NSString*)value;
+
+- (nullable NSString*)primitiveMunki_custom_action_labels_remove;
+- (void)setPrimitiveMunki_custom_action_labels_remove:(nullable NSString*)value;
+
+- (nullable NSString*)primitiveMunki_custom_action_labels_removing;
+- (void)setPrimitiveMunki_custom_action_labels_removing:(nullable NSString*)value;
+
+- (nullable NSString*)primitiveMunki_custom_action_labels_update;
+- (void)setPrimitiveMunki_custom_action_labels_update:(nullable NSString*)value;
+
 - (nullable NSString*)primitiveMunki_description;
 - (void)setPrimitiveMunki_description:(nullable NSString*)value;
 
@@ -765,6 +795,12 @@ NS_ASSUME_NONNULL_BEGIN
 + (NSString *)munki_autoremove;
 + (NSString *)munki_blocking_applications_manual_quit_only;
 + (NSString *)munki_blocking_applications_quit_script;
++ (NSString *)munki_custom_action_labels_install;
++ (NSString *)munki_custom_action_labels_installed;
++ (NSString *)munki_custom_action_labels_installing;
++ (NSString *)munki_custom_action_labels_remove;
++ (NSString *)munki_custom_action_labels_removing;
++ (NSString *)munki_custom_action_labels_update;
 + (NSString *)munki_description;
 + (NSString *)munki_description_staged;
 + (NSString *)munki_developer;

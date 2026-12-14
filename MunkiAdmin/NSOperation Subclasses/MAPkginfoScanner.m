@@ -488,6 +488,38 @@ DDLogLevel ddLogLevel;
                 }
                 
                 /*
+                 Get the "custom_action_labels" item (Munki 7.4)
+                 */
+                NSDictionary *customActionLabels = [self.sourceDict ma_validatedDictionaryForKey:@"custom_action_labels" context:self.fileName];
+                if (customActionLabels) {
+                    DDLogVerbose(@"%@: Found custom_action_labels", self.fileName);
+                    id installLabel = customActionLabels[@"install"];
+                    if ([installLabel isKindOfClass:[NSString class]]) {
+                        aNewPackage.munki_custom_action_labels_install = installLabel;
+                    }
+                    id installingLabel = customActionLabels[@"installing"];
+                    if ([installingLabel isKindOfClass:[NSString class]]) {
+                        aNewPackage.munki_custom_action_labels_installing = installingLabel;
+                    }
+                    id installedLabel = customActionLabels[@"installed"];
+                    if ([installedLabel isKindOfClass:[NSString class]]) {
+                        aNewPackage.munki_custom_action_labels_installed = installedLabel;
+                    }
+                    id removeLabel = customActionLabels[@"remove"];
+                    if ([removeLabel isKindOfClass:[NSString class]]) {
+                        aNewPackage.munki_custom_action_labels_remove = removeLabel;
+                    }
+                    id removingLabel = customActionLabels[@"removing"];
+                    if ([removingLabel isKindOfClass:[NSString class]]) {
+                        aNewPackage.munki_custom_action_labels_removing = removingLabel;
+                    }
+                    id updateLabel = customActionLabels[@"update"];
+                    if ([updateLabel isKindOfClass:[NSString class]]) {
+                        aNewPackage.munki_custom_action_labels_update = updateLabel;
+                    }
+                }
+                
+                /*
                  Get the "preuninstall_alert" item
                  */
                 NSDictionary *preuninstallAlert = [self.sourceDict ma_validatedDictionaryForKey:@"preuninstall_alert" context:self.fileName];

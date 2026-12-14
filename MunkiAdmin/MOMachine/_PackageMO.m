@@ -271,6 +271,18 @@
 
 @dynamic munki_blocking_applications_quit_script;
 
+@dynamic munki_custom_action_labels_install;
+
+@dynamic munki_custom_action_labels_installed;
+
+@dynamic munki_custom_action_labels_installing;
+
+@dynamic munki_custom_action_labels_remove;
+
+@dynamic munki_custom_action_labels_removing;
+
+@dynamic munki_custom_action_labels_update;
+
 @dynamic munki_description;
 
 @dynamic munki_description_staged;
@@ -781,6 +793,24 @@
 }
 + (NSString *)munki_blocking_applications_quit_script {
 	return @"munki_blocking_applications_quit_script";
+}
++ (NSString *)munki_custom_action_labels_install {
+	return @"munki_custom_action_labels_install";
+}
++ (NSString *)munki_custom_action_labels_installed {
+	return @"munki_custom_action_labels_installed";
+}
++ (NSString *)munki_custom_action_labels_installing {
+	return @"munki_custom_action_labels_installing";
+}
++ (NSString *)munki_custom_action_labels_remove {
+	return @"munki_custom_action_labels_remove";
+}
++ (NSString *)munki_custom_action_labels_removing {
+	return @"munki_custom_action_labels_removing";
+}
++ (NSString *)munki_custom_action_labels_update {
+	return @"munki_custom_action_labels_update";
 }
 + (NSString *)munki_description {
 	return @"munki_description";

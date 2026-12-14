@@ -257,6 +257,12 @@
         <attribute name="munki_preinstall_alert_cancel_label" optional="YES" attributeType="String" syncable="YES"/>
         <attribute name="munki_preinstall_alert_enabled" optional="YES" attributeType="Boolean" usesScalarValueType="NO" syncable="YES"/>
         <attribute name="munki_preinstall_alert_ok_label" optional="YES" attributeType="String" syncable="YES"/>
+        <attribute name="munki_custom_action_labels_install" optional="YES" attributeType="String" syncable="YES"/>
+        <attribute name="munki_custom_action_labels_installed" optional="YES" attributeType="String" syncable="YES"/>
+        <attribute name="munki_custom_action_labels_installing" optional="YES" attributeType="String" syncable="YES"/>
+        <attribute name="munki_custom_action_labels_remove" optional="YES" attributeType="String" syncable="YES"/>
+        <attribute name="munki_custom_action_labels_removing" optional="YES" attributeType="String" syncable="YES"/>
+        <attribute name="munki_custom_action_labels_update" optional="YES" attributeType="String" syncable="YES"/>
         <attribute name="munki_preinstall_script" optional="YES" attributeType="String" syncable="YES"/>
         <attribute name="munki_preuninstall_alert_alert_detail" optional="YES" attributeType="String" syncable="YES"/>
         <attribute name="munki_preuninstall_alert_alert_title" optional="YES" attributeType="String" syncable="YES"/>

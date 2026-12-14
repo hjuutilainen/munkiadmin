@@ -382,6 +382,28 @@
     }
     
     /*
+     Custom action labels (Munki 7.4). Only non-empty labels are written
+     and the key is left out when there are none.
+     */
+    NSMutableDictionary *customActionLabels = [NSMutableDictionary new];
+    NSDictionary *customActionLabelValues = @{
+        @"install": self.munki_custom_action_labels_install ?: @"",
+        @"installing": self.munki_custom_action_labels_installing ?: @"",
+        @"installed": self.munki_custom_action_labels_installed ?: @"",
+        @"remove": self.munki_custom_action_labels_remove ?: @"",
+        @"removing": self.munki_custom_action_labels_removing ?: @"",
+        @"update": self.munki_custom_action_labels_update ?: @"",
+    };
+    [customActionLabelValues enumerateKeysAndObjectsUsingBlock:^(NSString *labelKey, NSString *labelValue, BOOL *stop) {
+        if (![labelValue isEqualToString:@""]) {
+            customActionLabels[labelKey] = labelValue;
+        }
+    }];
+    if ([customActionLabels count] > 0) {
+        [tmpDict setValue:customActionLabels forKey:@"custom_action_labels"];
+    }
+    
+    /*
      Preuninstall alert
      */
     if (self.munki_preuninstall_alert_enabledValue) {

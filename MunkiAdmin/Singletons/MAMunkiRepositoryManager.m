@@ -3043,6 +3043,7 @@ static dispatch_queue_t serialQueue;
                                   @"package_path",
                                   @"precache",
                                   @"preinstall_alert",
+                                  @"custom_action_labels",
                                   @"preinstall_script",
                                   @"preuninstall_alert",
                                   @"preuninstall_script",
