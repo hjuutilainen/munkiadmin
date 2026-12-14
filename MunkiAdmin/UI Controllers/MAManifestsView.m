@@ -70,9 +70,45 @@ DDLogLevel ddLogLevel;
     [editor showWindow:nil];
 }
 
+/*
+ Double-clicking one of the count columns opens the editor at the
+ matching section. Other columns open the editor as it was.
+ */
+- (NSNumber *)editorSectionTagForColumnIdentifier:(NSString *)identifier
+{
+    NSDictionary *sectionTags = @{
+        @"manifestsTableColumnCatalogs": @(MAEditorSectionTagGeneral),
+        @"manifestsTableColumnManagedInstallsCount": @(MAEditorSectionTagManagedInstalls),
+        @"manifestsTableColumnManagedUpdatesCount": @(MAEditorSectionTagManagedUpdates),
+        @"manifestsTableColumnManagedUninstallsCount": @(MAEditorSectionTagManagedUninstalls),
+        @"manifestsTableColumnOptionalInstallsCount": @(MAEditorSectionTagOptionalInstalls),
+        @"manifestsTableColumnDefaultInstallsCount": @(MAEditorSectionTagDefaultInstalls),
+        @"manifestsTableColumnOptionalUninstallsCount": @(MAEditorSectionTagOptionalUninstalls),
+        @"manifestsTableColumnFeaturedItemsCount": @(MAEditorSectionTagFeaturedItems),
+        @"manifestsTableColumnIncludedManifestsCount": @(MAEditorSectionTagIncludedManifests),
+        @"manifestsTableColumnReferencingManifestsCount": @(MAEditorSectionTagReferencingManifests)
+    };
+    return (identifier != nil) ? sectionTags[identifier] : nil;
+}
+
 - (void)didDoubleClickManifest:(id)sender
 {
-    [self openEditorForAllSelectedManifests];
+    NSInteger clickedColumn = [self.manifestsListTableView clickedColumn];
+    NSInteger clickedRow = [self.manifestsListTableView clickedRow];
+    NSNumber *sectionTag = nil;
+    if (clickedColumn >= 0 && clickedRow >= 0) {
+        NSTableColumn *column = self.manifestsListTableView.tableColumns[(NSUInteger)clickedColumn];
+        sectionTag = [self editorSectionTagForColumnIdentifier:column.identifier];
+    }
+    
+    for (ManifestMO *manifest in [self.manifestsArrayController selectedObjects]) {
+        DDLogVerbose(@"%@: %@", NSStringFromSelector(_cmd), manifest.title);
+        MAManifestEditor *editor = [self editorForManifest:manifest];
+        [editor showWindow:nil];
+        if (sectionTag != nil) {
+            [editor selectSectionWithTag:(MAEditorSectionTag)[sectionTag integerValue]];
+        }
+    }
 }
 
 - (void)openEditorForAllSelectedManifests

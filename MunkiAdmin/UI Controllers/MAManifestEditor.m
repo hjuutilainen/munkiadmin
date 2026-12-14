@@ -25,19 +25,6 @@ NSString *MAConditionalItemType = @"ConditionalItemType";
 #pragma mark MAManifestEditorSection
 
 @interface MAManifestEditorSection : NSObject
-typedef NS_ENUM(NSInteger, MAEditorSectionTag) {
-    MAEditorSectionTagGeneral,
-    MAEditorSectionTagManagedInstalls,
-    MAEditorSectionTagManagedUninstalls,
-    MAEditorSectionTagManagedUpdates,
-    MAEditorSectionTagOptionalInstalls,
-    MAEditorSectionTagDefaultInstalls,
-    MAEditorSectionTagOptionalUninstalls,
-    MAEditorSectionTagFeaturedItems,
-    MAEditorSectionTagIncludedManifests,
-    MAEditorSectionTagReferencingManifests,
-    MAEditorSectionTagConditions
-};
 @property (strong) NSString *title;
 @property (strong) NSString *subtitle;
 @property (strong) NSImage *icon;
@@ -1091,47 +1078,77 @@ typedef NS_ENUM(NSInteger, MAEditorSectionTag) {
 }
 
 
+/*
+ Select an editor section, for example when a manifest is opened by
+ double-clicking one of the count columns in the manifests list.
+ */
+- (void)selectSectionWithTag:(MAEditorSectionTag)tag
+{
+    // Make sure the window and the section list are loaded
+    [self window];
+    
+    NSUInteger sectionIndex = NSNotFound;
+    for (NSUInteger i = 0; i < [self.sourceListItems count]; i++) {
+        MAManifestEditorSection *section = self.sourceListItems[i];
+        if (section.tag == tag) {
+            sectionIndex = i;
+            break;
+        }
+    }
+    if (sectionIndex == NSNotFound) {
+        return;
+    }
+    [self.editorSectionsArrayController setSelectionIndex:sectionIndex];
+    [self.sourceListTableView scrollRowToVisible:(NSInteger)sectionIndex];
+    [self showSelectedSection];
+}
+
 - (void)tableViewSelectionDidChange:(NSNotification *)aNotification
 {
     NSTableView *tableView = [aNotification object];
     if (tableView == self.sourceListTableView) {
-        if ([[self.editorSectionsArrayController selectedObjects] count] == 0) {
-            return;
-        }
-        
-        MAManifestEditorSection *selected = [self.editorSectionsArrayController selectedObjects][0];
-        
-        if (selected.tag == MAEditorSectionTagManagedInstalls) {
-            [self.contentItemsTableView bind:NSContentBinding toObject:self.managedInstallsArrayController withKeyPath:@"arrangedObjects" options:nil];
-            [self.contentItemsTableView bind:NSSelectionIndexesBinding toObject:self.managedInstallsArrayController withKeyPath:@"selectionIndexes" options:nil];
-        } else if ([selected.title isEqualToString:@"Managed Uninstalls"]) {
-            [self.contentItemsTableView bind:NSContentBinding toObject:self.managedUninstallsArrayController withKeyPath:@"arrangedObjects" options:nil];
-            [self.contentItemsTableView bind:NSSelectionIndexesBinding toObject:self.managedUninstallsArrayController withKeyPath:@"selectionIndexes" options:nil];
-        } else if ([selected.title isEqualToString:@"Managed Updates"]) {
-            [self.contentItemsTableView bind:NSContentBinding toObject:self.managedUpdatesArrayController withKeyPath:@"arrangedObjects" options:nil];
-            [self.contentItemsTableView bind:NSSelectionIndexesBinding toObject:self.managedUpdatesArrayController withKeyPath:@"selectionIndexes" options:nil];
-        } else if ([selected.title isEqualToString:@"Optional Installs"]) {
-            [self.contentItemsTableView bind:NSContentBinding toObject:self.optionalInstallsArrayController withKeyPath:@"arrangedObjects" options:nil];
-            [self.contentItemsTableView bind:NSSelectionIndexesBinding toObject:self.optionalInstallsArrayController withKeyPath:@"selectionIndexes" options:nil];
-        } else if (selected.tag == MAEditorSectionTagDefaultInstalls) {
-            [self.contentItemsTableView bind:NSContentBinding toObject:self.defaultInstallsArrayController withKeyPath:@"arrangedObjects" options:nil];
-            [self.contentItemsTableView bind:NSSelectionIndexesBinding toObject:self.defaultInstallsArrayController withKeyPath:@"selectionIndexes" options:nil];
-        } else if (selected.tag == MAEditorSectionTagOptionalUninstalls) {
-            [self.contentItemsTableView bind:NSContentBinding toObject:self.optionalUninstallsArrayController withKeyPath:@"arrangedObjects" options:nil];
-            [self.contentItemsTableView bind:NSSelectionIndexesBinding toObject:self.optionalUninstallsArrayController withKeyPath:@"selectionIndexes" options:nil];
-        } else if (selected.tag == MAEditorSectionTagFeaturedItems) {
-            [self.contentItemsTableView bind:NSContentBinding toObject:self.featuredItemsArrayController withKeyPath:@"arrangedObjects" options:nil];
-            [self.contentItemsTableView bind:NSSelectionIndexesBinding toObject:self.featuredItemsArrayController withKeyPath:@"selectionIndexes" options:nil];
-        } else if (selected.tag == MAEditorSectionTagIncludedManifests) {
-            [self.includedManifestsTableView bind:NSContentBinding toObject:self.includedManifestsArrayController withKeyPath:@"arrangedObjects" options:nil];
-            [self.includedManifestsTableView bind:NSSelectionIndexesBinding toObject:self.includedManifestsArrayController withKeyPath:@"selectionIndexes" options:nil];
-        } else if (selected.tag == MAEditorSectionTagReferencingManifests) {
-            [self.referencingManifestsTableView bind:NSContentBinding toObject:self.referencingManifestsArrayController withKeyPath:@"arrangedObjects" options:nil];
-            [self.referencingManifestsTableView bind:NSSelectionIndexesBinding toObject:self.referencingManifestsArrayController withKeyPath:@"selectionIndexes" options:nil];
-        }
-        [self setContentView:selected.view];
-        self.currentDetailView = selected.view;
+        [self showSelectedSection];
     }
+}
+
+- (void)showSelectedSection
+{
+    if ([[self.editorSectionsArrayController selectedObjects] count] == 0) {
+        return;
+    }
+    
+    MAManifestEditorSection *selected = [self.editorSectionsArrayController selectedObjects][0];
+    
+    if (selected.tag == MAEditorSectionTagManagedInstalls) {
+        [self.contentItemsTableView bind:NSContentBinding toObject:self.managedInstallsArrayController withKeyPath:@"arrangedObjects" options:nil];
+        [self.contentItemsTableView bind:NSSelectionIndexesBinding toObject:self.managedInstallsArrayController withKeyPath:@"selectionIndexes" options:nil];
+    } else if ([selected.title isEqualToString:@"Managed Uninstalls"]) {
+        [self.contentItemsTableView bind:NSContentBinding toObject:self.managedUninstallsArrayController withKeyPath:@"arrangedObjects" options:nil];
+        [self.contentItemsTableView bind:NSSelectionIndexesBinding toObject:self.managedUninstallsArrayController withKeyPath:@"selectionIndexes" options:nil];
+    } else if ([selected.title isEqualToString:@"Managed Updates"]) {
+        [self.contentItemsTableView bind:NSContentBinding toObject:self.managedUpdatesArrayController withKeyPath:@"arrangedObjects" options:nil];
+        [self.contentItemsTableView bind:NSSelectionIndexesBinding toObject:self.managedUpdatesArrayController withKeyPath:@"selectionIndexes" options:nil];
+    } else if ([selected.title isEqualToString:@"Optional Installs"]) {
+        [self.contentItemsTableView bind:NSContentBinding toObject:self.optionalInstallsArrayController withKeyPath:@"arrangedObjects" options:nil];
+        [self.contentItemsTableView bind:NSSelectionIndexesBinding toObject:self.optionalInstallsArrayController withKeyPath:@"selectionIndexes" options:nil];
+    } else if (selected.tag == MAEditorSectionTagDefaultInstalls) {
+        [self.contentItemsTableView bind:NSContentBinding toObject:self.defaultInstallsArrayController withKeyPath:@"arrangedObjects" options:nil];
+        [self.contentItemsTableView bind:NSSelectionIndexesBinding toObject:self.defaultInstallsArrayController withKeyPath:@"selectionIndexes" options:nil];
+    } else if (selected.tag == MAEditorSectionTagOptionalUninstalls) {
+        [self.contentItemsTableView bind:NSContentBinding toObject:self.optionalUninstallsArrayController withKeyPath:@"arrangedObjects" options:nil];
+        [self.contentItemsTableView bind:NSSelectionIndexesBinding toObject:self.optionalUninstallsArrayController withKeyPath:@"selectionIndexes" options:nil];
+    } else if (selected.tag == MAEditorSectionTagFeaturedItems) {
+        [self.contentItemsTableView bind:NSContentBinding toObject:self.featuredItemsArrayController withKeyPath:@"arrangedObjects" options:nil];
+        [self.contentItemsTableView bind:NSSelectionIndexesBinding toObject:self.featuredItemsArrayController withKeyPath:@"selectionIndexes" options:nil];
+    } else if (selected.tag == MAEditorSectionTagIncludedManifests) {
+        [self.includedManifestsTableView bind:NSContentBinding toObject:self.includedManifestsArrayController withKeyPath:@"arrangedObjects" options:nil];
+        [self.includedManifestsTableView bind:NSSelectionIndexesBinding toObject:self.includedManifestsArrayController withKeyPath:@"selectionIndexes" options:nil];
+    } else if (selected.tag == MAEditorSectionTagReferencingManifests) {
+        [self.referencingManifestsTableView bind:NSContentBinding toObject:self.referencingManifestsArrayController withKeyPath:@"arrangedObjects" options:nil];
+        [self.referencingManifestsTableView bind:NSSelectionIndexesBinding toObject:self.referencingManifestsArrayController withKeyPath:@"selectionIndexes" options:nil];
+    }
+    [self setContentView:selected.view];
+    self.currentDetailView = selected.view;
 }
 
 - (NSView *)tableView:(NSTableView *)tableView viewForTableColumn:(NSTableColumn *)tableColumn row:(NSInteger)row

@@ -15,6 +15,23 @@
 @class MAManifestsView;
 @class MARequestStringValueController;
 
+/*
+ The sections listed in the editor's sidebar
+ */
+typedef NS_ENUM(NSInteger, MAEditorSectionTag) {
+    MAEditorSectionTagGeneral,
+    MAEditorSectionTagManagedInstalls,
+    MAEditorSectionTagManagedUninstalls,
+    MAEditorSectionTagManagedUpdates,
+    MAEditorSectionTagOptionalInstalls,
+    MAEditorSectionTagDefaultInstalls,
+    MAEditorSectionTagOptionalUninstalls,
+    MAEditorSectionTagFeaturedItems,
+    MAEditorSectionTagIncludedManifests,
+    MAEditorSectionTagReferencingManifests,
+    MAEditorSectionTagConditions
+};
+
 @interface MAManifestEditor : NSWindowController <NSSplitViewDelegate, NSTableViewDelegate, NSTableViewDataSource, NSMenuDelegate>
 
 @property (weak) MAManifestsView *delegate;
@@ -60,5 +77,7 @@
 @property (strong) MAPredicateEditor *predicateEditor;
 @property (strong) MARequestStringValueController *requestStringValue;
 
+
+- (void)selectSectionWithTag:(MAEditorSectionTag)tag;
 
 @end
