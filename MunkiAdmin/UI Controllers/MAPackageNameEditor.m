@@ -76,6 +76,13 @@
                 [changeDescriptionsForPackage addObject:objectDict];
             }];
             
+        } else if ([referencingKey isEqualToString:@"defaultInstalls"]) {
+            [referencingObject enumerateObjectsUsingBlock:^(StringObjectMO *obj, NSUInteger idx, BOOL *stop) {
+                NSString *description = [NSString stringWithFormat:@"%@: default_installs: \"%@\"", obj.defaultInstallReference.title, obj.title];
+                NSDictionary *objectDict = @{@"title" : description, @"type" : @"defaultInstall", @"icon" : manifestIcon};
+                [changeDescriptionsForPackage addObject:objectDict];
+            }];
+            
         } else if ([referencingKey isEqualToString:@"optionalUninstalls"]) {
             [referencingObject enumerateObjectsUsingBlock:^(StringObjectMO *obj, NSUInteger idx, BOOL *stop) {
                 NSString *description = [NSString stringWithFormat:@"%@: optional_uninstalls: \"%@\"", obj.optionalUninstallReference.title, obj.title];
@@ -121,6 +128,14 @@
                 ConditionalItemMO *conditional = obj.optionalInstallConditionalReference;
                 NSString *description = [NSString stringWithFormat:@"%@: condition \"%@\": optional_installs: \"%@\"", conditional.manifest.title, conditional.titleWithParentTitle, obj.title];
                 NSDictionary *objectDict = @{@"title" : description, @"type" : @"optionalInstall", @"icon" : manifestIcon};
+                [changeDescriptionsForPackage addObject:objectDict];
+            }];
+            
+        } else if ([referencingKey isEqualToString:@"conditionalDefaultInstalls"]) {
+            [referencingObject enumerateObjectsUsingBlock:^(StringObjectMO *obj, NSUInteger idx, BOOL *stop) {
+                ConditionalItemMO *conditional = obj.defaultInstallConditionalReference;
+                NSString *description = [NSString stringWithFormat:@"%@: condition \"%@\": default_installs: \"%@\"", conditional.manifest.title, conditional.titleWithParentTitle, obj.title];
+                NSDictionary *objectDict = @{@"title" : description, @"type" : @"defaultInstall", @"icon" : manifestIcon};
                 [changeDescriptionsForPackage addObject:objectDict];
             }];
             
@@ -189,6 +204,13 @@
                 [changeDescriptionsForPackage addObject:objectDict];
             }];
             
+        } else if ([referencingKey isEqualToString:@"defaultInstallsWithVersion"]) {
+            [referencingObject enumerateObjectsUsingBlock:^(StringObjectMO *obj, NSUInteger idx, BOOL *stop) {
+                NSString *description = [NSString stringWithFormat:@"%@: default_installs: \"%@\"", obj.defaultInstallReference.title, obj.title];
+                NSDictionary *objectDict = [NSDictionary dictionaryWithObjectsAndKeys:description, @"title", @"defaultInstall", @"type", manifestIcon, @"icon", nil];
+                [changeDescriptionsForPackage addObject:objectDict];
+            }];
+            
         } else if ([referencingKey isEqualToString:@"optionalUninstallsWithVersion"]) {
             [referencingObject enumerateObjectsUsingBlock:^(StringObjectMO *obj, NSUInteger idx, BOOL *stop) {
                 NSString *description = [NSString stringWithFormat:@"%@: optional_uninstalls: \"%@\"", obj.optionalUninstallReference.title, obj.title];
@@ -234,6 +256,14 @@
                 ConditionalItemMO *conditional = obj.optionalInstallConditionalReference;
                 NSString *description = [NSString stringWithFormat:@"%@: condition \"%@\": optional_installs: \"%@\"", conditional.manifest.title, conditional.titleWithParentTitle, obj.title];
                 NSDictionary *objectDict = [NSDictionary dictionaryWithObjectsAndKeys:description, @"title", @"optionalInstall", @"type", manifestIcon, @"icon", nil];
+                [changeDescriptionsForPackage addObject:objectDict];
+            }];
+            
+        } else if ([referencingKey isEqualToString:@"conditionalDefaultInstallsWithVersion"]) {
+            [referencingObject enumerateObjectsUsingBlock:^(StringObjectMO *obj, NSUInteger idx, BOOL *stop) {
+                ConditionalItemMO *conditional = obj.defaultInstallConditionalReference;
+                NSString *description = [NSString stringWithFormat:@"%@: condition \"%@\": default_installs: \"%@\"", conditional.manifest.title, conditional.titleWithParentTitle, obj.title];
+                NSDictionary *objectDict = [NSDictionary dictionaryWithObjectsAndKeys:description, @"title", @"defaultInstall", @"type", manifestIcon, @"icon", nil];
                 [changeDescriptionsForPackage addObject:objectDict];
             }];
             
