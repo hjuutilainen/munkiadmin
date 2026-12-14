@@ -325,36 +325,42 @@ typedef NS_ENUM(NSInteger, MAEditorSectionTag) {
     switch (selected.tag) {
         case MAEditorSectionTagManagedInstalls:
             for (StringObjectMO *selectedItem in selectedItems) {
+                selectedItem.typeString = @"managedInstall";
                 [self.manifestToEdit addManagedInstallsFasterObject:selectedItem];
             }
             break;
             
         case MAEditorSectionTagManagedUninstalls:
             for (StringObjectMO *selectedItem in selectedItems) {
+                selectedItem.typeString = @"managedUninstall";
                 [self.manifestToEdit addManagedUninstallsFasterObject:selectedItem];
             }
             break;
             
         case MAEditorSectionTagManagedUpdates:
             for (StringObjectMO *selectedItem in selectedItems) {
+                selectedItem.typeString = @"managedUpdate";
                 [self.manifestToEdit addManagedUpdatesFasterObject:selectedItem];
             }
             break;
             
         case MAEditorSectionTagOptionalInstalls:
             for (StringObjectMO *selectedItem in selectedItems) {
+                selectedItem.typeString = @"optionalInstall";
                 [self.manifestToEdit addOptionalInstallsFasterObject:selectedItem];
             }
             break;
         
         case MAEditorSectionTagFeaturedItems:
             for (StringObjectMO *selectedItem in selectedItems) {
+                selectedItem.typeString = @"featuredItem";
                 [self.manifestToEdit addFeaturedItemsObject:selectedItem];
             }
             break;
         
         case MAEditorSectionTagDefaultInstalls:
             for (StringObjectMO *selectedItem in selectedItems) {
+                selectedItem.typeString = @"defaultInstall";
                 [self.manifestToEdit addDefaultInstallsObject:selectedItem];
             }
             break;
