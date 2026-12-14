@@ -1045,11 +1045,12 @@ NSString *stringObjectPboardType = @"stringObjectPboardType";
                                @"10.14", @"10.14.6",
                                @"10.15", @"10.15.7",
                                @"11.0", @"11.7.10",
-                               @"12.0", @"12.7.4",
-                               @"13.0", @"13.7.6",
-                               @"14.0", @"14.7.6",
-                               @"15.0", @"15.5",
-                               @"26.0",];
+                               @"12.0", @"12.7.6",
+                               @"13.0", @"13.7.8",
+                               @"14.0", @"14.8.9",
+                               @"15.0", @"15.8.3",
+                               @"26.0", @"26.7.3",
+                               @"27.0", @"27.2.1"];
     self.osVersions = [newOsVersions sortedArrayUsingDescriptors:@[osVersionSorter]];
     
     NSArray *newInstallerTypes = @[@"copy_from_dmg",
