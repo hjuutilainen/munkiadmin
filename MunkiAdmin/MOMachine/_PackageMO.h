@@ -71,6 +71,8 @@ NS_ASSUME_NONNULL_BEGIN
 
 @property (nonatomic, strong, nullable) NSString* munki_RestartAction;
 
+@property (nonatomic, strong, nullable) NSString* munki_RestartActionForUninstall;
+
 @property (nonatomic, strong, nullable) NSNumber* munki_allow_untrusted;
 
 @property (atomic) BOOL munki_allow_untrustedValue;
@@ -106,6 +108,8 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, strong, nullable) NSString* munki_display_name;
 
 @property (nonatomic, strong, nullable) NSString* munki_display_name_staged;
+
+@property (nonatomic, strong, nullable) NSString* munki_download_on_low_data;
 
 @property (nonatomic, strong, nullable) NSDate* munki_force_install_after_date;
 
@@ -444,6 +448,9 @@ NS_ASSUME_NONNULL_BEGIN
 - (nullable NSString*)primitiveMunki_RestartAction;
 - (void)setPrimitiveMunki_RestartAction:(nullable NSString*)value;
 
+- (nullable NSString*)primitiveMunki_RestartActionForUninstall;
+- (void)setPrimitiveMunki_RestartActionForUninstall:(nullable NSString*)value;
+
 - (nullable NSNumber*)primitiveMunki_allow_untrusted;
 - (void)setPrimitiveMunki_allow_untrusted:(nullable NSNumber*)value;
 
@@ -485,6 +492,9 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (nullable NSString*)primitiveMunki_display_name_staged;
 - (void)setPrimitiveMunki_display_name_staged:(nullable NSString*)value;
+
+- (nullable NSString*)primitiveMunki_download_on_low_data;
+- (void)setPrimitiveMunki_download_on_low_data:(nullable NSString*)value;
 
 - (nullable NSDate*)primitiveMunki_force_install_after_date;
 - (void)setPrimitiveMunki_force_install_after_date:(nullable NSDate*)value;
@@ -749,6 +759,7 @@ NS_ASSUME_NONNULL_BEGIN
 + (NSString *)munki_OnDemand;
 + (NSString *)munki_PayloadIdentifier;
 + (NSString *)munki_RestartAction;
++ (NSString *)munki_RestartActionForUninstall;
 + (NSString *)munki_allow_untrusted;
 + (NSString *)munki_apple_item;
 + (NSString *)munki_autoremove;
@@ -759,6 +770,7 @@ NS_ASSUME_NONNULL_BEGIN
 + (NSString *)munki_developer;
 + (NSString *)munki_display_name;
 + (NSString *)munki_display_name_staged;
++ (NSString *)munki_download_on_low_data;
 + (NSString *)munki_force_install_after_date;
 + (NSString *)munki_forced_install;
 + (NSString *)munki_forced_uninstall;

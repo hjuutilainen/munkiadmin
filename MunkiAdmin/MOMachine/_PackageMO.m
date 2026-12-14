@@ -187,6 +187,8 @@
 
 @dynamic munki_RestartAction;
 
+@dynamic munki_RestartActionForUninstall;
+
 @dynamic munki_allow_untrusted;
 
 - (BOOL)munki_allow_untrustedValue {
@@ -278,6 +280,8 @@
 @dynamic munki_display_name;
 
 @dynamic munki_display_name_staged;
+
+@dynamic munki_download_on_low_data;
 
 @dynamic munki_force_install_after_date;
 
@@ -760,6 +764,9 @@
 + (NSString *)munki_RestartAction {
 	return @"munki_RestartAction";
 }
++ (NSString *)munki_RestartActionForUninstall {
+	return @"munki_RestartActionForUninstall";
+}
 + (NSString *)munki_allow_untrusted {
 	return @"munki_allow_untrusted";
 }
@@ -789,6 +796,9 @@
 }
 + (NSString *)munki_display_name_staged {
 	return @"munki_display_name_staged";
+}
++ (NSString *)munki_download_on_low_data {
+	return @"munki_download_on_low_data";
 }
 + (NSString *)munki_force_install_after_date {
 	return @"munki_force_install_after_date";

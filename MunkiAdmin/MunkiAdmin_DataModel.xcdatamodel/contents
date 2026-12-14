@@ -223,6 +223,7 @@
         <attribute name="munki_developer" optional="YES" attributeType="String" syncable="YES"/>
         <attribute name="munki_display_name" optional="YES" attributeType="String" syncable="YES"/>
         <attribute name="munki_display_name_staged" optional="YES" attributeType="String" syncable="YES"/>
+        <attribute name="munki_download_on_low_data" optional="YES" attributeType="String" syncable="YES"/>
         <attribute name="munki_force_install_after_date" optional="YES" attributeType="Date" usesScalarValueType="NO" syncable="YES"/>
         <attribute name="munki_forced_install" optional="YES" attributeType="Boolean" usesScalarValueType="NO" syncable="YES"/>
         <attribute name="munki_forced_uninstall" optional="YES" attributeType="Boolean" usesScalarValueType="NO" syncable="YES"/>
@@ -260,6 +261,7 @@
         <attribute name="munki_preuninstall_script" optional="YES" attributeType="String" syncable="YES"/>
         <attribute name="munki_receipts" optional="YES" attributeType="String" syncable="YES"/>
         <attribute name="munki_RestartAction" optional="YES" attributeType="String" syncable="YES"/>
+        <attribute name="munki_RestartActionForUninstall" optional="YES" attributeType="String" syncable="YES"/>
         <attribute name="munki_suppress_bundle_relocation" optional="YES" attributeType="Boolean" usesScalarValueType="NO" syncable="YES"/>
         <attribute name="munki_unattended_install" optional="YES" attributeType="Boolean" usesScalarValueType="NO" syncable="YES"/>
         <attribute name="munki_unattended_uninstall" optional="YES" attributeType="Boolean" usesScalarValueType="NO" syncable="YES"/>

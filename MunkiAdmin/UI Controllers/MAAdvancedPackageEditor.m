@@ -374,7 +374,26 @@ NSString *stringObjectPboardType = @"stringObjectPboardType";
     } else {
         self.pkginfoToEdit.munki_force_install_after_date = nil;
     }
-    
+
+    /*
+     Clearing the combo box leaves an empty string behind. Treat that
+     as "not set" so the key is removed instead of being written out as
+     an empty value Munki would not understand.
+     */
+    if ([self.pkginfoToEdit.munki_RestartActionForUninstall length] == 0) {
+        self.pkginfoToEdit.munki_RestartActionForUninstall = nil;
+    }
+
+    if (self.temp_download_on_low_data_enabled) {
+        if ([self.temp_download_on_low_data length] > 0) {
+            self.pkginfoToEdit.munki_download_on_low_data = self.temp_download_on_low_data;
+        } else {
+            self.pkginfoToEdit.munki_download_on_low_data = @"auto";
+        }
+    } else {
+        self.pkginfoToEdit.munki_download_on_low_data = nil;
+    }
+
     NSManagedObjectContext *mainContext = [(MAMunkiAdmin_AppDelegate *)[NSApp delegate] managedObjectContext];
     [mainContext refreshObject:self.pkginfoToEdit mergeChanges:YES];
 }
@@ -1059,6 +1078,14 @@ NSString *stringObjectPboardType = @"stringObjectPboardType";
         self.temp_blocking_applications_quit_script_enabled = YES;
         self.temp_blocking_applications_quit_script = aPackage.munki_blocking_applications_quit_script;
         [self.blockingApplicationsQuitScriptTabViewItem setLabel:NSLocalizedString(@"Quit*", @"")];
+    }
+
+    if (aPackage.munki_download_on_low_data == nil) {
+        self.temp_download_on_low_data_enabled = NO;
+        self.temp_download_on_low_data = @"auto";
+    } else {
+        self.temp_download_on_low_data_enabled = YES;
+        self.temp_download_on_low_data = aPackage.munki_download_on_low_data;
     }
 
     if (aPackage.munki_force_install_after_date == nil) {

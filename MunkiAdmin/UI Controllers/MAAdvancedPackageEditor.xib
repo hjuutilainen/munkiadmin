@@ -2166,7 +2166,7 @@
                                                             </textFieldCell>
                                                         </textField>
                                                         <comboBox focusRingType="none" verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="aX7-7V-I85">
-                                                            <rect key="frame" x="19" y="452" width="755" height="23"/>
+                                                            <rect key="frame" x="19" y="452" width="480" height="23"/>
                                                             <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
                                                             <comboBoxCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" borderStyle="bezel" drawsBackground="YES" numberOfVisibleItems="6" id="Dzz-Mz-iHN">
                                                                 <font key="font" metaFont="system"/>
@@ -2183,6 +2183,39 @@
                                                             </comboBoxCell>
                                                             <connections>
                                                                 <binding destination="367" name="value" keyPath="selection.munki_uninstall_method" id="jYx-i6-CQs"/>
+                                                            </connections>
+                                                        </comboBox>
+                                                        <textField focusRingType="none" verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="RfU-1a-L01">
+                                                            <rect key="frame" x="517" y="478" width="200" height="14"/>
+                                                            <autoresizingMask key="autoresizingMask" flexibleMinX="YES" flexibleMinY="YES"/>
+                                                            <textFieldCell key="cell" controlSize="small" scrollable="YES" lineBreakMode="clipping" sendsActionOnEndEditing="YES" alignment="left" title="Restart action for uninstall:" id="RfU-1a-L02">
+                                                                <font key="font" metaFont="smallSystem"/>
+                                                                <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
+                                                                <color key="backgroundColor" name="controlColor" catalog="System" colorSpace="catalog"/>
+                                                            </textFieldCell>
+                                                        </textField>
+                                                        <comboBox focusRingType="none" verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="RfU-1a-C01">
+                                                            <rect key="frame" x="520" y="452" width="254" height="23"/>
+                                                            <autoresizingMask key="autoresizingMask" flexibleMinX="YES" flexibleMinY="YES"/>
+                                                            <string key="toolTip">RestartActionForUninstall (Munki 7.4+). Leave empty to use the Restart Action from Basic Info for uninstalls too.</string>
+                                                            <comboBoxCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" borderStyle="bezel" drawsBackground="YES" numberOfVisibleItems="5" id="RfU-1a-C02">
+                                                                <font key="font" metaFont="system"/>
+                                                                <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
+                                                                <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+                                                                <objectValues>
+                                                                <string>None</string>
+                                                                <string>RequireLogout</string>
+                                                                <string>RecommendRestart</string>
+                                                                <string>RequireRestart</string>
+                                                                <string>RequireShutdown</string>
+                                                                </objectValues>
+                                                            </comboBoxCell>
+                                                            <connections>
+                                                                <binding destination="367" name="value" keyPath="selection.munki_RestartActionForUninstall" id="RfU-1a-B01">
+                                                                    <dictionary key="options">
+                                                                        <bool key="NSContinuouslyUpdatesValue" value="YES"/>
+                                                                    </dictionary>
+                                                                </binding>
                                                             </connections>
                                                         </comboBox>
                                                     </subviews>
@@ -3096,7 +3129,7 @@
                                                             </connections>
                                                         </button>
                                                         <textField focusRingType="none" verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="ymM-kk-MIO">
-                                                            <rect key="frame" x="20" y="276" width="347" height="22"/>
+                                                            <rect key="frame" x="20" y="246" width="347" height="22"/>
                                                             <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
                                                             <textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" state="on" borderStyle="bezel" drawsBackground="YES" id="Bzh-N0-FrY">
                                                                 <numberFormatter key="formatter" formatterBehavior="default10_4" positiveFormat="#" negativeFormat="#" localizesFormat="NO" usesGroupingSeparator="NO" paddingCharacter="*" groupingSize="0" minimumIntegerDigits="0" maximumIntegerDigits="42" decimalSeparator="." groupingSeparator="," currencyDecimalSeparator="." plusSign="+" minusSign="-" notANumberSymbol="NaN" perMillSymbol="‰" percentSymbol="%" exponentSymbol="E" positivePrefix="" positiveSuffix="" negativePrefix="-" negativeSuffix="" id="XgU-qz-WjH"/>
@@ -3113,7 +3146,7 @@
                                                             </connections>
                                                         </textField>
                                                         <textField focusRingType="none" verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="L6f-LL-Ug4">
-                                                            <rect key="frame" x="18" y="300" width="116" height="14"/>
+                                                            <rect key="frame" x="18" y="270" width="116" height="14"/>
                                                             <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                                                             <textFieldCell key="cell" controlSize="small" scrollable="YES" lineBreakMode="clipping" sendsActionOnEndEditing="YES" alignment="left" title="Installed Size:" id="U9n-fS-a67">
                                                                 <font key="font" metaFont="smallSystem"/>
@@ -3122,7 +3155,7 @@
                                                             </textFieldCell>
                                                         </textField>
                                                         <textField focusRingType="none" verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="Ip5-2X-Rfv">
-                                                            <rect key="frame" x="20" y="230" width="347" height="22"/>
+                                                            <rect key="frame" x="20" y="200" width="347" height="22"/>
                                                             <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
                                                             <textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" state="on" borderStyle="bezel" drawsBackground="YES" id="Z1R-EV-bRq">
                                                                 <numberFormatter key="formatter" formatterBehavior="default10_4" positiveFormat="#" negativeFormat="#" localizesFormat="NO" usesGroupingSeparator="NO" paddingCharacter="*" groupingSize="0" minimumIntegerDigits="0" maximumIntegerDigits="42" decimalSeparator="." groupingSeparator="," currencyDecimalSeparator="." plusSign="+" minusSign="-" notANumberSymbol="NaN" perMillSymbol="‰" percentSymbol="%" exponentSymbol="E" positivePrefix="" positiveSuffix="" negativePrefix="-" negativeSuffix="" id="VhU-XK-uKl"/>
@@ -3139,7 +3172,7 @@
                                                             </connections>
                                                         </textField>
                                                         <textField focusRingType="none" verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="5H1-Ju-vLa">
-                                                            <rect key="frame" x="19" y="254" width="116" height="14"/>
+                                                            <rect key="frame" x="19" y="224" width="116" height="14"/>
                                                             <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                                                             <textFieldCell key="cell" controlSize="small" scrollable="YES" lineBreakMode="clipping" sendsActionOnEndEditing="YES" alignment="left" title="Installer Item Size:" id="1q5-Pw-O7f">
                                                                 <font key="font" metaFont="smallSystem"/>
@@ -3148,7 +3181,7 @@
                                                             </textFieldCell>
                                                         </textField>
                                                         <textField focusRingType="none" verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="beE-Vp-iUk">
-                                                            <rect key="frame" x="21" y="184" width="346" height="22"/>
+                                                            <rect key="frame" x="21" y="154" width="346" height="22"/>
                                                             <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
                                                             <textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" state="on" borderStyle="bezel" drawsBackground="YES" id="6WN-1g-zCp">
                                                                 <font key="font" metaFont="system"/>
@@ -3164,7 +3197,7 @@
                                                             </connections>
                                                         </textField>
                                                         <textField focusRingType="none" verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="kF0-cM-Ud5">
-                                                            <rect key="frame" x="18" y="208" width="116" height="14"/>
+                                                            <rect key="frame" x="18" y="178" width="116" height="14"/>
                                                             <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                                                             <textFieldCell key="cell" controlSize="small" scrollable="YES" lineBreakMode="clipping" sendsActionOnEndEditing="YES" alignment="left" title="Package Path:" id="vOx-WJ-GT5">
                                                                 <font key="font" metaFont="smallSystem"/>
@@ -3173,7 +3206,7 @@
                                                             </textFieldCell>
                                                         </textField>
                                                         <textField focusRingType="none" verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="Nzf-0I-EI4">
-                                                            <rect key="frame" x="20" y="322" width="347" height="22"/>
+                                                            <rect key="frame" x="20" y="292" width="347" height="22"/>
                                                             <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
                                                             <textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" state="on" borderStyle="bezel" drawsBackground="YES" id="uxG-gX-z8k">
                                                                 <font key="font" metaFont="system"/>
@@ -3189,7 +3222,7 @@
                                                             </connections>
                                                         </textField>
                                                         <textField focusRingType="none" verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="j4D-OB-gwq">
-                                                            <rect key="frame" x="18" y="346" width="116" height="14"/>
+                                                            <rect key="frame" x="18" y="316" width="116" height="14"/>
                                                             <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                                                             <textFieldCell key="cell" controlSize="small" scrollable="YES" lineBreakMode="clipping" sendsActionOnEndEditing="YES" alignment="left" title="Installer Item Hash:" id="MTV-x9-AjL">
                                                                 <font key="font" metaFont="smallSystem"/>
@@ -3208,6 +3241,36 @@
                                                                 <binding destination="367" name="value" keyPath="selection.munki_precache" id="WWl-Ne-05k"/>
                                                             </connections>
                                                         </button>
+                                                        <button toolTip="download_on_low_data (Munki 7.4+). auto: use the client size threshold. always: download even on a low data connection. never: always defer on a low data connection." fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="LdD-3c-K01">
+                                                            <rect key="frame" x="18" y="354" width="165" height="18"/>
+                                                            <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+                                                            <buttonCell key="cell" type="check" title="Download on low data:" bezelStyle="regularSquare" imagePosition="left" alignment="left" lineBreakMode="truncatingTail" state="on" inset="2" id="LdD-3c-K02">
+                                                                <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
+                                                                <font key="font" metaFont="system"/>
+                                                            </buttonCell>
+                                                            <connections>
+                                                                <binding destination="-2" name="value" keyPath="temp_download_on_low_data_enabled" id="LdD-3c-K03"/>
+                                                            </connections>
+                                                        </button>
+                                                        <popUpButton toolTip="download_on_low_data (Munki 7.4+). auto: use the client size threshold. always: download even on a low data connection. never: always defer on a low data connection." verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="LdD-3c-P01">
+                                                            <rect key="frame" x="185" y="349" width="185" height="25"/>
+                                                            <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+                                                            <popUpButtonCell key="cell" type="push" title="auto" bezelStyle="rounded" alignment="left" lineBreakMode="truncatingTail" state="on" borderStyle="borderAndBezel" imageScaling="proportionallyDown" inset="2" selectedItem="LdD-3c-M01" id="LdD-3c-P02">
+                                                                <behavior key="behavior" lightByBackground="YES" lightByGray="YES"/>
+                                                                <font key="font" metaFont="system"/>
+                                                                <menu key="menu" id="LdD-3c-M00">
+                                                                    <items>
+                                                                        <menuItem title="auto" state="on" id="LdD-3c-M01"/>
+                                                                        <menuItem title="always" id="LdD-3c-M02"/>
+                                                                        <menuItem title="never" id="LdD-3c-M03"/>
+                                                                    </items>
+                                                                </menu>
+                                                            </popUpButtonCell>
+                                                            <connections>
+                                                                <binding destination="-2" name="enabled" keyPath="temp_download_on_low_data_enabled" id="LdD-3c-B01"/>
+                                                                <binding destination="-2" name="selectedValue" keyPath="temp_download_on_low_data" id="LdD-3c-B02"/>
+                                                            </connections>
+                                                        </popUpButton>
                                                     </subviews>
                                                 </customView>
                                                 <customView fixedFrame="YES" id="eUW-vH-4ke">
