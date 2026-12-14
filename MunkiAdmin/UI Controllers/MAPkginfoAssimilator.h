@@ -63,6 +63,7 @@
 @property BOOL assimilate_RestartAction;
 @property BOOL assimilate_RestartActionForUninstall;
 @property BOOL assimilate_download_on_low_data;
+@property BOOL assimilate_custom_action_labels;
 
 @property BOOL assimilate_installcheck_script;
 @property BOOL assimilate_preinstall_script;

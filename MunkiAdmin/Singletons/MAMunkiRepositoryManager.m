@@ -265,6 +265,18 @@ static dispatch_queue_t serialQueue;
     }
 }
 
+/*
+ custom_action_labels is a dictionary stored as one attribute per label,
+ copy all of them so the dictionary is copied as a whole.
+ */
+- (void)copyCustomActionLabelsFrom:(PackageMO *)source target:(PackageMO *)target
+{
+    for (NSString *label in @[@"install", @"installing", @"installed", @"remove", @"removing", @"update"]) {
+        NSString *attributeName = [NSString stringWithFormat:@"munki_custom_action_labels_%@", label];
+        [target setValue:[source valueForKey:attributeName] forKey:attributeName];
+    }
+}
+
 - (void)copyInstallerEnvironmentVariablesFrom:(PackageMO *)source target:(PackageMO *)target inManagedObjectContext:(NSManagedObjectContext *)moc
 {
     for (InstallerEnvironmentVariableMO *installerEnvironmentItem in source.installerEnvironmentVariables) {
@@ -366,7 +378,7 @@ static dispatch_queue_t serialQueue;
             @"requires",
             @"supported_architectures",
             @"update_for"];
-    NSArray *specialKeys = @[@"category", @"developer", @"icon_name"];
+    NSArray *specialKeys = @[@"category", @"developer", @"icon_name", @"custom_action_labels"];
     
     for (NSString *keyName in munkiKeys) {
         if (![arrayKeys containsObject:keyName] && ![specialKeys containsObject:keyName] && [self.pkginfoAssimilateKeys containsObject:keyName]) {
@@ -394,6 +406,9 @@ static dispatch_queue_t serialQueue;
             }
             else if ([keyName isEqualToString:@"icon_name"]) {
                 [self copyIconNameFrom:sourcePackage target:targetPackage inManagedObjectContext:mainMoc];
+            }
+            else if ([keyName isEqualToString:@"custom_action_labels"]) {
+                [self copyCustomActionLabelsFrom:sourcePackage target:targetPackage];
             }
         }
     }
@@ -3649,6 +3664,7 @@ static dispatch_queue_t serialQueue;
     [newPkginfoAssimilateKeys addObject:@"category"];
     [newPkginfoAssimilateKeys addObject:@"developer"];
     [newPkginfoAssimilateKeys addObject:@"icon_name"];
+    [newPkginfoAssimilateKeys addObject:@"custom_action_labels"];
     
 	self.pkginfoAssimilateKeys = [NSArray arrayWithArray:newPkginfoAssimilateKeys];
 	

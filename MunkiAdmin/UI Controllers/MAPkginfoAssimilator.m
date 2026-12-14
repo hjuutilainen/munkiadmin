@@ -65,7 +65,8 @@ DDLogLevel ddLogLevel;
         
         NSArray *specialKeys = @[@"assimilate_category",
                                  @"assimilate_developer",
-                                 @"assimilate_icon_name"];
+                                 @"assimilate_icon_name",
+                                 @"assimilate_custom_action_labels"];
         
         _keyGroups = @{@"basicKeys": basicKeys,
                        @"scriptKeys": scriptKeys,
@@ -75,6 +76,7 @@ DDLogLevel ddLogLevel;
         _defaultsKeysToLoop = @[@"assimilate_autoremove",
                                 @"assimilate_blocking_applications",
                                 @"assimilate_category",
+                                @"assimilate_custom_action_labels",
                                 @"assimilate_description",
                                 @"assimilate_developer",
                                 @"assimilate_display_name",
@@ -160,6 +162,13 @@ DDLogLevel ddLogLevel;
      */
     if (self.assimilate_icon_name) {
         [repoManager copyIconNameFrom:self.sourcePkginfo target:self.targetPkginfo inManagedObjectContext:moc];
+    }
+    
+    /*
+     Custom action labels
+     */
+    if (self.assimilate_custom_action_labels) {
+        [repoManager copyCustomActionLabelsFrom:self.sourcePkginfo target:self.targetPkginfo];
     }
     
     /*
