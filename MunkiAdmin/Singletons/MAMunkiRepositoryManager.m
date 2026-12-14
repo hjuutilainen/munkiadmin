@@ -238,6 +238,7 @@ static dispatch_queue_t serialQueue;
             StringObjectMO *newBlockingApplication = [NSEntityDescription insertNewObjectForEntityForName:@"StringObject" inManagedObjectContext:moc];
             newBlockingApplication.title = blockingApp.title;
             newBlockingApplication.typeString = @"package";
+            [blockingApp copyLaunchArgumentsTo:newBlockingApplication];
             [target addBlockingApplicationsObject:newBlockingApplication];
         }
     } else if ([type isEqualToString:@"requires"]) {
@@ -3018,6 +3019,7 @@ static dispatch_queue_t serialQueue;
                                   @"blocking_applications",
                                   @"blocking_applications_manual_quit_only",
                                   @"blocking_applications_quit_script",
+                                  @"blocking_applications_with_launch_args",
                                   @"category",
                                   @"description",
                                   @"developer",

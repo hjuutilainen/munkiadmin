@@ -17,6 +17,7 @@ NS_ASSUME_NONNULL_BEGIN
 @class ConditionalItemMO;
 @class ManifestMO;
 @class ConditionalItemMO;
+@class LaunchArgumentMO;
 @class ConditionalItemMO;
 @class ManifestMO;
 @class ConditionalItemMO;
@@ -45,6 +46,12 @@ NS_ASSUME_NONNULL_BEGIN
 + (nullable NSEntityDescription*)entityInManagedObjectContext:(NSManagedObjectContext*)moc_;
 @property (nonatomic, readonly, strong) StringObjectMOID *objectID;
 
+@property (nonatomic, strong, nullable) NSNumber* inLaunchArgsDictionary;
+
+@property (atomic) BOOL inLaunchArgsDictionaryValue;
+- (BOOL)inLaunchArgsDictionaryValue;
+- (void)setInLaunchArgsDictionaryValue:(BOOL)value_;
+
 @property (nonatomic, strong, nullable) NSNumber* indexInNestedManifest;
 
 @property (atomic) int32_t indexInNestedManifestValue;
@@ -72,6 +79,9 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, strong, nullable) ManifestMO *featuredItemReference;
 
 @property (nonatomic, strong, nullable) ConditionalItemMO *includedManifestConditionalReference;
+
+@property (nonatomic, strong, nullable) NSSet<LaunchArgumentMO*> *launchArguments;
+- (nullable NSMutableSet<LaunchArgumentMO*>*)launchArgumentsSet;
 
 @property (nonatomic, strong, nullable) ConditionalItemMO *managedInstallConditionalReference;
 
@@ -115,7 +125,21 @@ NS_ASSUME_NONNULL_BEGIN
 
 @end
 
+@interface _StringObjectMO (LaunchArgumentsCoreDataGeneratedAccessors)
+- (void)addLaunchArguments:(NSSet<LaunchArgumentMO*>*)value_;
+- (void)removeLaunchArguments:(NSSet<LaunchArgumentMO*>*)value_;
+- (void)addLaunchArgumentsObject:(LaunchArgumentMO*)value_;
+- (void)removeLaunchArgumentsObject:(LaunchArgumentMO*)value_;
+
+@end
+
 @interface _StringObjectMO (CoreDataGeneratedPrimitiveAccessors)
+
+- (nullable NSNumber*)primitiveInLaunchArgsDictionary;
+- (void)setPrimitiveInLaunchArgsDictionary:(nullable NSNumber*)value;
+
+- (BOOL)primitiveInLaunchArgsDictionaryValue;
+- (void)setPrimitiveInLaunchArgsDictionaryValue:(BOOL)value_;
 
 - (nullable NSNumber*)primitiveIndexInNestedManifest;
 - (void)setPrimitiveIndexInNestedManifest:(nullable NSNumber*)value;
@@ -152,6 +176,9 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (nullable ConditionalItemMO*)primitiveIncludedManifestConditionalReference;
 - (void)setPrimitiveIncludedManifestConditionalReference:(nullable ConditionalItemMO*)value;
+
+- (NSMutableSet<LaunchArgumentMO*>*)primitiveLaunchArguments;
+- (void)setPrimitiveLaunchArguments:(NSMutableSet<LaunchArgumentMO*>*)value;
 
 - (nullable ConditionalItemMO*)primitiveManagedInstallConditionalReference;
 - (void)setPrimitiveManagedInstallConditionalReference:(nullable ConditionalItemMO*)value;
@@ -210,6 +237,7 @@ NS_ASSUME_NONNULL_BEGIN
 @end
 
 @interface StringObjectMOAttributes: NSObject 
++ (NSString *)inLaunchArgsDictionary;
 + (NSString *)indexInNestedManifest;
 + (NSString *)originalIndex;
 + (NSString *)title;
@@ -223,6 +251,7 @@ NS_ASSUME_NONNULL_BEGIN
 + (NSString *)featuredItemConditionalReference;
 + (NSString *)featuredItemReference;
 + (NSString *)includedManifestConditionalReference;
++ (NSString *)launchArguments;
 + (NSString *)managedInstallConditionalReference;
 + (NSString *)managedInstallReference;
 + (NSString *)managedUninstallConditionalReference;

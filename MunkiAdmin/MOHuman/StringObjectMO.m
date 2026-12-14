@@ -5,9 +5,75 @@
 #import "ManifestMO.h"
 #import "CatalogMO.h"
 #import "IconImageMO.h"
+#import "LaunchArgumentMO.h"
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 
 @implementation StringObjectMO
+
+# pragma mark -
+# pragma mark Launch arguments
+
+- (NSArray *)sortedLaunchArguments
+{
+    NSSortDescriptor *byIndex = [NSSortDescriptor sortDescriptorWithKey:@"originalIndex" ascending:YES];
+    return [self.launchArguments sortedArrayUsingDescriptors:@[byIndex]];
+}
+
+- (NSArray *)launchArgumentsForSave
+{
+    NSMutableArray *arguments = [NSMutableArray arrayWithCapacity:[self.launchArguments count]];
+    for (LaunchArgumentMO *argument in [self sortedLaunchArguments]) {
+        // Keep empty strings: an empty argument is still a valid argv element
+        [arguments addObject:argument.munki_argument ?: @""];
+    }
+    return [NSArray arrayWithArray:arguments];
+}
+
+- (NSInteger)nextLaunchArgumentIndex
+{
+    if ([self.launchArguments count] == 0) {
+        return 0;
+    }
+    return [[self.launchArguments valueForKeyPath:@"@max.originalIndex"] integerValue] + 1;
+}
+
++ (NSSet *)keyPathsForValuesAffectingLaunchArgumentsSummary
+{
+    return [NSSet setWithObject:@"launchArguments"];
+}
+
+- (NSString *)launchArgumentsSummary
+{
+    return [[self launchArgumentsForSave] componentsJoinedByString:@" \u00B7 "];
+}
+
+- (void)launchArgumentsDidChange
+{
+    // Edits to the argument strings don't change the launchArguments
+    // relationship itself, so tell observers explicitly
+    [self willChangeValueForKey:@"launchArgumentsSummary"];
+    [self didChangeValueForKey:@"launchArgumentsSummary"];
+}
+
+- (void)copyLaunchArgumentsTo:(StringObjectMO *)target
+{
+    target.inLaunchArgsDictionary = self.inLaunchArgsDictionary;
+    for (LaunchArgumentMO *argument in self.launchArguments) {
+        LaunchArgumentMO *newArgument = [NSEntityDescription insertNewObjectForEntityForName:@"LaunchArgument"
+                                                                      inManagedObjectContext:target.managedObjectContext];
+        newArgument.munki_argument = argument.munki_argument;
+        newArgument.originalIndex = argument.originalIndex;
+        newArgument.blockingApplication = target;
+    }
+}
+
+- (BOOL)belongsInLaunchArgsDictionary
+{
+    // Items with arguments must go to the dictionary. Items that were read
+    // from the dictionary stay there even without arguments, so that the
+    // file is written back the way it was.
+    return ([self.launchArguments count] > 0 || self.inLaunchArgsDictionaryValue);
+}
 
 /*
  If we're setting conditional references to nil,

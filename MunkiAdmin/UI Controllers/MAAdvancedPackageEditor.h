@@ -28,6 +28,11 @@
 - (IBAction)createNewCategoryAction:(id)sender;
 - (IBAction)createNewDeveloperAction:(id)sender;
 - (IBAction)saveAction:(id)sender;
+- (IBAction)editLaunchArgumentsAction:(id)sender;
+- (IBAction)closeLaunchArgumentsSheetAction:(id)sender;
+- (IBAction)addLaunchArgumentAction:(id)sender;
+- (IBAction)moveLaunchArgumentUpAction:(id)sender;
+- (IBAction)moveLaunchArgumentDownAction:(id)sender;
 - (IBAction)cancelAction:(id)sender;
 - (void)endEditingInWindow;
 - (void)commitChangesToCurrentPackage;
@@ -79,6 +84,10 @@
 @property (weak) IBOutlet NSArrayController *installerChoicesArrayController;
 @property (weak) IBOutlet NSArrayController *catalogInfosArrayController;
 @property (weak) IBOutlet NSArrayController *installerEnvironmentVariablesArrayController;
+@property (strong) IBOutlet NSWindow *launchArgumentsSheet;
+@property (strong) NSString *temp_launch_args_application_name;
+@property (weak) IBOutlet NSArrayController *launchArgumentsArrayController;
+@property (weak) IBOutlet NSTableView *launchArgumentsTableView;
 @property (weak) IBOutlet NSArrayController *categoriesArrayController;
 @property (weak) IBOutlet NSArrayController *developersArrayController;
 @property (weak) IBOutlet NSComboBox *iconNameComboBox;

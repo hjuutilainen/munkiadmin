@@ -264,18 +264,140 @@ NSString *stringObjectPboardType = @"stringObjectPboardType";
     [self createNewDeveloper];
 }
 
+# pragma mark -
+# pragma mark Launch arguments (Munki 7.4 blocking_applications_with_launch_args)
+
+- (StringObjectMO *)blockingApplicationForLaunchArguments
+{
+    NSArray *selected = [self.blockingApplicationsArrayController selectedObjects];
+    return ([selected count] == 1) ? selected[0] : nil;
+}
+
+/*
+ Show the launch arguments of the selected blocking application in a sheet.
+ The arguments are edited directly, like the other editor fields, so the
+ changes are kept or discarded together with the rest of the pkginfo
+ changes.
+
+ The application name is edited through a copy and applied when the sheet
+ is closed. Binding the field straight to the selected application does
+ not work: the list is sorted by name and re-sorts on every change, which
+ resets the field while typing.
+ */
+- (IBAction)editLaunchArgumentsAction:(id)sender
+{
+    StringObjectMO *application = [self blockingApplicationForLaunchArguments];
+    if (!application) {
+        NSBeep();
+        return;
+    }
+    self.temp_launch_args_application_name = application.title;
+    [self.window beginSheet:self.launchArgumentsSheet completionHandler:nil];
+}
+
+- (IBAction)closeLaunchArgumentsSheetAction:(id)sender
+{
+    [self.launchArgumentsSheet makeFirstResponder:nil];
+    StringObjectMO *application = [self blockingApplicationForLaunchArguments];
+    NSString *newName = self.temp_launch_args_application_name;
+    if ([newName length] > 0 && ![newName isEqualToString:application.title]) {
+        application.title = newName;
+    }
+    [application launchArgumentsDidChange];
+    [self.window endSheet:self.launchArgumentsSheet];
+}
+
+- (void)selectAndEditLaunchArgument:(LaunchArgumentMO *)argument editing:(BOOL)beginEditing
+{
+    [self.launchArgumentsArrayController rearrangeObjects];
+    [self.launchArgumentsArrayController setSelectedObjects:@[argument]];
+    NSUInteger row = [[self.launchArgumentsArrayController arrangedObjects] indexOfObject:argument];
+    if (row != NSNotFound) {
+        [self.launchArgumentsTableView scrollRowToVisible:(NSInteger)row];
+        if (beginEditing) {
+            [self.launchArgumentsTableView editColumn:0 row:(NSInteger)row withEvent:nil select:YES];
+        }
+    }
+}
+
+/*
+ Append a new, empty launch argument and start editing it. Arguments are
+ ordered, so a new one always goes last.
+ */
+- (IBAction)addLaunchArgumentAction:(id)sender
+{
+    StringObjectMO *application = [self blockingApplicationForLaunchArguments];
+    if (!application) {
+        return;
+    }
+    LaunchArgumentMO *newArgument = [NSEntityDescription insertNewObjectForEntityForName:@"LaunchArgument"
+                                                                  inManagedObjectContext:application.managedObjectContext];
+    newArgument.munki_argument = @"";
+    newArgument.originalIndex = @([application nextLaunchArgumentIndex]);
+    newArgument.blockingApplication = application;
+    [self selectAndEditLaunchArgument:newArgument editing:YES];
+}
+
+/*
+ Swap the selected argument with its neighbour. offset is -1 for up
+ and 1 for down.
+ */
+- (void)moveSelectedLaunchArgumentBy:(NSInteger)offset
+{
+    [self.launchArgumentsSheet makeFirstResponder:nil];
+    NSArray *arranged = [self.launchArgumentsArrayController arrangedObjects];
+    LaunchArgumentMO *selected = [[self.launchArgumentsArrayController selectedObjects] firstObject];
+    if (!selected) {
+        return;
+    }
+    NSInteger row = (NSInteger)[arranged indexOfObject:selected];
+    NSInteger otherRow = row + offset;
+    if (otherRow < 0 || otherRow >= (NSInteger)[arranged count]) {
+        NSBeep();
+        return;
+    }
+    // Renumber first so that the indexes are unique, then swap
+    [arranged enumerateObjectsUsingBlock:^(LaunchArgumentMO *argument, NSUInteger idx, BOOL *stop) {
+        argument.originalIndex = @(idx);
+    }];
+    LaunchArgumentMO *other = arranged[(NSUInteger)otherRow];
+    selected.originalIndex = @(otherRow);
+    other.originalIndex = @(row);
+    [self selectAndEditLaunchArgument:selected editing:NO];
+}
+
+- (IBAction)moveLaunchArgumentUpAction:(id)sender
+{
+    [self moveSelectedLaunchArgumentBy:-1];
+}
+
+- (IBAction)moveLaunchArgumentDownAction:(id)sender
+{
+    [self moveSelectedLaunchArgumentBy:1];
+}
+
 
 - (void)commitChangesToCurrentPackage
 {
-    // Empty blocking_applications array
+    /*
+     Empty list of blocking applications. Either key can be the empty one:
+     keep the key(s) that were empty when the pkginfo was read, and use an
+     empty blocking_applications array when the option is newly selected.
+     */
     if (self.temp_blocking_applications_include_empty) {
-        for (StringObjectMO *blockApp in self.pkginfoToEdit.blockingApplications) {
+        for (StringObjectMO *blockApp in [self.pkginfoToEdit.blockingApplications copy]) {
             [self.pkginfoToEdit removeBlockingApplicationsObject:blockApp];
         }
-        self.pkginfoToEdit.hasEmptyBlockingApplicationsValue = YES;
-    } else {
+        if (!self.pkginfoToEdit.hasEmptyBlockingApplicationsValue && !self.pkginfoToEdit.hasEmptyBlockingApplicationsWithLaunchArgsValue) {
+            self.pkginfoToEdit.hasEmptyBlockingApplicationsValue = YES;
+        }
+    } else if ([self.pkginfoToEdit.blockingApplications count] == 0) {
         self.pkginfoToEdit.hasEmptyBlockingApplicationsValue = NO;
+        self.pkginfoToEdit.hasEmptyBlockingApplicationsWithLaunchArgsValue = NO;
     }
+    // Otherwise there are blocking applications and an empty key from the
+    // file (for example an empty array next to a dictionary with items) is
+    // kept as it was. It doesn't change what Munki does.
     
     // Scripts
     if (self.temp_preinstall_script_enabled) {
@@ -983,6 +1105,10 @@ NSString *stringObjectPboardType = @"stringObjectPboardType";
     
     NSSortDescriptor *sortByVariableName = [NSSortDescriptor sortDescriptorWithKey:@"munki_installer_environment_key" ascending:YES selector:@selector(localizedStandardCompare:)];
     [self.installerEnvironmentVariablesArrayController setSortDescriptors:[NSArray arrayWithObjects:sortByVariableName, nil]];
+    
+    // Launch arguments keep their order, the order is significant
+    NSSortDescriptor *sortByArgumentIndex = [NSSortDescriptor sortDescriptorWithKey:@"originalIndex" ascending:YES];
+    [self.launchArgumentsArrayController setSortDescriptors:@[sortByArgumentIndex]];
 }
 
 - (void)setDefaultValuesFromPackage:(PackageMO *)aPackage
@@ -1115,11 +1241,12 @@ NSString *stringObjectPboardType = @"stringObjectPboardType";
         self.temp_force_install_after_date = aPackage.munki_force_install_after_date;
     }
     
-    if (aPackage.hasEmptyBlockingApplicationsValue) {
-        self.temp_blocking_applications_include_empty = YES;
-    } else {
-        self.temp_blocking_applications_include_empty = NO;
-    }
+    // Either key can hold the empty list, see commitChangesToCurrentPackage.
+    // The list only counts as empty if neither key has items: Munki combines
+    // the two keys.
+    self.temp_blocking_applications_include_empty = ((aPackage.hasEmptyBlockingApplicationsValue ||
+                                                      aPackage.hasEmptyBlockingApplicationsWithLaunchArgsValue) &&
+                                                     [aPackage.blockingApplications count] == 0);
     
     [self updateIconNameComboBoxAutoCompleteList];
 }

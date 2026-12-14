@@ -34,6 +34,11 @@
 		keyPaths = [keyPaths setByAddingObjectsFromSet:affectingKey];
 		return keyPaths;
 	}
+	if ([key isEqualToString:@"hasEmptyBlockingApplicationsWithLaunchArgsValue"]) {
+		NSSet *affectingKey = [NSSet setWithObject:@"hasEmptyBlockingApplicationsWithLaunchArgs"];
+		keyPaths = [keyPaths setByAddingObjectsFromSet:affectingKey];
+		return keyPaths;
+	}
 	if ([key isEqualToString:@"hasUnstagedChangesValue"]) {
 		NSSet *affectingKey = [NSSet setWithObject:@"hasUnstagedChanges"];
 		keyPaths = [keyPaths setByAddingObjectsFromSet:affectingKey];
@@ -141,6 +146,26 @@
 
 - (void)setPrimitiveHasEmptyBlockingApplicationsValue:(BOOL)value_ {
 	[self setPrimitiveHasEmptyBlockingApplications:@(value_)];
+}
+
+@dynamic hasEmptyBlockingApplicationsWithLaunchArgs;
+
+- (BOOL)hasEmptyBlockingApplicationsWithLaunchArgsValue {
+	NSNumber *result = [self hasEmptyBlockingApplicationsWithLaunchArgs];
+	return [result boolValue];
+}
+
+- (void)setHasEmptyBlockingApplicationsWithLaunchArgsValue:(BOOL)value_ {
+	[self setHasEmptyBlockingApplicationsWithLaunchArgs:@(value_)];
+}
+
+- (BOOL)primitiveHasEmptyBlockingApplicationsWithLaunchArgsValue {
+	NSNumber *result = [self primitiveHasEmptyBlockingApplicationsWithLaunchArgs];
+	return [result boolValue];
+}
+
+- (void)setPrimitiveHasEmptyBlockingApplicationsWithLaunchArgsValue:(BOOL)value_ {
+	[self setPrimitiveHasEmptyBlockingApplicationsWithLaunchArgs:@(value_)];
 }
 
 @dynamic hasUnstagedChanges;
@@ -763,6 +788,9 @@
 @implementation PackageMOAttributes 
 + (NSString *)hasEmptyBlockingApplications {
 	return @"hasEmptyBlockingApplications";
+}
++ (NSString *)hasEmptyBlockingApplicationsWithLaunchArgs {
+	return @"hasEmptyBlockingApplicationsWithLaunchArgs";
 }
 + (NSString *)hasUnstagedChanges {
 	return @"hasUnstagedChanges";

@@ -55,6 +55,12 @@ NS_ASSUME_NONNULL_BEGIN
 - (BOOL)hasEmptyBlockingApplicationsValue;
 - (void)setHasEmptyBlockingApplicationsValue:(BOOL)value_;
 
+@property (nonatomic, strong, nullable) NSNumber* hasEmptyBlockingApplicationsWithLaunchArgs;
+
+@property (atomic) BOOL hasEmptyBlockingApplicationsWithLaunchArgsValue;
+- (BOOL)hasEmptyBlockingApplicationsWithLaunchArgsValue;
+- (void)setHasEmptyBlockingApplicationsWithLaunchArgsValue:(BOOL)value_;
+
 @property (nonatomic, strong) NSNumber* hasUnstagedChanges;
 
 @property (atomic) BOOL hasUnstagedChangesValue;
@@ -442,6 +448,12 @@ NS_ASSUME_NONNULL_BEGIN
 - (BOOL)primitiveHasEmptyBlockingApplicationsValue;
 - (void)setPrimitiveHasEmptyBlockingApplicationsValue:(BOOL)value_;
 
+- (nullable NSNumber*)primitiveHasEmptyBlockingApplicationsWithLaunchArgs;
+- (void)setPrimitiveHasEmptyBlockingApplicationsWithLaunchArgs:(nullable NSNumber*)value;
+
+- (BOOL)primitiveHasEmptyBlockingApplicationsWithLaunchArgsValue;
+- (void)setPrimitiveHasEmptyBlockingApplicationsWithLaunchArgsValue:(BOOL)value_;
+
 - (NSNumber*)primitiveHasUnstagedChanges;
 - (void)setPrimitiveHasUnstagedChanges:(NSNumber*)value;
 
@@ -785,6 +797,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 @interface PackageMOAttributes: NSObject 
 + (NSString *)hasEmptyBlockingApplications;
++ (NSString *)hasEmptyBlockingApplicationsWithLaunchArgs;
 + (NSString *)hasUnstagedChanges;
 + (NSString *)munki_OnDemand;
 + (NSString *)munki_PayloadIdentifier;

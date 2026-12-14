@@ -29,6 +29,11 @@
 + (NSSet*)keyPathsForValuesAffectingValueForKey:(NSString*)key {
 	NSSet *keyPaths = [super keyPathsForValuesAffectingValueForKey:key];
 
+	if ([key isEqualToString:@"inLaunchArgsDictionaryValue"]) {
+		NSSet *affectingKey = [NSSet setWithObject:@"inLaunchArgsDictionary"];
+		keyPaths = [keyPaths setByAddingObjectsFromSet:affectingKey];
+		return keyPaths;
+	}
 	if ([key isEqualToString:@"indexInNestedManifestValue"]) {
 		NSSet *affectingKey = [NSSet setWithObject:@"indexInNestedManifest"];
 		keyPaths = [keyPaths setByAddingObjectsFromSet:affectingKey];
@@ -41,6 +46,26 @@
 	}
 
 	return keyPaths;
+}
+
+@dynamic inLaunchArgsDictionary;
+
+- (BOOL)inLaunchArgsDictionaryValue {
+	NSNumber *result = [self inLaunchArgsDictionary];
+	return [result boolValue];
+}
+
+- (void)setInLaunchArgsDictionaryValue:(BOOL)value_ {
+	[self setInLaunchArgsDictionary:@(value_)];
+}
+
+- (BOOL)primitiveInLaunchArgsDictionaryValue {
+	NSNumber *result = [self primitiveInLaunchArgsDictionary];
+	return [result boolValue];
+}
+
+- (void)setPrimitiveInLaunchArgsDictionaryValue:(BOOL)value_ {
+	[self setPrimitiveInLaunchArgsDictionary:@(value_)];
 }
 
 @dynamic indexInNestedManifest;
@@ -99,6 +124,17 @@
 
 @dynamic includedManifestConditionalReference;
 
+@dynamic launchArguments;
+
+- (NSMutableSet<LaunchArgumentMO*>*)launchArgumentsSet {
+	[self willAccessValueForKey:@"launchArguments"];
+
+	NSMutableSet<LaunchArgumentMO*> *result = (NSMutableSet<LaunchArgumentMO*>*)[self mutableSetValueForKey:@"launchArguments"];
+
+	[self didAccessValueForKey:@"launchArguments"];
+	return result;
+}
+
 @dynamic managedInstallConditionalReference;
 
 @dynamic managedInstallReference;
@@ -142,6 +178,9 @@
 @end
 
 @implementation StringObjectMOAttributes 
++ (NSString *)inLaunchArgsDictionary {
+	return @"inLaunchArgsDictionary";
+}
 + (NSString *)indexInNestedManifest {
 	return @"indexInNestedManifest";
 }
@@ -174,6 +213,9 @@
 }
 + (NSString *)includedManifestConditionalReference {
 	return @"includedManifestConditionalReference";
+}
++ (NSString *)launchArguments {
+	return @"launchArguments";
 }
 + (NSString *)managedInstallConditionalReference {
 	return @"managedInstallConditionalReference";

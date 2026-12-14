@@ -427,6 +427,55 @@ DDLogLevel ddLogLevel;
 				}];
                 
                 /*
+                 Get the "blocking_applications_with_launch_args" items (Munki 7.4).
+                 Each key is a blocking application and each value its launch
+                 arguments. Munki combines these with blocking_applications, so
+                 they are stored as blocking applications with arguments. An
+                 application in both keys becomes one item, as in Munki, where
+                 the arguments from the dictionary win. An explicitly empty
+                 dictionary is remembered so it can be written back: it stops
+                 Munki from inferring blocking applications from installs.
+                 */
+                NSDictionary *launchArgsApps = [self.sourceDict ma_validatedDictionaryForKey:@"blocking_applications_with_launch_args" context:self.fileName];
+                aNewPackage.hasEmptyBlockingApplicationsWithLaunchArgsValue = (launchArgsApps != nil && [launchArgsApps count] == 0);
+                NSUInteger launchArgsAppIndex = [blocking_applications count];
+                NSArray *sortedLaunchArgsAppNames = [[launchArgsApps allKeys] filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"self isKindOfClass: %@", [NSString class]]];
+                sortedLaunchArgsAppNames = [sortedLaunchArgsAppNames sortedArrayUsingSelector:@selector(localizedStandardCompare:)];
+                for (NSString *appName in sortedLaunchArgsAppNames) {
+                    id appArguments = launchArgsApps[appName];
+                    if (![appArguments isKindOfClass:[NSArray class]]) {
+                        DDLogError(@"%@: Skipping blocking_applications_with_launch_args entry %@, its value is not an array", self.fileName, appName);
+                        continue;
+                    }
+                    DDLogVerbose(@"%@: blocking_applications_with_launch_args item %@ --> %@", self.fileName, appName, appArguments);
+                    StringObjectMO *blockingApplication = nil;
+                    for (StringObjectMO *existingApplication in aNewPackage.blockingApplications) {
+                        if ([existingApplication.title isEqualToString:appName]) {
+                            blockingApplication = existingApplication;
+                            break;
+                        }
+                    }
+                    if (!blockingApplication) {
+                        blockingApplication = [NSEntityDescription insertNewObjectForEntityForName:@"StringObject" inManagedObjectContext:privateContext];
+                        blockingApplication.title = appName;
+                        blockingApplication.typeString = @"blockingApplication";
+                        blockingApplication.originalIndex = @(launchArgsAppIndex++);
+                        [aNewPackage addBlockingApplicationsObject:blockingApplication];
+                    }
+                    blockingApplication.inLaunchArgsDictionaryValue = YES;
+                    [(NSArray *)appArguments enumerateObjectsUsingBlock:^(id argument, NSUInteger argumentIndex, BOOL *argumentsStop) {
+                        if (![argument isKindOfClass:[NSString class]]) {
+                            DDLogError(@"%@: Skipping non-string launch argument for %@", self.fileName, appName);
+                            return;
+                        }
+                        LaunchArgumentMO *newArgument = [NSEntityDescription insertNewObjectForEntityForName:@"LaunchArgument" inManagedObjectContext:privateContext];
+                        newArgument.munki_argument = argument;
+                        newArgument.originalIndex = @(argumentIndex);
+                        newArgument.blockingApplication = blockingApplication;
+                    }];
+                }
+                
+                /*
                  Get the "supported_architectures" items
                  */
 				NSArray *supported_architectures = [self.sourceDict ma_validatedArrayForKey:@"supported_architectures" context:self.fileName];

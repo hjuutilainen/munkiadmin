@@ -170,6 +170,7 @@ DDLogLevel ddLogLevel;
             StringObjectMO *newBlockingApplication = [NSEntityDescription insertNewObjectForEntityForName:@"StringObject" inManagedObjectContext:moc];
             newBlockingApplication.title = blockingApp.title;
             newBlockingApplication.typeString = @"package";
+            [blockingApp copyLaunchArgumentsTo:newBlockingApplication];
             [self.targetPkginfo addBlockingApplicationsObject:newBlockingApplication];
         }
     }

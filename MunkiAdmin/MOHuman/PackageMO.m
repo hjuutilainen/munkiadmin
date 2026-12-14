@@ -503,23 +503,43 @@
 	}
     
     
-    // =====================
-	// blocking_applications
-    // =====================
+    // =================================================================
+	// blocking_applications and blocking_applications_with_launch_args
+    // =================================================================
+    // Munki 7.4 combines the two keys. Applications with launch arguments,
+    // and applications that were read from the dictionary, are written to
+    // blocking_applications_with_launch_args, the rest to
+    // blocking_applications.
 	NSSortDescriptor *sortBlockingItemsByTitle = [NSSortDescriptor sortDescriptorWithKey:@"title" ascending:YES selector:@selector(localizedStandardCompare:)];
 	NSSortDescriptor *sortBlockingByOrigIndex = [NSSortDescriptor sortDescriptorWithKey:@"originalIndex" ascending:YES selector:@selector(compare:)];
 	NSMutableArray *blockingApplicationsItems = [NSMutableArray arrayWithCapacity:[self.blockingApplications count]];
+    NSMutableDictionary *launchArgsApps = [NSMutableDictionary new];
 	for (StringObjectMO *blockingItem in [self.blockingApplications sortedArrayUsingDescriptors:[NSArray arrayWithObjects:sortBlockingItemsByTitle, sortBlockingByOrigIndex, nil]]) {
-		if (![blockingApplicationsItems containsObject:[blockingItem title]]) {
+        if ([blockingItem.title length] == 0) {
+            continue;
+        }
+        if ([blockingItem belongsInLaunchArgsDictionary]) {
+            launchArgsApps[blockingItem.title] = [blockingItem launchArgumentsForSave];
+        } else if (![blockingApplicationsItems containsObject:[blockingItem title]]) {
 			[blockingApplicationsItems addObject:[blockingItem title]];
 		}
 	}
-    if (self.hasEmptyBlockingApplicationsValue) {
+    // An application can't be in both keys, the dictionary wins
+    [blockingApplicationsItems removeObjectsInArray:[launchArgsApps allKeys]];
+    
+    // The "has empty" flags keep a key that is present but empty in the
+    // file. They never hide items: one key can be empty while the other
+    // has items, which Munki treats as just the items of the other key.
+	if ([blockingApplicationsItems count] > 0) {
+		[tmpDict setObject:blockingApplicationsItems forKey:@"blocking_applications"];
+	} else if (self.hasEmptyBlockingApplicationsValue) {
         [tmpDict setObject:[NSArray array] forKey:@"blocking_applications"];
 	}
-	else if ([blockingApplicationsItems count] > 0) {
-		[tmpDict setObject:blockingApplicationsItems forKey:@"blocking_applications"];
-	}
+    if ([launchArgsApps count] > 0) {
+        [tmpDict setObject:launchArgsApps forKey:@"blocking_applications_with_launch_args"];
+    } else if (self.hasEmptyBlockingApplicationsWithLaunchArgsValue) {
+        [tmpDict setObject:[NSDictionary dictionary] forKey:@"blocking_applications_with_launch_args"];
+    }
     
     
     // =======================
