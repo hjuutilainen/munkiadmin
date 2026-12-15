@@ -15,6 +15,9 @@ static void *MAPackageInspectorQuickEditContext = &MAPackageInspectorQuickEditCo
 // Menu item tag for the "New Category..." and "New Developer..." items
 static const NSInteger kNewItemTag = 1;
 
+// User defaults key: keys of the quick edit fields to show
+static NSString * const MAPackageInspectorFieldsDefaultsKey = @"packageInspectorFields";
+
 static NSString * const MAInspectorPlaceholder = @"–"; // en dash
 
 // Shared geometry. The label column matches the pkginfo and installer boxes
@@ -60,6 +63,12 @@ static const CGFloat kBottomBarHeight = 44.0;
 @property (strong) NSStackView *catalogsStack;
 @property (copy) NSArray *catalogObjects;
 @property (strong) NSArray *architectureCheckboxes;
+
+// Field configuration
+@property (strong) NSMutableDictionary *fieldRows;
+@property (strong) NSView *quickEditTitleContainer;
+@property (strong) NSView *quickEditContainer;
+@property (strong) NSPopUpButton *actionPopUp;
 @end
 
 @implementation MAPackageInspector
@@ -189,8 +198,9 @@ static const CGFloat kBottomBarHeight = 44.0;
 
     // Sections
     [self addSection:[self headerSection]];
-    [self addSection:[self sectionTitleRow:NSLocalizedString(@"Quick Edit", @"Package inspector section")]];
-    [self addSection:[self quickEditSection]];
+    self.quickEditTitleContainer = [self addSection:[self sectionTitleRow:NSLocalizedString(@"Quick Edit", @"Package inspector section")]];
+    self.quickEditContainer = [self addSection:[self quickEditSection]];
+    [self applyFieldVisibility];
     [self addSection:[self sectionTitleRow:NSLocalizedString(@"Contents", @"Package inspector section")]];
     [self addSection:[self contentsSection]];
     [self addSection:[self sectionTitleRow:NSLocalizedString(@"Pkginfo", @"Package inspector section")]];
@@ -210,7 +220,7 @@ static const CGFloat kBottomBarHeight = 44.0;
 /*
  Adds a section that spans the stack width minus the standard insets
  */
-- (void)addSection:(NSView *)view
+- (NSView *)addSection:(NSView *)view
 {
     view.translatesAutoresizingMaskIntoConstraints = NO;
     NSView *container = [[NSView alloc] init];
@@ -224,6 +234,7 @@ static const CGFloat kBottomBarHeight = 44.0;
         [view.leadingAnchor constraintEqualToAnchor:container.leadingAnchor constant:kLeadingInset],
         [view.trailingAnchor constraintEqualToAnchor:container.trailingAnchor constant:-kTrailingInset],
     ]];
+    return container;
 }
 
 /*
@@ -260,7 +271,22 @@ static const CGFloat kBottomBarHeight = 44.0;
     [titleField setContentCompressionResistancePriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationHorizontal];
     [titleField bind:NSValueBinding toObject:self withKeyPath:@"headerTitle" options:nil];
     [self.boundViews addObject:titleField];
-    return titleField;
+
+    // Action menu for choosing the quick edit fields
+    self.actionPopUp = [[NSPopUpButton alloc] initWithFrame:NSZeroRect pullsDown:YES];
+    self.actionPopUp.bordered = NO;
+    self.actionPopUp.autoenablesItems = NO;
+    self.actionPopUp.toolTip = NSLocalizedString(@"Choose the fields shown in Quick Edit", @"Package inspector tooltip");
+    [(NSPopUpButtonCell *)self.actionPopUp.cell setArrowPosition:NSPopUpNoArrow];
+    self.actionPopUp.menu.delegate = self;
+    [self buildActionMenu];
+    [self.actionPopUp setContentHuggingPriority:NSLayoutPriorityRequired forOrientation:NSLayoutConstraintOrientationHorizontal];
+
+    NSStackView *row = [NSStackView stackViewWithViews:@[titleField, self.actionPopUp]];
+    row.orientation = NSUserInterfaceLayoutOrientationHorizontal;
+    row.alignment = NSLayoutAttributeCenterY;
+    row.spacing = 4.0;
+    return row;
 }
 
 /*
@@ -414,12 +440,21 @@ static const CGFloat kBottomBarHeight = 44.0;
     grid.rowSpacing = 6.0;
     grid.columnSpacing = 4.0;
     grid.rowAlignment = NSGridRowAlignmentFirstBaseline;
-    [grid addRowWithViews:@[[self quickEditLabel:NSLocalizedString(@"Catalogs", @"Package inspector row")], self.catalogsStack]];
-    [grid addRowWithViews:@[[NSGridCell emptyContentView], self.unattendedInstallCheckbox]];
-    [grid addRowWithViews:@[[self quickEditLabel:NSLocalizedString(@"Category", @"Package inspector row")], self.categoryPopUp]];
-    [grid addRowWithViews:@[[self quickEditLabel:NSLocalizedString(@"Developer", @"Package inspector row")], self.developerPopUp]];
-    [grid addRowWithViews:@[[self quickEditLabel:NSLocalizedString(@"Minimum OS", @"Package inspector row")], self.minimumOSComboBox]];
-    [grid addRowWithViews:@[[self quickEditLabel:NSLocalizedString(@"Architectures", @"Package inspector row")], architecturesStack]];
+
+    // Rows in the order of +fieldDefinitions
+    NSDictionary *rowViews = @{
+        @"catalogs":          @[[self quickEditLabel:NSLocalizedString(@"Catalogs", @"Package inspector row")], self.catalogsStack],
+        @"unattendedInstall": @[[NSGridCell emptyContentView], self.unattendedInstallCheckbox],
+        @"category":          @[[self quickEditLabel:NSLocalizedString(@"Category", @"Package inspector row")], self.categoryPopUp],
+        @"developer":         @[[self quickEditLabel:NSLocalizedString(@"Developer", @"Package inspector row")], self.developerPopUp],
+        @"minimumOS":         @[[self quickEditLabel:NSLocalizedString(@"Minimum OS", @"Package inspector row")], self.minimumOSComboBox],
+        @"architectures":     @[[self quickEditLabel:NSLocalizedString(@"Architectures", @"Package inspector row")], architecturesStack],
+    };
+    self.fieldRows = [NSMutableDictionary dictionary];
+    for (NSArray *definition in [[self class] fieldDefinitions]) {
+        NSString *fieldKey = definition[0];
+        self.fieldRows[fieldKey] = [grid addRowWithViews:rowViews[fieldKey]];
+    }
 
     NSGridColumn *labelColumn = [grid columnAtIndex:0];
     labelColumn.xPlacement = NSGridCellPlacementTrailing;
@@ -643,6 +678,10 @@ static const CGFloat kBottomBarHeight = 44.0;
 
 - (void)menuNeedsUpdate:(NSMenu *)menu
 {
+    if (menu == self.actionPopUp.menu) {
+        [self buildActionMenu];
+        return;
+    }
     // Pick up categories and developers created or renamed elsewhere
     if (menu == self.categoryPopUp.menu) {
         [self rebuildPopUp:self.categoryPopUp];
@@ -857,6 +896,112 @@ static const CGFloat kBottomBarHeight = 44.0;
             [self minimumOSAction:self.minimumOSComboBox];
         });
     }
+}
+
+# pragma mark - Field configuration
+
+/*
+ Quick edit fields as (key, menu title) pairs, in display order. The keys
+ are what the packageInspectorFields user default stores.
+ */
++ (NSArray *)fieldDefinitions
+{
+    return @[
+        @[@"catalogs",          NSLocalizedString(@"Catalogs", @"Package inspector field")],
+        @[@"unattendedInstall", NSLocalizedString(@"Unattended Install", @"Package inspector field")],
+        @[@"category",          NSLocalizedString(@"Category", @"Package inspector field")],
+        @[@"developer",         NSLocalizedString(@"Developer", @"Package inspector field")],
+        @[@"minimumOS",         NSLocalizedString(@"Minimum OS", @"Package inspector field")],
+        @[@"architectures",     NSLocalizedString(@"Architectures", @"Package inspector field")],
+    ];
+}
+
++ (NSArray *)allFieldKeys
+{
+    NSMutableArray *keys = [NSMutableArray array];
+    for (NSArray *definition in [self fieldDefinitions]) {
+        [keys addObject:definition[0]];
+    }
+    return keys;
+}
+
+/*
+ Fields to show. Every field when the default was never set. Unknown keys
+ (from a newer or older version) are ignored.
+ */
+- (NSArray *)visibleFieldKeys
+{
+    id stored = [[NSUserDefaults standardUserDefaults] objectForKey:MAPackageInspectorFieldsDefaultsKey];
+    if (![stored isKindOfClass:[NSArray class]]) {
+        return [[self class] allFieldKeys];
+    }
+    NSMutableArray *keys = [NSMutableArray array];
+    for (NSString *key in [[self class] allFieldKeys]) {
+        if ([(NSArray *)stored containsObject:key]) [keys addObject:key];
+    }
+    return keys;
+}
+
+- (void)setVisibleFieldKeys:(NSArray *)keys
+{
+    [[NSUserDefaults standardUserDefaults] setObject:keys forKey:MAPackageInspectorFieldsDefaultsKey];
+    [self applyFieldVisibility];
+}
+
+- (void)applyFieldVisibility
+{
+    NSArray *visibleKeys = [self visibleFieldKeys];
+    [self.fieldRows enumerateKeysAndObjectsUsingBlock:^(NSString *key, NSGridRow *row, BOOL *stop) {
+        row.hidden = ![visibleKeys containsObject:key];
+    }];
+    // No fields: drop the whole section, title included
+    BOOL hideSection = (visibleKeys.count == 0);
+    self.quickEditTitleContainer.hidden = hideSection;
+    self.quickEditContainer.hidden = hideSection;
+}
+
+- (void)buildActionMenu
+{
+    NSMenu *menu = self.actionPopUp.menu;
+    [menu removeAllItems];
+
+    // A pull-down shows its first item as the button
+    NSMenuItem *buttonItem = [menu addItemWithTitle:@"" action:NULL keyEquivalent:@""];
+    buttonItem.image = [NSImage imageNamed:NSImageNameActionTemplate];
+
+    NSMenuItem *headerItem = [menu addItemWithTitle:NSLocalizedString(@"Show in Quick Edit", @"Package inspector menu") action:NULL keyEquivalent:@""];
+    headerItem.enabled = NO;
+
+    NSArray *visibleKeys = [self visibleFieldKeys];
+    for (NSArray *definition in [[self class] fieldDefinitions]) {
+        NSMenuItem *item = [menu addItemWithTitle:definition[1] action:@selector(toggleFieldAction:) keyEquivalent:@""];
+        item.target = self;
+        item.representedObject = definition[0];
+        item.indentationLevel = 1;
+        item.state = [visibleKeys containsObject:definition[0]] ? NSControlStateValueOn : NSControlStateValueOff;
+    }
+
+    [menu addItem:[NSMenuItem separatorItem]];
+    NSMenuItem *showAllItem = [menu addItemWithTitle:NSLocalizedString(@"Show All Fields", @"Package inspector menu") action:@selector(showAllFieldsAction:) keyEquivalent:@""];
+    showAllItem.target = self;
+    showAllItem.enabled = (visibleKeys.count < [[self class] allFieldKeys].count);
+}
+
+- (void)toggleFieldAction:(NSMenuItem *)sender
+{
+    NSString *key = sender.representedObject;
+    NSMutableArray *keys = [[self visibleFieldKeys] mutableCopy];
+    if ([keys containsObject:key]) {
+        [keys removeObject:key];
+    } else {
+        [keys addObject:key];
+    }
+    [self setVisibleFieldKeys:keys];
+}
+
+- (void)showAllFieldsAction:(id)sender
+{
+    [self setVisibleFieldKeys:[[self class] allFieldKeys]];
 }
 
 @end
