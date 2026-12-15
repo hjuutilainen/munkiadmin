@@ -200,6 +200,12 @@ DDLogLevel ddLogLevel;
         inspectorView.frame = self.rightPlaceHolder.bounds;
         inspectorView.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
         [self.rightPlaceHolder addSubview:inspectorView];
+        
+        // Registered here so it only happens once, see above
+        [[NSNotificationCenter defaultCenter] addObserver:self
+                                                 selector:@selector(managedObjectContextObjectsDidChange:)
+                                                     name:NSManagedObjectContextObjectsDidChangeNotification
+                                                   object:nil];
     }
     
     self.categoriesSubMenu.delegate = self;
@@ -576,6 +582,32 @@ DDLogLevel ddLogLevel;
         
     }
     [self.createNewDeveloperController setDefaultValues];
+}
+
+/*
+ Undo and redo restore a package info's catalog flag without going through
+ -[PackageInfoMO setIsEnabledForCatalog:], so the owning package never
+ reports its catalogs as changed and the catalogs column and inspector go
+ stale. Announce the change for every package whose package infos changed.
+ */
+- (void)managedObjectContextObjectsDidChange:(NSNotification *)notification
+{
+    // Background contexts post this on their own threads
+    if (![NSThread isMainThread]) return;
+    NSManagedObjectContext *mainContext = [(MAMunkiAdmin_AppDelegate *)[NSApp delegate] managedObjectContext];
+    if (notification.object != mainContext) return;
+    
+    NSMutableSet *packages = [NSMutableSet set];
+    for (id object in notification.userInfo[NSUpdatedObjectsKey]) {
+        if ([object isKindOfClass:[PackageInfoMO class]]) {
+            PackageMO *package = [(PackageInfoMO *)object package];
+            if (package) [packages addObject:package];
+        }
+    }
+    for (PackageMO *package in packages) {
+        [package willChangeValueForKey:@"catalogs"];
+        [package didChangeValueForKey:@"catalogs"];
+    }
 }
 
 - (IBAction)createNewCategoryAction:(id)sender
