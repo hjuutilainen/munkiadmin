@@ -26,7 +26,6 @@ static const CGFloat kLeadingInset = 16.0;
 static const CGFloat kTrailingInset = 12.0;
 static const CGFloat kLabelColumnWidth = 75.0;
 static const CGFloat kSectionSpacing = 14.0;
-static const CGFloat kLegacyBoxHeight = 110.0;
 static const CGFloat kBottomBarHeight = 44.0;
 
 
@@ -46,9 +45,6 @@ static const CGFloat kBottomBarHeight = 44.0;
 
 @interface MAPackageInspector () <NSMenuDelegate, NSComboBoxDelegate>
 @property (weak) NSArrayController *packagesArrayController;
-@property (strong) NSView *pkginfoView;
-@property (strong) NSView *installerView;
-@property (strong) NSObjectController *packageController;
 @property (strong) NSStackView *stackView;
 @property (strong) NSMutableArray *boundViews;
 @property (readwrite) NSUInteger selectionCount;
@@ -69,20 +65,24 @@ static const CGFloat kBottomBarHeight = 44.0;
 @property (strong) NSView *quickEditTitleContainer;
 @property (strong) NSView *quickEditContainer;
 @property (strong) NSPopUpButton *actionPopUp;
+
+// Contents and file sections
+@property (strong) NSArray *contentsButtons;
+@property (strong) NSPathControl *pkginfoPathControl;
+@property (strong) NSTextField *pkginfoCreatedField;
+@property (strong) NSTextField *pkginfoModifiedField;
+@property (strong) NSPathControl *installerPathControl;
+@property (strong) NSTextField *installerCreatedField;
+@property (strong) NSTextField *installerModifiedField;
 @end
 
 @implementation MAPackageInspector
 
 - (instancetype)initWithPackagesArrayController:(NSArrayController *)packagesArrayController
-                                    pkginfoView:(NSView *)pkginfoView
-                                  installerView:(NSView *)installerView
 {
     self = [super initWithNibName:nil bundle:nil];
     if (self) {
         _packagesArrayController = packagesArrayController;
-        _pkginfoView = pkginfoView;
-        _installerView = installerView;
-        _packageController = [[NSObjectController alloc] initWithContent:nil];
         _boundViews = [NSMutableArray array];
     }
     return self;
@@ -95,6 +95,8 @@ static const CGFloat kBottomBarHeight = 44.0;
             [view unbind:binding];
         }
     }
+    [[NSNotificationCenter defaultCenter] removeObserver:self];
+    [NSObject cancelPreviousPerformRequestsWithTarget:self];
     if (self.isViewLoaded) {
         [self.packagesArrayController removeObserver:self forKeyPath:@"selectionIndexes" context:MAPackageInspectorSelectionContext];
         for (NSString *key in [[self class] quickEditKeys]) {
@@ -126,8 +128,27 @@ static const CGFloat kBottomBarHeight = 44.0;
     NSArray *selectedObjects = self.packagesArrayController.selectedObjects;
     self.selectionCount = selectedObjects.count;
     self.singleSelectedPackage = (selectedObjects.count == 1) ? selectedObjects[0] : nil;
-    self.packageController.content = self.singleSelectedPackage;
     [self refreshQuickEdit];
+    [self refreshDetails];
+}
+
+/*
+ Edits made elsewhere (the package editor, the list's menus, undo) change
+ counts and dates the inspector cannot observe directly. Refresh once per
+ batch of changes in the main context.
+ */
+- (void)managedObjectContextObjectsDidChange:(NSNotification *)notification
+{
+    if (![NSThread isMainThread]) return;
+    if (notification.object != self.packagesArrayController.managedObjectContext) return;
+    [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(refreshAll) object:nil];
+    [self performSelector:@selector(refreshAll) withObject:nil afterDelay:0];
+}
+
+- (void)refreshAll
+{
+    [self refreshQuickEdit];
+    [self refreshDetails];
 }
 
 - (void)observeValueForKeyPath:(NSString *)keyPath ofObject:(id)object change:(NSDictionary *)change context:(void *)context
@@ -204,9 +225,9 @@ static const CGFloat kBottomBarHeight = 44.0;
     [self addSection:[self sectionTitleRow:NSLocalizedString(@"Contents", @"Package inspector section")]];
     [self addSection:[self contentsSection]];
     [self addSection:[self sectionTitleRow:NSLocalizedString(@"Pkginfo", @"Package inspector section")]];
-    [self addLegacyBox:self.pkginfoView];
+    [self addSection:[self pkginfoSection]];
     [self addSection:[self sectionTitleRow:NSLocalizedString(@"Installer", @"Package inspector section")]];
-    [self addLegacyBox:self.installerView];
+    [self addSection:[self installerSection]];
 
     self.view = rootView;
 
@@ -214,6 +235,10 @@ static const CGFloat kBottomBarHeight = 44.0;
     for (NSString *key in [[self class] quickEditKeys]) {
         [self.packagesArrayController addObserver:self forKeyPath:[@"selection." stringByAppendingString:key] options:0 context:MAPackageInspectorQuickEditContext];
     }
+    [[NSNotificationCenter defaultCenter] addObserver:self
+                                             selector:@selector(managedObjectContextObjectsDidChange:)
+                                                 name:NSManagedObjectContextObjectsDidChangeNotification
+                                               object:nil];
     [self updateSelection];
 }
 
@@ -235,32 +260,6 @@ static const CGFloat kBottomBarHeight = 44.0;
         [view.trailingAnchor constraintEqualToAnchor:container.trailingAnchor constant:-kTrailingInset],
     ]];
     return container;
-}
-
-/*
- Adds one of the pkginfo/installer boxes from the xib. Their subviews use
- autoresizing masks and expect the box to overhang the panel by 3 points
- on both sides, as it did in the xib.
- */
-- (void)addLegacyBox:(NSView *)box
-{
-    if (!box) return;
-    [box removeFromSuperview];
-    box.translatesAutoresizingMaskIntoConstraints = NO;
-    NSView *container = [[NSView alloc] init];
-    container.translatesAutoresizingMaskIntoConstraints = NO;
-    [container addSubview:box];
-    [self.stackView addArrangedSubview:container];
-    // The section title row above already provides the gap
-    [self.stackView setCustomSpacing:2.0 afterView:self.stackView.arrangedSubviews[self.stackView.arrangedSubviews.count - 2]];
-    [NSLayoutConstraint activateConstraints:@[
-        [container.widthAnchor constraintEqualToAnchor:self.stackView.widthAnchor],
-        [container.heightAnchor constraintEqualToConstant:kLegacyBoxHeight],
-        [box.topAnchor constraintEqualToAnchor:container.topAnchor],
-        [box.bottomAnchor constraintEqualToAnchor:container.bottomAnchor],
-        [box.leadingAnchor constraintEqualToAnchor:container.leadingAnchor constant:-3.0],
-        [box.trailingAnchor constraintEqualToAnchor:container.trailingAnchor constant:3.0],
-    ]];
 }
 
 - (NSView *)headerSection
@@ -313,65 +312,170 @@ static const CGFloat kBottomBarHeight = 44.0;
  Counts of the package's list-type keys. Each one opens the package editor
  on the tab that edits it. Only usable with a single package selected.
  */
+/*
+ Rows of the contents section: label, key path counted on the package and
+ the editor tab that edits it. Same order as the editor's tabs and tables.
+ */
++ (NSArray *)contentsRows
+{
+    return @[
+        @[NSLocalizedString(@"Installs", @"Package inspector row"),      @"installsItems.@count",         MAPackageEditorTabContents],
+        @[NSLocalizedString(@"Receipts", @"Package inspector row"),      @"receipts.@count",              MAPackageEditorTabContents],
+        @[NSLocalizedString(@"Requires", @"Package inspector row"),      @"requirements.@count",          MAPackageEditorTabRequirements],
+        @[NSLocalizedString(@"Update for", @"Package inspector row"),    @"updateFor.@count",             MAPackageEditorTabRequirements],
+        @[NSLocalizedString(@"Items to copy", @"Package inspector row"), @"itemsToCopy.@count",           MAPackageEditorTabInstallation],
+        @[NSLocalizedString(@"Choices XML", @"Package inspector row"),   @"installerChoicesItems.@count", MAPackageEditorTabInstallation],
+        @[NSLocalizedString(@"Blocking apps", @"Package inspector row"), @"blockingApplications.@count",  MAPackageEditorTabBlockingApps],
+    ];
+}
+
+/*
+ Counts of the package's list-type keys. Each one opens the package editor
+ on the tab that edits it. Only usable with a single package selected.
+ Catalogs and architectures are left out: quick edit covers them.
+ */
 - (NSView *)contentsSection
 {
-    NSArray *rows = @[
-        @[NSLocalizedString(@"Catalogs", @"Package inspector row"),      @"catalogs.@count",               MAPackageEditorTabBasicInfo],
-        @[NSLocalizedString(@"Receipts", @"Package inspector row"),      @"receipts.@count",               MAPackageEditorTabContents],
-        @[NSLocalizedString(@"Installs", @"Package inspector row"),      @"installsItems.@count",          MAPackageEditorTabContents],
-        @[NSLocalizedString(@"Items to copy", @"Package inspector row"), @"itemsToCopy.@count",            MAPackageEditorTabInstallation],
-        @[NSLocalizedString(@"Choices XML", @"Package inspector row"),   @"installerChoicesItems.@count",  MAPackageEditorTabInstallation],
-        @[NSLocalizedString(@"Architectures", @"Package inspector row"), @"supportedArchitectures.@count", MAPackageEditorTabInstallation],
-        @[NSLocalizedString(@"Requires", @"Package inspector row"),      @"requirements.@count",           MAPackageEditorTabRequirements],
-        @[NSLocalizedString(@"Update for", @"Package inspector row"),    @"updateFor.@count",              MAPackageEditorTabRequirements],
-        @[NSLocalizedString(@"Blocking apps", @"Package inspector row"), @"blockingApplications.@count",   MAPackageEditorTabBlockingApps],
-        @[NSLocalizedString(@"Pkginfo keys", @"Package inspector row"),  @"numberOfKeys",                  MAPackageEditorTabBasicInfo],
-    ];
-
-    NSDictionary *titleOptions = @{
-        NSNoSelectionPlaceholderBindingOption: MAInspectorPlaceholder,
-        NSNullPlaceholderBindingOption: MAInspectorPlaceholder,
-        NSNotApplicablePlaceholderBindingOption: MAInspectorPlaceholder,
-        NSMultipleValuesPlaceholderBindingOption: MAInspectorPlaceholder,
-    };
-    NSDictionary *enabledOptions = @{NSValueTransformerNameBindingOption: NSIsNotNilTransformerName};
-
+    // Same row spacing as quick edit so the sections read alike
     NSGridView *grid = [NSGridView gridViewWithNumberOfColumns:2 rows:0];
-    grid.rowSpacing = 2.0;
-    grid.columnSpacing = 2.0;
+    grid.rowSpacing = 6.0;
+    grid.columnSpacing = 4.0;
     grid.rowAlignment = NSGridRowAlignmentFirstBaseline;
 
-    for (NSArray *row in rows) {
-        NSTextField *label = [NSTextField labelWithString:row[0]];
-        label.font = [NSFont systemFontOfSize:[NSFont smallSystemFontSize]];
-        label.alignment = NSTextAlignmentRight;
-
-        NSButton *button = [NSButton buttonWithTitle:@"" target:nil action:@selector(getInfoAction:)];
-        button.bezelStyle = NSBezelStyleRecessed;
-        button.showsBorderOnlyWhileMouseInside = YES;
-        button.controlSize = NSControlSizeSmall;
-        button.font = [NSFont systemFontOfSize:[NSFont smallSystemFontSize]];
+    NSMutableArray *buttons = [NSMutableArray array];
+    for (NSArray *row in [[self class] contentsRows]) {
+        NSButton *button = [NSButton buttonWithTitle:MAInspectorPlaceholder target:nil action:@selector(getInfoAction:)];
+        button.bordered = NO;
+        button.controlSize = NSControlSizeRegular;
+        button.font = [NSFont monospacedDigitSystemFontOfSize:[NSFont smallSystemFontSize] weight:NSFontWeightRegular];
         button.image = [NSImage imageNamed:NSImageNameFollowLinkFreestandingTemplate];
-        button.imagePosition = NSImageRight;
+        button.imagePosition = NSImageTrailing;
         button.imageScaling = NSImageScaleProportionallyDown;
         button.alignment = NSTextAlignmentLeft;
         button.identifier = row[2]; // getInfoAction: opens the editor on this tab
         button.toolTip = [NSString stringWithFormat:NSLocalizedString(@"Edit %@", @"Package inspector count button tooltip"), [row[0] lowercaseString]];
+        [buttons addObject:button];
 
-        NSString *countKeyPath = [@"selection." stringByAppendingString:row[1]];
-        [button bind:NSTitleBinding toObject:self.packageController withKeyPath:countKeyPath options:titleOptions];
-        [button bind:NSEnabledBinding toObject:self withKeyPath:@"singleSelectedPackage" options:enabledOptions];
-        [self.boundViews addObject:button];
-
-        [grid addRowWithViews:@[label, button]];
+        [grid addRowWithViews:@[[self quickEditLabel:row[0]], button]];
     }
+    self.contentsButtons = buttons;
 
     NSGridColumn *labelColumn = [grid columnAtIndex:0];
     labelColumn.xPlacement = NSGridCellPlacementTrailing;
-    labelColumn.width = kLabelColumnWidth;
+    labelColumn.width = kLabelColumnWidth - 2.0;
     [grid columnAtIndex:1].xPlacement = NSGridCellPlacementLeading;
 
     return grid;
+}
+
+# pragma mark - Pkginfo and installer
+
+- (NSPathControl *)filePathControl
+{
+    NSPathControl *pathControl = [[NSPathControl alloc] init];
+    pathControl.pathStyle = NSPathStylePopUp;
+    pathControl.controlSize = NSControlSizeSmall;
+    pathControl.font = [NSFont systemFontOfSize:[NSFont smallSystemFontSize]];
+    pathControl.focusRingType = NSFocusRingTypeNone;
+    pathControl.placeholderString = MAInspectorPlaceholder;
+    pathControl.target = self;
+    pathControl.editable = NO;
+    pathControl.action = @selector(pathControlAction:);
+    [pathControl setContentCompressionResistancePriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationHorizontal];
+    return pathControl;
+}
+
+- (NSTextField *)fileValueField
+{
+    NSTextField *field = [NSTextField labelWithString:MAInspectorPlaceholder];
+    field.font = [NSFont systemFontOfSize:[NSFont smallSystemFontSize]];
+    field.lineBreakMode = NSLineBreakByTruncatingTail;
+    field.selectable = YES;
+    [field setContentCompressionResistancePriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationHorizontal];
+    return field;
+}
+
+- (NSGridView *)fileGridWithPathControl:(NSPathControl *)pathControl created:(NSTextField *)created modified:(NSTextField *)modified
+{
+    NSGridView *grid = [NSGridView gridViewWithNumberOfColumns:2 rows:0];
+    grid.rowSpacing = 4.0;
+    grid.columnSpacing = 4.0;
+    grid.rowAlignment = NSGridRowAlignmentFirstBaseline;
+    [grid addRowWithViews:@[[self quickEditLabel:NSLocalizedString(@"Location", @"Package inspector row")], pathControl]];
+    [grid addRowWithViews:@[[self quickEditLabel:NSLocalizedString(@"Created", @"Package inspector row")], created]];
+    [grid addRowWithViews:@[[self quickEditLabel:NSLocalizedString(@"Modified", @"Package inspector row")], modified]];
+
+    NSGridColumn *labelColumn = [grid columnAtIndex:0];
+    labelColumn.xPlacement = NSGridCellPlacementTrailing;
+    labelColumn.width = kLabelColumnWidth - 2.0;
+    [grid columnAtIndex:1].xPlacement = NSGridCellPlacementFill;
+    return grid;
+}
+
+- (NSView *)pkginfoSection
+{
+    self.pkginfoPathControl = [self filePathControl];
+    self.pkginfoCreatedField = [self fileValueField];
+    self.pkginfoModifiedField = [self fileValueField];
+    return [self fileGridWithPathControl:self.pkginfoPathControl created:self.pkginfoCreatedField modified:self.pkginfoModifiedField];
+}
+
+- (NSView *)installerSection
+{
+    self.installerPathControl = [self filePathControl];
+    self.installerCreatedField = [self fileValueField];
+    self.installerModifiedField = [self fileValueField];
+    return [self fileGridWithPathControl:self.installerPathControl created:self.installerCreatedField modified:self.installerModifiedField];
+}
+
+/*
+ Reveals the clicked path component in Finder
+ */
+- (void)pathControlAction:(NSPathControl *)sender
+{
+    NSURL *clickedURL = sender.clickedPathItem.URL;
+    if (clickedURL != nil) {
+        [[NSWorkspace sharedWorkspace] activateFileViewerSelectingURLs:@[clickedURL]];
+    }
+}
+
++ (NSString *)stringFromDate:(NSDate *)date
+{
+    static NSDateFormatter *formatter = nil;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        formatter = [[NSDateFormatter alloc] init];
+        formatter.dateStyle = NSDateFormatterShortStyle;
+        formatter.timeStyle = NSDateFormatterShortStyle;
+    });
+    return (date != nil) ? [formatter stringFromDate:date] : MAInspectorPlaceholder;
+}
+
+/*
+ Contents counts and file details. They describe one package, so with
+ none or several selected they show a dash.
+ */
+- (void)refreshDetails
+{
+    if (!self.isViewLoaded) return;
+    PackageMO *package = self.singleSelectedPackage;
+
+    [[[self class] contentsRows] enumerateObjectsUsingBlock:^(NSArray *row, NSUInteger idx, BOOL *stop) {
+        NSButton *button = self.contentsButtons[idx];
+        id count = [package valueForKeyPath:row[1]];
+        button.title = (count != nil) ? [count description] : MAInspectorPlaceholder;
+        button.enabled = (package != nil);
+    }];
+
+    NSURL *pkginfoURL = package.packageInfoURL;
+    self.pkginfoPathControl.URL = [pkginfoURL isKindOfClass:[NSURL class]] ? pkginfoURL : nil;
+    self.pkginfoCreatedField.stringValue = [[self class] stringFromDate:package.packageInfoDateCreated];
+    self.pkginfoModifiedField.stringValue = [[self class] stringFromDate:package.packageInfoDateModified];
+
+    NSURL *installerURL = package.packageURL;
+    self.installerPathControl.URL = [installerURL isKindOfClass:[NSURL class]] ? installerURL : nil;
+    self.installerCreatedField.stringValue = [[self class] stringFromDate:package.packageDateCreated];
+    self.installerModifiedField.stringValue = [[self class] stringFromDate:package.packageDateModified];
 }
 
 # pragma mark - Quick edit

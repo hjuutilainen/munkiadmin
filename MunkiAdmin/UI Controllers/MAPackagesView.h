@@ -24,8 +24,6 @@
 @property (weak) IBOutlet NSView *leftPlaceHolder;
 @property (weak) IBOutlet NSView *middlePlaceHolder;
 @property (weak) IBOutlet MAGradientBackgroundView *rightPlaceHolder;
-@property (weak) IBOutlet NSBox *pkginfoBox;
-@property (weak) IBOutlet NSBox *installerBox;
 @property (weak) IBOutlet NSTableView *packagesTableView;
 @property (weak) IBOutlet NSTableColumn *nameColumn;
 @property (weak) IBOutlet NSTableColumn *displayNameColumn;
@@ -50,8 +48,6 @@
 @property (weak) IBOutlet NSMenu *developersSubMenu;
 @property (weak) IBOutlet NSMenu *iconSubMenu;
 @property (weak) IBOutlet NSMenu *catalogsSubMenu;
-@property (weak) IBOutlet NSPathControl *packageInfoPathControl;
-@property (weak) IBOutlet NSPathControl *installerItemPathControl;
 @property (weak) IBOutlet NSSearchField *packagesSearchField;
 
 @property (strong) NSPredicate *packagesMainFilterPredicate;

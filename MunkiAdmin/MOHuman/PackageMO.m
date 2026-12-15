@@ -197,11 +197,6 @@
     }
 }
 
-- (NSNumber *)numberOfKeys
-{
-    return [NSNumber numberWithUnsignedInteger:[self.pkgInfoDictionary count]];
-}
-
 - (NSDictionary *)pkgInfoDictionary
 {
 	NSMutableDictionary *tmpDict = [[NSMutableDictionary alloc] init];

@@ -192,9 +192,7 @@ DDLogLevel ddLogLevel;
      only build the inspector the first time.
      */
     if (self.packageInspector == nil) {
-        self.packageInspector = [[MAPackageInspector alloc] initWithPackagesArrayController:self.packagesArrayController
-                                                                                pkginfoView:self.pkginfoBox
-                                                                              installerView:self.installerBox];
+        self.packageInspector = [[MAPackageInspector alloc] initWithPackagesArrayController:self.packagesArrayController];
         self.packageInspector.packagesView = self;
         NSView *inspectorView = self.packageInspector.view;
         inspectorView.frame = self.rightPlaceHolder.bounds;
@@ -247,14 +245,6 @@ DDLogLevel ddLogLevel;
     sourceListMenu.delegate = self;
     sourceListMenu.autoenablesItems = NO;
     self.directoriesOutlineView.menu = sourceListMenu;
-    
-    /*
-     Set the target and action for path controls (pkginfo and installer item)
-     */
-    [self.packageInfoPathControl setTarget:self];
-    [self.packageInfoPathControl setAction:@selector(didSelectPathControlItem:)];
-    [self.installerItemPathControl setTarget:self];
-    [self.installerItemPathControl setAction:@selector(didSelectPathControlItem:)];
 }
 
 - (IBAction)editIconAction:(id)sender
@@ -1487,19 +1477,6 @@ DDLogLevel ddLogLevel;
 
 #pragma mark -
 #pragma mark NSPathControl methods
-
-- (void)didSelectPathControlItem:(id)sender
-{
-    /*
-     User selected a path component from one of the path controls, show it in Finder.
-     */
-    NSPathControlItem *clickedItem = [(NSPathControl *)sender clickedPathItem];
-    NSURL *clickedURL = [clickedItem URL];
-    if (clickedURL != nil) {
-        [[NSWorkspace sharedWorkspace] selectFile:[clickedURL relativePath] inFileViewerRootedAtPath:@""];
-    }
-}
-
 
 # pragma mark -
 # pragma mark NSTableView delegates
