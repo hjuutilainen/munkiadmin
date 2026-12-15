@@ -57,6 +57,9 @@ static const CGFloat kBottomBarHeight = 44.0;
 @property (strong) NSPopUpButton *developerPopUp;
 @property (strong) NSComboBox *minimumOSComboBox;
 @property (copy) NSString *minimumOSDisplayedValue;
+@property (strong) NSStackView *catalogsStack;
+@property (copy) NSArray *catalogObjects;
+@property (strong) NSArray *architectureCheckboxes;
 @end
 
 @implementation MAPackageInspector
@@ -353,7 +356,16 @@ static const CGFloat kBottomBarHeight = 44.0;
  */
 + (NSArray *)quickEditKeys
 {
-    return @[@"munki_unattended_install", @"category", @"developer", @"munki_minimum_os_version"];
+    return @[@"catalogs", @"munki_unattended_install", @"category", @"developer", @"munki_minimum_os_version", @"supportedArchitectures"];
+}
+
+/*
+ Architectures offered as checkboxes. Others a package lists are kept
+ as they are.
+ */
++ (NSArray *)knownArchitectures
+{
+    return @[@"arm64", @"x86_64"];
 }
 
 - (NSView *)quickEditSection
@@ -381,23 +393,63 @@ static const CGFloat kBottomBarHeight = 44.0;
     self.minimumOSComboBox.delegate = self;
     [self.minimumOSComboBox setContentCompressionResistancePriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationHorizontal];
 
+    // One checkbox per catalog, rebuilt when the catalogs change
+    self.catalogsStack = [[NSStackView alloc] init];
+    self.catalogsStack.orientation = NSUserInterfaceLayoutOrientationVertical;
+    self.catalogsStack.alignment = NSLayoutAttributeLeading;
+    self.catalogsStack.spacing = 2.0;
+
+    NSMutableArray *architectureCheckboxes = [NSMutableArray array];
+    for (NSString *architecture in [[self class] knownArchitectures]) {
+        NSButton *checkbox = [self quickEditCheckbox:architecture action:@selector(architectureAction:)];
+        [architectureCheckboxes addObject:checkbox];
+    }
+    self.architectureCheckboxes = architectureCheckboxes;
+    NSStackView *architecturesStack = [NSStackView stackViewWithViews:architectureCheckboxes];
+    architecturesStack.orientation = NSUserInterfaceLayoutOrientationHorizontal;
+    architecturesStack.spacing = 8.0;
+    architecturesStack.toolTip = NSLocalizedString(@"With no architecture checked the package installs on any architecture", @"Package inspector tooltip");
+
     NSGridView *grid = [NSGridView gridViewWithNumberOfColumns:2 rows:0];
     grid.rowSpacing = 6.0;
     grid.columnSpacing = 4.0;
     grid.rowAlignment = NSGridRowAlignmentFirstBaseline;
+    [grid addRowWithViews:@[[self quickEditLabel:NSLocalizedString(@"Catalogs", @"Package inspector row")], self.catalogsStack]];
     [grid addRowWithViews:@[[NSGridCell emptyContentView], self.unattendedInstallCheckbox]];
     [grid addRowWithViews:@[[self quickEditLabel:NSLocalizedString(@"Category", @"Package inspector row")], self.categoryPopUp]];
     [grid addRowWithViews:@[[self quickEditLabel:NSLocalizedString(@"Developer", @"Package inspector row")], self.developerPopUp]];
     [grid addRowWithViews:@[[self quickEditLabel:NSLocalizedString(@"Minimum OS", @"Package inspector row")], self.minimumOSComboBox]];
+    [grid addRowWithViews:@[[self quickEditLabel:NSLocalizedString(@"Architectures", @"Package inspector row")], architecturesStack]];
 
     NSGridColumn *labelColumn = [grid columnAtIndex:0];
     labelColumn.xPlacement = NSGridCellPlacementTrailing;
     labelColumn.width = kLabelColumnWidth - 2.0;
     [grid columnAtIndex:1].xPlacement = NSGridCellPlacementFill;
-    // The checkbox keeps its natural width
+    // Checkboxes keep their natural width
     [grid cellForView:self.unattendedInstallCheckbox].xPlacement = NSGridCellPlacementLeading;
+    [grid cellForView:self.catalogsStack].xPlacement = NSGridCellPlacementLeading;
+    [grid cellForView:architecturesStack].xPlacement = NSGridCellPlacementLeading;
 
     return grid;
+}
+
+- (NSButton *)quickEditCheckbox:(NSString *)title action:(SEL)action
+{
+    NSButton *checkbox = [NSButton checkboxWithTitle:title target:self action:action];
+    checkbox.controlSize = NSControlSizeSmall;
+    checkbox.font = [NSFont systemFontOfSize:[NSFont smallSystemFontSize]];
+    checkbox.allowsMixedState = YES;
+    return checkbox;
+}
+
+/*
+ Checkbox state for a flag that onCount of total selected packages have
+ */
++ (NSControlStateValue)stateForCount:(NSUInteger)onCount total:(NSUInteger)total
+{
+    if (onCount == 0) return NSControlStateValueOff;
+    if (onCount == total) return NSControlStateValueOn;
+    return NSControlStateValueMixed;
 }
 
 - (NSTextField *)quickEditLabel:(NSString *)title
@@ -463,6 +515,29 @@ static const CGFloat kBottomBarHeight = 44.0;
         self.unattendedInstallCheckbox.state = NSControlStateValueMixed;
     }
     self.unattendedInstallCheckbox.enabled = hasSelection;
+
+    // Catalogs
+    [self rebuildCatalogCheckboxesIfNeeded];
+    NSArray *catalogCheckboxes = self.catalogsStack.arrangedSubviews;
+    [self.catalogObjects enumerateObjectsUsingBlock:^(CatalogMO *catalog, NSUInteger idx, BOOL *stop) {
+        NSUInteger inCatalogCount = 0;
+        for (PackageMO *package in selectedPackages) {
+            if ([[self class] package:package isInCatalog:catalog]) inCatalogCount++;
+        }
+        NSButton *checkbox = catalogCheckboxes[idx];
+        checkbox.state = [[self class] stateForCount:inCatalogCount total:selectedPackages.count];
+        checkbox.enabled = hasSelection;
+    }];
+
+    // Architectures
+    for (NSButton *checkbox in self.architectureCheckboxes) {
+        NSUInteger supportedCount = 0;
+        for (PackageMO *package in selectedPackages) {
+            if ([[package supportedArchitecturesStrings] containsObject:checkbox.title]) supportedCount++;
+        }
+        checkbox.state = [[self class] stateForCount:supportedCount total:selectedPackages.count];
+        checkbox.enabled = hasSelection;
+    }
 
     // Category and developer
     [self rebuildPopUp:self.categoryPopUp];
@@ -603,6 +678,142 @@ static const CGFloat kBottomBarHeight = 44.0;
             [self.packagesArrayController.managedObjectContext.undoManager setActionName:actionName];
         }
     }
+    [self refreshQuickEdit];
+}
+
+# pragma mark Catalogs
+
+/*
+ Recreates the catalog checkboxes when catalogs were added, removed or
+ renamed since the last refresh.
+ */
+- (void)rebuildCatalogCheckboxesIfNeeded
+{
+    NSManagedObjectContext *moc = self.packagesArrayController.managedObjectContext;
+    NSArray *catalogs = @[];
+    if (moc) {
+        NSFetchRequest *fetchRequest = [NSFetchRequest fetchRequestWithEntityName:@"Catalog"];
+        fetchRequest.sortDescriptors = @[[NSSortDescriptor sortDescriptorWithKey:@"title" ascending:YES selector:@selector(localizedStandardCompare:)]];
+        NSArray *results = [moc executeFetchRequest:fetchRequest error:nil];
+        if (results) catalogs = results;
+    }
+
+    NSArray *titles = [catalogs valueForKey:@"title"];
+    NSArray *currentTitles = [self.catalogsStack.arrangedSubviews valueForKey:@"title"];
+    if ([catalogs isEqualToArray:self.catalogObjects] && [titles isEqualToArray:currentTitles]) return;
+
+    for (NSView *view in [self.catalogsStack.arrangedSubviews copy]) {
+        [self.catalogsStack removeView:view];
+    }
+    for (CatalogMO *catalog in catalogs) {
+        NSButton *checkbox = [self quickEditCheckbox:(catalog.title != nil ? catalog.title : @"") action:@selector(catalogAction:)];
+        [self.catalogsStack addArrangedSubview:checkbox];
+    }
+    self.catalogObjects = catalogs;
+}
+
+/*
+ Same rule the pkginfo writer uses: a package info overrides the catalog info
+ */
++ (BOOL)package:(PackageMO *)package isInCatalog:(CatalogMO *)catalog
+{
+    return [[package catalogStrings] containsObject:catalog.title];
+}
+
+/*
+ Adds or removes the package from the catalog through its package info,
+ like the catalog actions in the packages list menu. Returns YES if the
+ package changed.
+ */
+- (BOOL)setPackage:(PackageMO *)package inCatalog:(CatalogMO *)catalog enabled:(BOOL)enabled
+{
+    if ([[self class] package:package isInCatalog:catalog] == enabled) return NO;
+
+    BOOL foundPackageInfo = NO;
+    for (PackageInfoMO *packageInfo in package.packageInfos) {
+        if (packageInfo.catalog == catalog) {
+            packageInfo.isEnabledForCatalogValue = enabled;
+            foundPackageInfo = YES;
+        }
+    }
+    if (!foundPackageInfo) {
+        PackageInfoMO *packageInfo = [NSEntityDescription insertNewObjectForEntityForName:@"PackageInfo" inManagedObjectContext:package.managedObjectContext];
+        packageInfo.catalog = catalog;
+        packageInfo.title = [package.munki_display_name stringByAppendingFormat:@" %@", package.munki_version];
+        packageInfo.package = package;
+        packageInfo.isEnabledForCatalogValue = enabled;
+    }
+    return YES;
+}
+
+- (void)catalogAction:(NSButton *)sender
+{
+    NSUInteger index = [self.catalogsStack.arrangedSubviews indexOfObject:sender];
+    if (index == NSNotFound || index >= self.catalogObjects.count) return;
+    CatalogMO *catalog = self.catalogObjects[index];
+
+    // Off or mixed adds all selected packages, on removes them
+    BOOL allInCatalog = YES;
+    for (PackageMO *package in self.packagesArrayController.selectedObjects) {
+        if (![[self class] package:package isInCatalog:catalog]) {
+            allInCatalog = NO;
+            break;
+        }
+    }
+    BOOL enabled = !allInCatalog;
+    NSString *actionName = enabled ? NSLocalizedString(@"Add to Catalog", @"Undo action name") : NSLocalizedString(@"Remove from Catalog", @"Undo action name");
+    [self applyToSelectedPackages:^BOOL(PackageMO *package) {
+        return [self setPackage:package inCatalog:catalog enabled:enabled];
+    } actionName:actionName];
+    [self refreshQuickEdit];
+}
+
+# pragma mark Architectures
+
+/*
+ Adds or removes an architecture from supported_architectures. Returns
+ YES if the package changed.
+ */
+- (BOOL)setPackage:(PackageMO *)package architecture:(NSString *)architecture supported:(BOOL)supported
+{
+    NSMutableArray *matches = [NSMutableArray array];
+    for (StringObjectMO *item in package.supportedArchitectures) {
+        if ([item.title isEqualToString:architecture]) [matches addObject:item];
+    }
+
+    if (supported) {
+        if (matches.count > 0) return NO;
+        StringObjectMO *newItem = [NSEntityDescription insertNewObjectForEntityForName:@"StringObject" inManagedObjectContext:package.managedObjectContext];
+        newItem.title = architecture;
+        newItem.typeString = @"architecture";
+        newItem.originalIndexValue = (int32_t)package.supportedArchitectures.count;
+        [package addSupportedArchitecturesObject:newItem];
+    } else {
+        if (matches.count == 0) return NO;
+        for (StringObjectMO *item in matches) {
+            [package removeSupportedArchitecturesObject:item];
+            [package.managedObjectContext deleteObject:item];
+        }
+    }
+    return YES;
+}
+
+- (void)architectureAction:(NSButton *)sender
+{
+    NSString *architecture = sender.title;
+
+    // Off or mixed adds it to all selected packages, on removes it
+    BOOL allSupported = YES;
+    for (PackageMO *package in self.packagesArrayController.selectedObjects) {
+        if (![[package supportedArchitecturesStrings] containsObject:architecture]) {
+            allSupported = NO;
+            break;
+        }
+    }
+    BOOL supported = !allSupported;
+    [self applyToSelectedPackages:^BOOL(PackageMO *package) {
+        return [self setPackage:package architecture:architecture supported:supported];
+    } actionName:NSLocalizedString(@"Set Architectures", @"Undo action name")];
     [self refreshQuickEdit];
 }
 
