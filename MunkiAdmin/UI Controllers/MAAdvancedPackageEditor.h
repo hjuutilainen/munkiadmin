@@ -49,6 +49,8 @@ extern NSString * const MAPackageEditorTabAdvanced;
 - (void)commitChangesToCurrentPackage;
 - (void)setDefaultValuesFromPackage:(PackageMO *)aPackage;
 - (void)beginEditSessionWithObject:(PackageMO *)aPackage delegate:(id)modalDelegate;
+// Opens the editor on the tab with the given identifier (MAPackageEditorTab...)
+- (void)beginEditSessionWithObject:(PackageMO *)aPackage delegate:(id)modalDelegate tabIdentifier:(NSString *)tabIdentifier;
 
 @property (weak) id delegate;
 @property (weak) PackageMO *pkginfoToEdit;

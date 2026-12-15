@@ -84,9 +84,28 @@ NSString *stringObjectPboardType = @"stringObjectPboardType";
 
 - (void)beginEditSessionWithObject:(PackageMO *)aPackage delegate:(id)modalDelegate
 {
+    [self beginEditSessionWithObject:aPackage delegate:modalDelegate tabIdentifier:nil];
+}
+
+- (void)beginEditSessionWithObject:(PackageMO *)aPackage delegate:(id)modalDelegate tabIdentifier:(NSString *)tabIdentifier
+{
     self.pkginfoToEdit = aPackage;
     self.delegate = modalDelegate;
-    [self.mainTabView selectTabViewItemAtIndex:0];
+    
+    /*
+     Load the window first: windowDidLoad selects the first tab, and the
+     modal session below blocks until the editor closes, so the tab has to
+     be picked here.
+     */
+    [self window];
+    NSInteger tabIndex = 0;
+    if (tabIdentifier != nil) {
+        NSInteger identifiedIndex = [self.mainTabView indexOfTabViewItemWithIdentifier:tabIdentifier];
+        if (identifiedIndex != NSNotFound) {
+            tabIndex = identifiedIndex;
+        }
+    }
+    [self.mainTabView selectTabViewItemAtIndex:tabIndex];
     
     [self updateDatePickerTimeZone];
     

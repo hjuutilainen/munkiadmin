@@ -2039,21 +2039,15 @@ DDLogLevel ddLogLevel;
         [[[self managedObjectContext] undoManager] beginUndoGrouping];
         [[[self managedObjectContext] undoManager] setActionName:[NSString stringWithFormat:@"Editing \"%@\"", [object titleWithVersion]]];
         
-        [advancedPackageEditor beginEditSessionWithObject:object delegate:self];
-        
         /*
          Buttons in the package inspector carry the identifier of the
          editor tab to open. Everything else opens the first tab.
          */
-        NSTabView *tabView = [advancedPackageEditor mainTabView];
-        NSInteger tabIndex = 0;
-        if ([sender isKindOfClass:[NSButton class]] && [(NSButton *)sender identifier] != nil) {
-            NSInteger identifiedIndex = [tabView indexOfTabViewItemWithIdentifier:[(NSButton *)sender identifier]];
-            if (identifiedIndex != NSNotFound) {
-                tabIndex = identifiedIndex;
-            }
+        NSString *tabIdentifier = nil;
+        if ([sender isKindOfClass:[NSButton class]]) {
+            tabIdentifier = [(NSButton *)sender identifier];
         }
-        [tabView selectTabViewItemAtIndex:tabIndex];
+        [advancedPackageEditor beginEditSessionWithObject:object delegate:self tabIdentifier:tabIdentifier];
     } else if (self.currentWholeView == [self.manifestsViewController view]) {
         [self.manifestsViewController openEditorForAllSelectedManifests];
     }
