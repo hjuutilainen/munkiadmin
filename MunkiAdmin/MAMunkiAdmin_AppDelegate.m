@@ -2041,45 +2041,19 @@ DDLogLevel ddLogLevel;
         
         [advancedPackageEditor beginEditSessionWithObject:object delegate:self];
         
-        if ([sender isKindOfClass:[NSButton class]]) {
-            switch ([(NSButton *)sender tag]) {
-                case 0: // Catalogs
-                    [[advancedPackageEditor mainTabView] selectTabViewItemAtIndex:0];
-                    break;
-                case 1: // Receipts
-                    [[advancedPackageEditor mainTabView] selectTabViewItemAtIndex:1];
-                    break;
-                case 2: // Installs
-                    [[advancedPackageEditor mainTabView] selectTabViewItemAtIndex:1];
-                    break;
-                case 3: // Items to copy
-                    [[advancedPackageEditor mainTabView] selectTabViewItemAtIndex:3];
-                    break;
-                case 4: // Requires
-                    [[advancedPackageEditor mainTabView] selectTabViewItemAtIndex:2];
-                    break;
-                case 5: // Update for
-                    [[advancedPackageEditor mainTabView] selectTabViewItemAtIndex:2];
-                    break;
-                case 6: // Installer Choices XML
-                    [[advancedPackageEditor mainTabView] selectTabViewItemAtIndex:3];
-                    break;
-                case 7: // Blocking Applications
-                    [[advancedPackageEditor mainTabView] selectTabViewItemAtIndex:3];
-                    break;
-                case 8: // Architectures
-                    [[advancedPackageEditor mainTabView] selectTabViewItemAtIndex:3];
-                    break;
-                case 99: // Generic -> select the first tab view item
-                    [[advancedPackageEditor mainTabView] selectTabViewItemAtIndex:0];
-                    break;
-                default:
-                    [[advancedPackageEditor mainTabView] selectTabViewItemAtIndex:0];
-                    break;
+        /*
+         Buttons in the package inspector carry the identifier of the
+         editor tab to open. Everything else opens the first tab.
+         */
+        NSTabView *tabView = [advancedPackageEditor mainTabView];
+        NSInteger tabIndex = 0;
+        if ([sender isKindOfClass:[NSButton class]] && [(NSButton *)sender identifier] != nil) {
+            NSInteger identifiedIndex = [tabView indexOfTabViewItemWithIdentifier:[(NSButton *)sender identifier]];
+            if (identifiedIndex != NSNotFound) {
+                tabIndex = identifiedIndex;
             }
-        } else {
-            [[advancedPackageEditor mainTabView] selectTabViewItemAtIndex:0];
         }
+        [tabView selectTabViewItemAtIndex:tabIndex];
     } else if (self.currentWholeView == [self.manifestsViewController view]) {
         [self.manifestsViewController openEditorForAllSelectedManifests];
     }

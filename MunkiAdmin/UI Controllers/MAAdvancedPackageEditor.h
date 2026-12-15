@@ -14,6 +14,17 @@
 @class MARequestStringValueController;
 @class MAIconEditor;
 
+// Identifiers of the main tab view items, set in MAAdvancedPackageEditor.xib
+extern NSString * const MAPackageEditorTabBasicInfo;
+extern NSString * const MAPackageEditorTabContents;
+extern NSString * const MAPackageEditorTabRequirements;
+extern NSString * const MAPackageEditorTabInstallation;
+extern NSString * const MAPackageEditorTabBlockingApps;
+extern NSString * const MAPackageEditorTabUninstall;
+extern NSString * const MAPackageEditorTabScripts;
+extern NSString * const MAPackageEditorTabAlerts;
+extern NSString * const MAPackageEditorTabAdvanced;
+
 @interface MAAdvancedPackageEditor : NSWindowController <NSTableViewDataSource, NSTableViewDelegate, NSMenuDelegate, NSComboBoxDelegate> {
      
     NSUndoManager *undoManager;

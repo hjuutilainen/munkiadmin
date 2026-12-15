@@ -69,7 +69,7 @@
                         <rect key="frame" x="13" y="51" width="808" height="533"/>
                         <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                         <tabViewItems>
-                            <tabViewItem label="Basic Info" identifier="1" id="5">
+                            <tabViewItem label="Basic Info" identifier="basicInfo" id="5">
                                 <view key="view" id="8">
                                     <rect key="frame" x="10" y="29" width="788" height="491"/>
                                     <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
@@ -596,7 +596,7 @@
                                     </subviews>
                                 </view>
                             </tabViewItem>
-                            <tabViewItem label="Contents" identifier="" id="279">
+                            <tabViewItem label="Contents" identifier="contents" id="279">
                                 <view key="view" id="280">
                                     <rect key="frame" x="10" y="25" width="788" height="495"/>
                                     <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
@@ -1044,7 +1044,7 @@
                                     </subviews>
                                 </view>
                             </tabViewItem>
-                            <tabViewItem label="Requirements" identifier="" id="273">
+                            <tabViewItem label="Requirements" identifier="requirements" id="273">
                                 <view key="view" id="274">
                                     <rect key="frame" x="10" y="25" width="788" height="495"/>
                                     <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
@@ -1445,7 +1445,7 @@
                                     </subviews>
                                 </view>
                             </tabViewItem>
-                            <tabViewItem label="Installation" identifier="" id="1187">
+                            <tabViewItem label="Installation" identifier="installation" id="1187">
                                 <view key="view" id="1188">
                                     <rect key="frame" x="10" y="25" width="788" height="495"/>
                                     <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
@@ -1959,7 +1959,7 @@
                                     </subviews>
                                 </view>
                             </tabViewItem>
-                            <tabViewItem label="Blocking Apps" identifier="" id="LaA-9t-T00">
+                            <tabViewItem label="Blocking Apps" identifier="blockingApps" id="LaA-9t-T00">
                                 <view key="view" id="LaA-9t-T01">
                                     <rect key="frame" x="10" y="25" width="788" height="495"/>
                                     <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
@@ -2145,7 +2145,7 @@
                                     </subviews>
                                 </view>
                             </tabViewItem>
-                            <tabViewItem label="Uninstall" identifier="" id="281">
+                            <tabViewItem label="Uninstall" identifier="uninstall" id="281">
                                 <view key="view" id="282">
                                     <rect key="frame" x="10" y="25" width="788" height="495"/>
                                     <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
@@ -2279,7 +2279,7 @@
                                     </subviews>
                                 </view>
                             </tabViewItem>
-                            <tabViewItem label="Scripts" identifier="" id="275">
+                            <tabViewItem label="Scripts" identifier="scripts" id="275">
                                 <view key="view" id="276">
                                     <rect key="frame" x="10" y="25" width="788" height="495"/>
                                     <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
@@ -2790,7 +2790,7 @@
                                     </subviews>
                                 </view>
                             </tabViewItem>
-                            <tabViewItem label="Alerts" identifier="" id="w9o-Ma-miz">
+                            <tabViewItem label="Alerts" identifier="alerts" id="w9o-Ma-miz">
                                 <view key="view" id="iPQ-nD-n28">
                                     <rect key="frame" x="10" y="25" width="788" height="495"/>
                                     <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
@@ -3288,7 +3288,7 @@
                                     </subviews>
                                 </view>
                             </tabViewItem>
-                            <tabViewItem label="Advanced" identifier="" id="bjN-Np-0gb">
+                            <tabViewItem label="Advanced" identifier="advanced" id="bjN-Np-0gb">
                                 <view key="view" id="59J-BS-QgR">
                                     <rect key="frame" x="10" y="25" width="788" height="495"/>
                                     <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>

@@ -12,6 +12,7 @@
 @class MAIconEditor;
 @class MAIconChooser;
 @class MAIconBatchExtractor;
+@class MAPackageInspector;
 
 @interface MAPackagesView : NSViewController <NSMenuDelegate, NSTableViewDataSource, NSTableViewDelegate, NSOutlineViewDelegate> {
     
@@ -21,6 +22,8 @@
 @property (weak) IBOutlet NSView *leftPlaceHolder;
 @property (weak) IBOutlet NSView *middlePlaceHolder;
 @property (weak) IBOutlet MAGradientBackgroundView *rightPlaceHolder;
+@property (weak) IBOutlet NSBox *pkginfoBox;
+@property (weak) IBOutlet NSBox *installerBox;
 @property (weak) IBOutlet NSTableView *packagesTableView;
 @property (weak) IBOutlet NSTableColumn *nameColumn;
 @property (weak) IBOutlet NSTableColumn *displayNameColumn;
@@ -58,6 +61,7 @@
 @property (strong) MAIconEditor *iconEditor;
 @property (strong) MAIconChooser *iconChooser;
 @property (strong) MAIconBatchExtractor *iconBatchExtractor;
+@property (strong) MAPackageInspector *packageInspector;
 
 - (void)batchExtractIcons;
 

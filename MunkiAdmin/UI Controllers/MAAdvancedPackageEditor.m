@@ -18,6 +18,16 @@
 #import "MAIconEditor.h"
 #import "CocoaLumberjack.h"
 
+NSString * const MAPackageEditorTabBasicInfo = @"basicInfo";
+NSString * const MAPackageEditorTabContents = @"contents";
+NSString * const MAPackageEditorTabRequirements = @"requirements";
+NSString * const MAPackageEditorTabInstallation = @"installation";
+NSString * const MAPackageEditorTabBlockingApps = @"blockingApps";
+NSString * const MAPackageEditorTabUninstall = @"uninstall";
+NSString * const MAPackageEditorTabScripts = @"scripts";
+NSString * const MAPackageEditorTabAlerts = @"alerts";
+NSString * const MAPackageEditorTabAdvanced = @"advanced";
+
 DDLogLevel ddLogLevel;
 
 #define kMinSplitViewWidth      300.0f
