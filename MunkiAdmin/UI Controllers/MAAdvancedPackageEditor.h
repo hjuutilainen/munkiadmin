@@ -130,4 +130,6 @@ extern NSString * const MAPackageEditorTabAdvanced;
 @property (strong) NSArray     *installerTypes;
 @property (strong) NSArray     *iconNameSuggestions;
 
+
++ (NSArray *)knownOSVersions;
 @end

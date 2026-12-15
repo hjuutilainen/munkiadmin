@@ -9,6 +9,7 @@
 #import <Cocoa/Cocoa.h>
 
 @class PackageMO;
+@class MAPackagesView;
 
 @interface MAPackageInspector : NSViewController
 
@@ -19,6 +20,9 @@
 - (instancetype)initWithPackagesArrayController:(NSArrayController *)packagesArrayController
                                     pkginfoView:(NSView *)pkginfoView
                                   installerView:(NSView *)installerView;
+
+// Owner of the shared batch edit actions (category and developer)
+@property (weak) MAPackagesView *packagesView;
 
 // Number of selected packages
 @property (readonly) NSUInteger selectionCount;

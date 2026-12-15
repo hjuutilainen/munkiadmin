@@ -34,6 +34,37 @@ DDLogLevel ddLogLevel;
 
 @implementation MAAdvancedPackageEditor
 
+/*
+ macOS versions offered for minimum_os_version and maximum_os_version,
+ newest first. Also used by the package inspector.
+ */
++ (NSArray *)knownOSVersions
+{
+    NSSortDescriptor *osVersionSorter = [NSSortDescriptor sortDescriptorWithKey:nil
+                                                                     ascending:NO 
+                                                                      selector:@selector(localizedStandardCompare:)];
+    
+    NSArray *versions = @[@"10.5", @"10.5.8",
+                          @"10.6", @"10.6.8",
+                          @"10.7", @"10.7.5",
+                          @"10.8", @"10.8.5",
+                          @"10.9", @"10.9.5",
+                          @"10.10", @"10.10.5",
+                          @"10.11", @"10.11.6",
+                          @"10.12", @"10.12.6",
+                          @"10.13", @"10.13.6",
+                          @"10.14", @"10.14.6",
+                          @"10.15", @"10.15.7",
+                          @"11.0", @"11.7.10",
+                          @"12.0", @"12.7.6",
+                          @"13.0", @"13.7.8",
+                          @"14.0", @"14.8.9",
+                          @"15.0", @"15.8.3",
+                          @"26.0", @"26.7.3",
+                          @"27.0", @"27.2.1"];
+    return [versions sortedArrayUsingDescriptors:@[osVersionSorter]];
+}
+
 NSString *installsPboardType = @"installsPboardType";
 NSString *itemsToCopyPboardType = @"itemsToCopyPboardType";
 NSString *receiptsPboardType = @"receiptsPboardType";
@@ -1036,32 +1067,11 @@ NSString *stringObjectPboardType = @"stringObjectPboardType";
 
     pkginfoSelector = [[MASelectPkginfoItemsWindow alloc] initWithWindowNibName:@"MASelectPkginfoItemsWindow"];
     
-    NSSortDescriptor *osVersionSorter = [NSSortDescriptor sortDescriptorWithKey:nil
-                                                                     ascending:NO 
-                                                                      selector:@selector(localizedStandardCompare:)];
     NSSortDescriptor *installerTypeSorter = [NSSortDescriptor sortDescriptorWithKey:nil
                                                                       ascending:YES
                                                                        selector:@selector(localizedStandardCompare:)];
     
-    NSArray *newOsVersions = @[@"10.5", @"10.5.8",
-                               @"10.6", @"10.6.8",
-                               @"10.7", @"10.7.5",
-                               @"10.8", @"10.8.5",
-                               @"10.9", @"10.9.5",
-                               @"10.10", @"10.10.5",
-                               @"10.11", @"10.11.6",
-                               @"10.12", @"10.12.6",
-                               @"10.13", @"10.13.6",
-                               @"10.14", @"10.14.6",
-                               @"10.15", @"10.15.7",
-                               @"11.0", @"11.7.10",
-                               @"12.0", @"12.7.6",
-                               @"13.0", @"13.7.8",
-                               @"14.0", @"14.8.9",
-                               @"15.0", @"15.8.3",
-                               @"26.0", @"26.7.3",
-                               @"27.0", @"27.2.1"];
-    self.osVersions = [newOsVersions sortedArrayUsingDescriptors:@[osVersionSorter]];
+    self.osVersions = [[self class] knownOSVersions];
     
     NSArray *newInstallerTypes = @[@"copy_from_dmg",
                                    @"apple_update_metadata",

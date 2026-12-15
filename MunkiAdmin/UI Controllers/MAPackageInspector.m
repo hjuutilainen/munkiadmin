@@ -7,8 +7,13 @@
 #import "MAAdvancedPackageEditor.h"
 #import "DataModelHeaders.h"
 #import "MAMunkiAdmin_AppDelegate.h"
+#import "MAPackagesView.h"
 
 static void *MAPackageInspectorSelectionContext = &MAPackageInspectorSelectionContext;
+static void *MAPackageInspectorQuickEditContext = &MAPackageInspectorQuickEditContext;
+
+// Menu item tag for the "New Category..." and "New Developer..." items
+static const NSInteger kNewItemTag = 1;
 
 static NSString * const MAInspectorPlaceholder = @"–"; // en dash
 
@@ -36,7 +41,7 @@ static const CGFloat kBottomBarHeight = 44.0;
 @end
 
 
-@interface MAPackageInspector ()
+@interface MAPackageInspector () <NSMenuDelegate, NSComboBoxDelegate>
 @property (weak) NSArrayController *packagesArrayController;
 @property (strong) NSView *pkginfoView;
 @property (strong) NSView *installerView;
@@ -45,6 +50,13 @@ static const CGFloat kBottomBarHeight = 44.0;
 @property (strong) NSMutableArray *boundViews;
 @property (readwrite) NSUInteger selectionCount;
 @property (readwrite, strong) PackageMO *singleSelectedPackage;
+
+// Quick edit controls
+@property (strong) NSButton *unattendedInstallCheckbox;
+@property (strong) NSPopUpButton *categoryPopUp;
+@property (strong) NSPopUpButton *developerPopUp;
+@property (strong) NSComboBox *minimumOSComboBox;
+@property (copy) NSString *minimumOSDisplayedValue;
 @end
 
 @implementation MAPackageInspector
@@ -73,6 +85,9 @@ static const CGFloat kBottomBarHeight = 44.0;
     }
     if (self.isViewLoaded) {
         [self.packagesArrayController removeObserver:self forKeyPath:@"selectionIndexes" context:MAPackageInspectorSelectionContext];
+        for (NSString *key in [[self class] quickEditKeys]) {
+            [self.packagesArrayController removeObserver:self forKeyPath:[@"selection." stringByAppendingString:key] context:MAPackageInspectorQuickEditContext];
+        }
     }
 }
 
@@ -100,12 +115,15 @@ static const CGFloat kBottomBarHeight = 44.0;
     self.selectionCount = selectedObjects.count;
     self.singleSelectedPackage = (selectedObjects.count == 1) ? selectedObjects[0] : nil;
     self.packageController.content = self.singleSelectedPackage;
+    [self refreshQuickEdit];
 }
 
 - (void)observeValueForKeyPath:(NSString *)keyPath ofObject:(id)object change:(NSDictionary *)change context:(void *)context
 {
     if (context == MAPackageInspectorSelectionContext) {
         [self updateSelection];
+    } else if (context == MAPackageInspectorQuickEditContext) {
+        [self refreshQuickEdit];
     } else {
         [super observeValueForKeyPath:keyPath ofObject:object change:change context:context];
     }
@@ -168,6 +186,8 @@ static const CGFloat kBottomBarHeight = 44.0;
 
     // Sections
     [self addSection:[self headerSection]];
+    [self addSection:[self sectionTitleRow:NSLocalizedString(@"Quick Edit", @"Package inspector section")]];
+    [self addSection:[self quickEditSection]];
     [self addSection:[self sectionTitleRow:NSLocalizedString(@"Contents", @"Package inspector section")]];
     [self addSection:[self contentsSection]];
     [self addSection:[self sectionTitleRow:NSLocalizedString(@"Pkginfo", @"Package inspector section")]];
@@ -178,6 +198,9 @@ static const CGFloat kBottomBarHeight = 44.0;
     self.view = rootView;
 
     [self.packagesArrayController addObserver:self forKeyPath:@"selectionIndexes" options:0 context:MAPackageInspectorSelectionContext];
+    for (NSString *key in [[self class] quickEditKeys]) {
+        [self.packagesArrayController addObserver:self forKeyPath:[@"selection." stringByAppendingString:key] options:0 context:MAPackageInspectorQuickEditContext];
+    }
     [self updateSelection];
 }
 
@@ -320,6 +343,309 @@ static const CGFloat kBottomBarHeight = 44.0;
     [grid columnAtIndex:1].xPlacement = NSGridCellPlacementLeading;
 
     return grid;
+}
+
+# pragma mark - Quick edit
+
+/*
+ Package keys shown in the quick edit section. The inspector observes
+ them through the array controller's selection to stay up to date.
+ */
++ (NSArray *)quickEditKeys
+{
+    return @[@"munki_unattended_install", @"category", @"developer", @"munki_minimum_os_version"];
+}
+
+- (NSView *)quickEditSection
+{
+    NSFont *smallFont = [NSFont systemFontOfSize:[NSFont smallSystemFontSize]];
+
+    self.unattendedInstallCheckbox = [NSButton checkboxWithTitle:NSLocalizedString(@"Unattended install", @"Package inspector checkbox")
+                                                          target:self
+                                                          action:@selector(unattendedInstallAction:)];
+    self.unattendedInstallCheckbox.controlSize = NSControlSizeSmall;
+    self.unattendedInstallCheckbox.font = smallFont;
+    self.unattendedInstallCheckbox.allowsMixedState = YES;
+
+    self.categoryPopUp = [self quickEditPopUp];
+    self.developerPopUp = [self quickEditPopUp];
+
+    self.minimumOSComboBox = [[NSComboBox alloc] init];
+    self.minimumOSComboBox.controlSize = NSControlSizeSmall;
+    self.minimumOSComboBox.font = smallFont;
+    self.minimumOSComboBox.completes = YES;
+    self.minimumOSComboBox.numberOfVisibleItems = 12;
+    [self.minimumOSComboBox addItemsWithObjectValues:[MAAdvancedPackageEditor knownOSVersions]];
+    self.minimumOSComboBox.target = self;
+    self.minimumOSComboBox.action = @selector(minimumOSAction:);
+    self.minimumOSComboBox.delegate = self;
+    [self.minimumOSComboBox setContentCompressionResistancePriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationHorizontal];
+
+    NSGridView *grid = [NSGridView gridViewWithNumberOfColumns:2 rows:0];
+    grid.rowSpacing = 6.0;
+    grid.columnSpacing = 4.0;
+    grid.rowAlignment = NSGridRowAlignmentFirstBaseline;
+    [grid addRowWithViews:@[[NSGridCell emptyContentView], self.unattendedInstallCheckbox]];
+    [grid addRowWithViews:@[[self quickEditLabel:NSLocalizedString(@"Category", @"Package inspector row")], self.categoryPopUp]];
+    [grid addRowWithViews:@[[self quickEditLabel:NSLocalizedString(@"Developer", @"Package inspector row")], self.developerPopUp]];
+    [grid addRowWithViews:@[[self quickEditLabel:NSLocalizedString(@"Minimum OS", @"Package inspector row")], self.minimumOSComboBox]];
+
+    NSGridColumn *labelColumn = [grid columnAtIndex:0];
+    labelColumn.xPlacement = NSGridCellPlacementTrailing;
+    labelColumn.width = kLabelColumnWidth - 2.0;
+    [grid columnAtIndex:1].xPlacement = NSGridCellPlacementFill;
+    // The checkbox keeps its natural width
+    [grid cellForView:self.unattendedInstallCheckbox].xPlacement = NSGridCellPlacementLeading;
+
+    return grid;
+}
+
+- (NSTextField *)quickEditLabel:(NSString *)title
+{
+    NSTextField *label = [NSTextField labelWithString:title];
+    label.font = [NSFont systemFontOfSize:[NSFont smallSystemFontSize]];
+    label.alignment = NSTextAlignmentRight;
+    return label;
+}
+
+- (NSPopUpButton *)quickEditPopUp
+{
+    NSPopUpButton *popUp = [[NSPopUpButton alloc] initWithFrame:NSZeroRect pullsDown:NO];
+    popUp.controlSize = NSControlSizeSmall;
+    popUp.font = [NSFont systemFontOfSize:[NSFont smallSystemFontSize]];
+    popUp.autoenablesItems = NO;
+    popUp.menu.delegate = self;
+    popUp.target = self;
+    popUp.action = @selector(popUpAction:);
+    [popUp setContentCompressionResistancePriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationHorizontal];
+    return popUp;
+}
+
+/*
+ Returns the value all selected packages share for key. Sets *mixed and
+ returns nil when they differ.
+ */
+- (id)commonValueForKey:(NSString *)key mixed:(BOOL *)mixed
+{
+    *mixed = NO;
+    id common = nil;
+    BOOL isFirst = YES;
+    for (PackageMO *package in self.packagesArrayController.selectedObjects) {
+        id value = [package valueForKey:key];
+        if (isFirst) {
+            common = value;
+            isFirst = NO;
+        } else if (common != value && ![common isEqual:value]) {
+            *mixed = YES;
+            return nil;
+        }
+    }
+    return common;
+}
+
+- (void)refreshQuickEdit
+{
+    if (!self.isViewLoaded) return;
+
+    NSArray *selectedPackages = self.packagesArrayController.selectedObjects;
+    BOOL hasSelection = (selectedPackages.count > 0);
+
+    // Unattended install. A missing key counts as off.
+    NSUInteger onCount = 0;
+    for (PackageMO *package in selectedPackages) {
+        if (package.munki_unattended_installValue) onCount++;
+    }
+    if (onCount == 0) {
+        self.unattendedInstallCheckbox.state = NSControlStateValueOff;
+    } else if (onCount == selectedPackages.count) {
+        self.unattendedInstallCheckbox.state = NSControlStateValueOn;
+    } else {
+        self.unattendedInstallCheckbox.state = NSControlStateValueMixed;
+    }
+    self.unattendedInstallCheckbox.enabled = hasSelection;
+
+    // Category and developer
+    [self rebuildPopUp:self.categoryPopUp];
+    [self rebuildPopUp:self.developerPopUp];
+    self.categoryPopUp.enabled = hasSelection;
+    self.developerPopUp.enabled = hasSelection;
+
+    // Minimum OS
+    BOOL mixed = NO;
+    NSString *minimumOS = [self commonValueForKey:@"munki_minimum_os_version" mixed:&mixed];
+    self.minimumOSDisplayedValue = (minimumOS != nil) ? minimumOS : @"";
+    self.minimumOSComboBox.stringValue = self.minimumOSDisplayedValue;
+    self.minimumOSComboBox.placeholderString = mixed ? NSLocalizedString(@"Multiple values", @"Package inspector placeholder") : nil;
+    self.minimumOSComboBox.enabled = hasSelection;
+}
+
+/*
+ Runs change on every selected package and marks the ones it changed.
+ Core Data groups the changes of one event into a single undo step.
+ */
+- (void)applyToSelectedPackages:(BOOL (^)(PackageMO *package))change actionName:(NSString *)actionName
+{
+    for (PackageMO *package in self.packagesArrayController.selectedObjects) {
+        if (change(package)) {
+            package.hasUnstagedChangesValue = YES;
+        }
+    }
+    [self.packagesArrayController.managedObjectContext.undoManager setActionName:actionName];
+}
+
+# pragma mark Unattended install
+
+- (void)unattendedInstallAction:(id)sender
+{
+    // Off or mixed turns it on for all selected packages, on turns it off
+    BOOL allOn = YES;
+    for (PackageMO *package in self.packagesArrayController.selectedObjects) {
+        if (!package.munki_unattended_installValue) {
+            allOn = NO;
+            break;
+        }
+    }
+    BOOL newValue = !allOn;
+    [self applyToSelectedPackages:^BOOL(PackageMO *package) {
+        if (package.munki_unattended_install != nil && package.munki_unattended_installValue == newValue) return NO;
+        package.munki_unattended_installValue = newValue;
+        return YES;
+    } actionName:NSLocalizedString(@"Set Unattended Install", @"Undo action name")];
+    [self refreshQuickEdit];
+}
+
+# pragma mark Category and developer
+
+/*
+ Fills a category or developer pop-up: a "Multiple values" item when the
+ selected packages differ, the "none" item, every existing object and
+ a "New..." item.
+ */
+- (void)rebuildPopUp:(NSPopUpButton *)popUp
+{
+    BOOL isCategory = (popUp == self.categoryPopUp);
+    NSString *key = isCategory ? @"category" : @"developer";
+
+    NSMenu *menu = popUp.menu;
+    [menu removeAllItems];
+
+    BOOL mixed = NO;
+    id current = [self commonValueForKey:key mixed:&mixed];
+
+    NSMenuItem *mixedItem = nil;
+    if (mixed) {
+        mixedItem = [menu addItemWithTitle:NSLocalizedString(@"Multiple values", @"Package inspector placeholder") action:NULL keyEquivalent:@""];
+        mixedItem.enabled = NO;
+        [menu addItem:[NSMenuItem separatorItem]];
+    }
+
+    NSString *noneTitle = isCategory ? NSLocalizedString(@"Uncategorized", @"") : NSLocalizedString(@"Unknown", @"");
+    NSMenuItem *noneItem = [menu addItemWithTitle:noneTitle action:NULL keyEquivalent:@""];
+    NSMenuItem *selectedItem = mixed ? mixedItem : noneItem;
+
+    NSManagedObjectContext *moc = self.packagesArrayController.managedObjectContext;
+    if (moc) {
+        NSFetchRequest *fetchRequest = [NSFetchRequest fetchRequestWithEntityName:(isCategory ? @"Category" : @"Developer")];
+        fetchRequest.sortDescriptors = @[[NSSortDescriptor sortDescriptorWithKey:@"title" ascending:YES selector:@selector(localizedStandardCompare:)]];
+        NSArray *objects = [moc executeFetchRequest:fetchRequest error:nil];
+        for (id object in objects) {
+            NSString *title = [object valueForKey:@"title"];
+            NSMenuItem *item = [menu addItemWithTitle:(title != nil ? title : @"") action:NULL keyEquivalent:@""];
+            item.representedObject = object;
+            if (!mixed && object == current) {
+                selectedItem = item;
+            }
+        }
+    }
+
+    [menu addItem:[NSMenuItem separatorItem]];
+    NSString *newTitle = isCategory ? NSLocalizedString(@"New Category...", @"") : NSLocalizedString(@"New Developer...", @"");
+    NSMenuItem *newItem = [menu addItemWithTitle:newTitle action:NULL keyEquivalent:@""];
+    newItem.tag = kNewItemTag;
+
+    [popUp selectItem:selectedItem];
+}
+
+- (void)menuNeedsUpdate:(NSMenu *)menu
+{
+    // Pick up categories and developers created or renamed elsewhere
+    if (menu == self.categoryPopUp.menu) {
+        [self rebuildPopUp:self.categoryPopUp];
+    } else if (menu == self.developerPopUp.menu) {
+        [self rebuildPopUp:self.developerPopUp];
+    }
+}
+
+- (void)popUpAction:(NSPopUpButton *)popUp
+{
+    BOOL isCategory = (popUp == self.categoryPopUp);
+    NSMenuItem *item = popUp.selectedItem;
+
+    if (item.tag == kNewItemTag) {
+        // Asks for a name, creates the object and assigns the selected packages
+        if (isCategory) {
+            [self.packagesView createNewCategoryAndAddSelectedPackages];
+        } else {
+            [self.packagesView createNewDeveloperAndAssignSelectedPackages];
+        }
+    } else if (item.enabled) {
+        id newValue = item.representedObject;
+        NSString *key = isCategory ? @"category" : @"developer";
+        BOOL mixed = NO;
+        id current = [self commonValueForKey:key mixed:&mixed];
+        if (mixed || current != newValue) {
+            if (isCategory) {
+                [self.packagesView addSelectedPackagesToCategory:newValue];
+            } else {
+                [self.packagesView assignSelectedPackagesToDeveloper:newValue];
+            }
+            NSString *actionName = isCategory ? NSLocalizedString(@"Set Category", @"Undo action name") : NSLocalizedString(@"Set Developer", @"Undo action name");
+            [self.packagesArrayController.managedObjectContext.undoManager setActionName:actionName];
+        }
+    }
+    [self refreshQuickEdit];
+}
+
+# pragma mark Minimum OS
+
++ (BOOL)isValidOSVersion:(NSString *)version
+{
+    NSPredicate *predicate = [NSPredicate predicateWithFormat:@"SELF MATCHES %@", @"[0-9]+(\\.[0-9]+)*"];
+    return [predicate evaluateWithObject:version];
+}
+
+- (void)minimumOSAction:(NSComboBox *)sender
+{
+    NSString *value = [sender.stringValue stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+
+    // Nothing typed or picked: leave the packages alone. This also keeps an
+    // untouched "Multiple values" field from clearing every package.
+    if ([value isEqualToString:self.minimumOSDisplayedValue]) return;
+
+    NSString *newValue = (value.length > 0) ? value : nil;
+    if (newValue != nil && ![[self class] isValidOSVersion:newValue]) {
+        NSBeep();
+        [self refreshQuickEdit];
+        return;
+    }
+
+    [self applyToSelectedPackages:^BOOL(PackageMO *package) {
+        NSString *oldValue = package.munki_minimum_os_version;
+        if (oldValue == newValue || [oldValue isEqualToString:newValue]) return NO;
+        package.munki_minimum_os_version = newValue;
+        return YES;
+    } actionName:NSLocalizedString(@"Set Minimum OS", @"Undo action name")];
+    [self refreshQuickEdit];
+}
+
+- (void)comboBoxSelectionDidChange:(NSNotification *)notification
+{
+    // The combo box updates its string value after this notification
+    if (notification.object == self.minimumOSComboBox) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [self minimumOSAction:self.minimumOSComboBox];
+        });
+    }
 }
 
 @end

@@ -13,6 +13,8 @@
 @class MAIconChooser;
 @class MAIconBatchExtractor;
 @class MAPackageInspector;
+@class CategoryMO;
+@class DeveloperMO;
 
 @interface MAPackagesView : NSViewController <NSMenuDelegate, NSTableViewDataSource, NSTableViewDelegate, NSOutlineViewDelegate> {
     
@@ -64,5 +66,11 @@
 @property (strong) MAPackageInspector *packageInspector;
 
 - (void)batchExtractIcons;
+
+// Batch edits on the selected packages, shared with the package inspector
+- (void)addSelectedPackagesToCategory:(CategoryMO *)category;
+- (void)createNewCategoryAndAddSelectedPackages;
+- (void)assignSelectedPackagesToDeveloper:(DeveloperMO *)developer;
+- (void)createNewDeveloperAndAssignSelectedPackages;
 
 @end

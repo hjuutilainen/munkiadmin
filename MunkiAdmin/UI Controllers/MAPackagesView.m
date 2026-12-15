@@ -195,6 +195,7 @@ DDLogLevel ddLogLevel;
         self.packageInspector = [[MAPackageInspector alloc] initWithPackagesArrayController:self.packagesArrayController
                                                                                 pkginfoView:self.pkginfoBox
                                                                               installerView:self.installerBox];
+        self.packageInspector.packagesView = self;
         NSView *inspectorView = self.packageInspector.view;
         inspectorView.frame = self.rightPlaceHolder.bounds;
         inspectorView.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
