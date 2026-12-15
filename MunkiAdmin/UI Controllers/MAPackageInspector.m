@@ -8,6 +8,7 @@
 #import "DataModelHeaders.h"
 #import "MAMunkiAdmin_AppDelegate.h"
 #import "MAPackagesView.h"
+#import "MAMunkiRepositoryManager.h"
 
 static void *MAPackageInspectorSelectionContext = &MAPackageInspectorSelectionContext;
 static void *MAPackageInspectorQuickEditContext = &MAPackageInspectorQuickEditContext;
@@ -51,11 +52,13 @@ static const CGFloat kBottomBarHeight = 44.0;
 @property (readwrite, strong) PackageMO *singleSelectedPackage;
 
 // Quick edit controls
-@property (strong) NSButton *unattendedInstallCheckbox;
+@property (strong) NSMutableDictionary *boolCheckboxes;     // attribute -> checkbox
 @property (strong) NSPopUpButton *categoryPopUp;
 @property (strong) NSPopUpButton *developerPopUp;
-@property (strong) NSComboBox *minimumOSComboBox;
-@property (copy) NSString *minimumOSDisplayedValue;
+@property (strong) NSMutableDictionary *textControls;       // attribute -> text field or combo box
+@property (strong) NSMutableDictionary *textDisplayedValues; // attribute -> shown string
+@property (strong) NSComboBox *iconNameComboBox;
+@property (strong) NSPopUpButton *restartActionPopUp;
 @property (strong) NSStackView *catalogsStack;
 @property (copy) NSArray *catalogObjects;
 @property (strong) NSArray *architectureCheckboxes;
@@ -486,7 +489,61 @@ static const CGFloat kBottomBarHeight = 44.0;
  */
 + (NSArray *)quickEditKeys
 {
-    return @[@"catalogs", @"munki_unattended_install", @"category", @"developer", @"munki_minimum_os_version", @"supportedArchitectures"];
+    NSMutableArray *keys = [NSMutableArray arrayWithObjects:@"catalogs", @"category", @"developer", @"munki_RestartAction", @"supportedArchitectures", nil];
+    for (NSArray *definition in [self booleanFields]) {
+        [keys addObject:definition[1]];
+    }
+    for (NSArray *definition in [self textFields]) {
+        [keys addObject:definition[1]];
+    }
+    return keys;
+}
+
+/*
+ Yes/no pkginfo keys shown as checkboxes: field key, package attribute,
+ checkbox title and undo action name. A missing key counts as no.
+ */
++ (NSArray *)booleanFields
+{
+    return @[
+        @[@"autoremove",          @"munki_autoremove",           NSLocalizedString(@"Autoremove", @"Package inspector checkbox"),           NSLocalizedString(@"Set Autoremove", @"Undo action name")],
+        @[@"uninstallable",       @"munki_uninstallable",        NSLocalizedString(@"Uninstallable", @"Package inspector checkbox"),        NSLocalizedString(@"Set Uninstallable", @"Undo action name")],
+        @[@"unattendedInstall",   @"munki_unattended_install",   NSLocalizedString(@"Unattended install", @"Package inspector checkbox"),   NSLocalizedString(@"Set Unattended Install", @"Undo action name")],
+        @[@"unattendedUninstall", @"munki_unattended_uninstall", NSLocalizedString(@"Unattended uninstall", @"Package inspector checkbox"), NSLocalizedString(@"Set Unattended Uninstall", @"Undo action name")],
+        @[@"onDemand",            @"munki_OnDemand",             NSLocalizedString(@"OnDemand", @"Package inspector checkbox"),             NSLocalizedString(@"Set OnDemand", @"Undo action name")],
+    ];
+}
+
+/*
+ String keys edited as text: field key, package attribute, row label,
+ undo action name and kind. Kinds: "text" (plain text field), "osVersion"
+ (combo box of macOS versions, validated) and "iconName" (combo box of
+ the repository's icons).
+ */
++ (NSArray *)textFields
+{
+    return @[
+        @[@"displayName", @"munki_display_name",       NSLocalizedString(@"Display name", @"Package inspector row"), NSLocalizedString(@"Set Display Name", @"Undo action name"), @"text"],
+        @[@"iconName",    @"munki_icon_name",          NSLocalizedString(@"Icon name", @"Package inspector row"),    NSLocalizedString(@"Set Icon Name", @"Undo action name"),    @"iconName"],
+        @[@"minimumOS",   @"munki_minimum_os_version", NSLocalizedString(@"Minimum OS", @"Package inspector row"),   NSLocalizedString(@"Set Minimum OS", @"Undo action name"),   @"osVersion"],
+        @[@"maximumOS",   @"munki_maximum_os_version", NSLocalizedString(@"Maximum OS", @"Package inspector row"),   NSLocalizedString(@"Set Maximum OS", @"Undo action name"),   @"osVersion"],
+    ];
+}
+
++ (NSArray *)textFieldDefinitionForAttribute:(NSString *)attribute
+{
+    for (NSArray *definition in [self textFields]) {
+        if ([definition[1] isEqualToString:attribute]) return definition;
+    }
+    return nil;
+}
+
+/*
+ RestartAction values offered in the pop-up, besides removing the key
+ */
++ (NSArray *)restartActions
+{
+    return @[@"RequireLogout", @"RecommendRestart", @"RequireRestart", @"RequireShutdown"];
 }
 
 /*
@@ -502,26 +559,54 @@ static const CGFloat kBottomBarHeight = 44.0;
 {
     NSFont *smallFont = [NSFont systemFontOfSize:[NSFont smallSystemFontSize]];
 
-    self.unattendedInstallCheckbox = [NSButton checkboxWithTitle:NSLocalizedString(@"Unattended install", @"Package inspector checkbox")
-                                                          target:self
-                                                          action:@selector(unattendedInstallAction:)];
-    self.unattendedInstallCheckbox.controlSize = NSControlSizeSmall;
-    self.unattendedInstallCheckbox.font = smallFont;
-    self.unattendedInstallCheckbox.allowsMixedState = YES;
+    NSMutableDictionary *rowViews = [NSMutableDictionary dictionary];
+
+    self.boolCheckboxes = [NSMutableDictionary dictionary];
+    for (NSArray *definition in [[self class] booleanFields]) {
+        NSButton *checkbox = [self quickEditCheckbox:definition[2] action:@selector(booleanFieldAction:)];
+        checkbox.identifier = definition[1];
+        self.boolCheckboxes[definition[1]] = checkbox;
+        rowViews[definition[0]] = @[[NSGridCell emptyContentView], checkbox];
+    }
+
+    self.textControls = [NSMutableDictionary dictionary];
+    self.textDisplayedValues = [NSMutableDictionary dictionary];
+    for (NSArray *definition in [[self class] textFields]) {
+        NSString *kind = definition[4];
+        NSTextField *control = nil;
+        if ([kind isEqualToString:@"text"]) {
+            control = [NSTextField textFieldWithString:@""];
+        } else {
+            NSComboBox *comboBox = [[NSComboBox alloc] init];
+            comboBox.completes = YES;
+            comboBox.numberOfVisibleItems = 12;
+            if ([kind isEqualToString:@"osVersion"]) {
+                [comboBox addItemsWithObjectValues:[MAAdvancedPackageEditor knownOSVersions]];
+            } else {
+                // Filled from the repository's icons when used
+                self.iconNameComboBox = comboBox;
+            }
+            control = comboBox;
+        }
+        control.controlSize = NSControlSizeSmall;
+        control.font = smallFont;
+        control.usesSingleLineMode = YES;
+        control.cell.scrollable = YES;
+        control.cell.sendsActionOnEndEditing = YES;
+        control.identifier = definition[1];
+        control.target = self;
+        control.action = @selector(textControlAction:);
+        control.delegate = self;
+        [control setContentCompressionResistancePriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationHorizontal];
+        self.textControls[definition[1]] = control;
+        rowViews[definition[0]] = @[[self quickEditLabel:definition[2]], control];
+    }
 
     self.categoryPopUp = [self quickEditPopUp];
     self.developerPopUp = [self quickEditPopUp];
-
-    self.minimumOSComboBox = [[NSComboBox alloc] init];
-    self.minimumOSComboBox.controlSize = NSControlSizeSmall;
-    self.minimumOSComboBox.font = smallFont;
-    self.minimumOSComboBox.completes = YES;
-    self.minimumOSComboBox.numberOfVisibleItems = 12;
-    [self.minimumOSComboBox addItemsWithObjectValues:[MAAdvancedPackageEditor knownOSVersions]];
-    self.minimumOSComboBox.target = self;
-    self.minimumOSComboBox.action = @selector(minimumOSAction:);
-    self.minimumOSComboBox.delegate = self;
-    [self.minimumOSComboBox setContentCompressionResistancePriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationHorizontal];
+    self.restartActionPopUp = [self quickEditPopUp];
+    self.restartActionPopUp.action = @selector(restartActionPopUpAction:);
+    self.restartActionPopUp.menu.delegate = nil; // fixed list, rebuilt on refresh
 
     // One checkbox per catalog, rebuilt when the catalogs change
     self.catalogsStack = [[NSStackView alloc] init];
@@ -546,14 +631,11 @@ static const CGFloat kBottomBarHeight = 44.0;
     grid.rowAlignment = NSGridRowAlignmentFirstBaseline;
 
     // Rows in the order of +fieldDefinitions
-    NSDictionary *rowViews = @{
-        @"catalogs":          @[[self quickEditLabel:NSLocalizedString(@"Catalogs", @"Package inspector row")], self.catalogsStack],
-        @"unattendedInstall": @[[NSGridCell emptyContentView], self.unattendedInstallCheckbox],
-        @"category":          @[[self quickEditLabel:NSLocalizedString(@"Category", @"Package inspector row")], self.categoryPopUp],
-        @"developer":         @[[self quickEditLabel:NSLocalizedString(@"Developer", @"Package inspector row")], self.developerPopUp],
-        @"minimumOS":         @[[self quickEditLabel:NSLocalizedString(@"Minimum OS", @"Package inspector row")], self.minimumOSComboBox],
-        @"architectures":     @[[self quickEditLabel:NSLocalizedString(@"Architectures", @"Package inspector row")], architecturesStack],
-    };
+    rowViews[@"catalogs"] = @[[self quickEditLabel:NSLocalizedString(@"Catalogs", @"Package inspector row")], self.catalogsStack];
+    rowViews[@"category"] = @[[self quickEditLabel:NSLocalizedString(@"Category", @"Package inspector row")], self.categoryPopUp];
+    rowViews[@"developer"] = @[[self quickEditLabel:NSLocalizedString(@"Developer", @"Package inspector row")], self.developerPopUp];
+    rowViews[@"restartAction"] = @[[self quickEditLabel:NSLocalizedString(@"Restart action", @"Package inspector row")], self.restartActionPopUp];
+    rowViews[@"architectures"] = @[[self quickEditLabel:NSLocalizedString(@"Architectures", @"Package inspector row")], architecturesStack];
     self.fieldRows = [NSMutableDictionary dictionary];
     for (NSArray *definition in [[self class] fieldDefinitions]) {
         NSString *fieldKey = definition[0];
@@ -565,7 +647,9 @@ static const CGFloat kBottomBarHeight = 44.0;
     labelColumn.width = kLabelColumnWidth - 2.0;
     [grid columnAtIndex:1].xPlacement = NSGridCellPlacementFill;
     // Checkboxes keep their natural width
-    [grid cellForView:self.unattendedInstallCheckbox].xPlacement = NSGridCellPlacementLeading;
+    for (NSButton *checkbox in self.boolCheckboxes.allValues) {
+        [grid cellForView:checkbox].xPlacement = NSGridCellPlacementLeading;
+    }
     [grid cellForView:self.catalogsStack].xPlacement = NSGridCellPlacementLeading;
     [grid cellForView:architecturesStack].xPlacement = NSGridCellPlacementLeading;
 
@@ -641,19 +725,17 @@ static const CGFloat kBottomBarHeight = 44.0;
     NSArray *selectedPackages = self.packagesArrayController.selectedObjects;
     BOOL hasSelection = (selectedPackages.count > 0);
 
-    // Unattended install. A missing key counts as off.
-    NSUInteger onCount = 0;
-    for (PackageMO *package in selectedPackages) {
-        if (package.munki_unattended_installValue) onCount++;
+    // Yes/no fields. A missing key counts as off.
+    for (NSArray *definition in [[self class] booleanFields]) {
+        NSString *attribute = definition[1];
+        NSUInteger onCount = 0;
+        for (PackageMO *package in selectedPackages) {
+            if ([[package valueForKey:attribute] boolValue]) onCount++;
+        }
+        NSButton *checkbox = self.boolCheckboxes[attribute];
+        checkbox.state = [[self class] stateForCount:onCount total:selectedPackages.count];
+        checkbox.enabled = hasSelection;
     }
-    if (onCount == 0) {
-        self.unattendedInstallCheckbox.state = NSControlStateValueOff;
-    } else if (onCount == selectedPackages.count) {
-        self.unattendedInstallCheckbox.state = NSControlStateValueOn;
-    } else {
-        self.unattendedInstallCheckbox.state = NSControlStateValueMixed;
-    }
-    self.unattendedInstallCheckbox.enabled = hasSelection;
 
     // Catalogs
     [self rebuildCatalogCheckboxesIfNeeded];
@@ -684,13 +766,20 @@ static const CGFloat kBottomBarHeight = 44.0;
     self.categoryPopUp.enabled = hasSelection;
     self.developerPopUp.enabled = hasSelection;
 
-    // Minimum OS
-    BOOL mixed = NO;
-    NSString *minimumOS = [self commonValueForKey:@"munki_minimum_os_version" mixed:&mixed];
-    self.minimumOSDisplayedValue = (minimumOS != nil) ? minimumOS : @"";
-    self.minimumOSComboBox.stringValue = self.minimumOSDisplayedValue;
-    self.minimumOSComboBox.placeholderString = mixed ? NSLocalizedString(@"Multiple values", @"Package inspector placeholder") : nil;
-    self.minimumOSComboBox.enabled = hasSelection;
+    // Restart action
+    [self rebuildRestartActionPopUp];
+    self.restartActionPopUp.enabled = hasSelection;
+
+    // Text fields and combo boxes
+    for (NSString *attribute in self.textControls) {
+        BOOL mixed = NO;
+        NSString *value = [self commonValueForKey:attribute mixed:&mixed];
+        NSTextField *control = self.textControls[attribute];
+        self.textDisplayedValues[attribute] = (value != nil) ? value : @"";
+        control.stringValue = self.textDisplayedValues[attribute];
+        control.placeholderString = mixed ? NSLocalizedString(@"Multiple values", @"Package inspector placeholder") : nil;
+        control.enabled = hasSelection;
+    }
 }
 
 /*
@@ -707,24 +796,83 @@ static const CGFloat kBottomBarHeight = 44.0;
     [self.packagesArrayController.managedObjectContext.undoManager setActionName:actionName];
 }
 
-# pragma mark Unattended install
+# pragma mark Yes/no fields
 
-- (void)unattendedInstallAction:(id)sender
+- (void)booleanFieldAction:(NSButton *)sender
 {
+    NSString *attribute = sender.identifier;
+    NSString *actionName = nil;
+    for (NSArray *definition in [[self class] booleanFields]) {
+        if ([definition[1] isEqualToString:attribute]) actionName = definition[3];
+    }
+
     // Off or mixed turns it on for all selected packages, on turns it off
     BOOL allOn = YES;
     for (PackageMO *package in self.packagesArrayController.selectedObjects) {
-        if (!package.munki_unattended_installValue) {
+        if (![[package valueForKey:attribute] boolValue]) {
             allOn = NO;
             break;
         }
     }
-    BOOL newValue = !allOn;
+    NSNumber *newValue = @(!allOn);
     [self applyToSelectedPackages:^BOOL(PackageMO *package) {
-        if (package.munki_unattended_install != nil && package.munki_unattended_installValue == newValue) return NO;
-        package.munki_unattended_installValue = newValue;
+        NSNumber *oldValue = [package valueForKey:attribute];
+        if (oldValue != nil && oldValue.boolValue == newValue.boolValue) return NO;
+        [package setValue:newValue forKey:attribute];
         return YES;
-    } actionName:NSLocalizedString(@"Set Unattended Install", @"Undo action name")];
+    } actionName:actionName];
+    [self refreshQuickEdit];
+}
+
+# pragma mark Restart action
+
+/*
+ "Multiple values" when the selected packages differ, "None" (no key),
+ the standard actions, and any other value a package already uses.
+ */
+- (void)rebuildRestartActionPopUp
+{
+    NSMenu *menu = self.restartActionPopUp.menu;
+    [menu removeAllItems];
+
+    BOOL mixed = NO;
+    NSString *current = [self commonValueForKey:@"munki_RestartAction" mixed:&mixed];
+
+    NSMenuItem *selectedItem = nil;
+    if (mixed) {
+        selectedItem = [menu addItemWithTitle:NSLocalizedString(@"Multiple values", @"Package inspector placeholder") action:NULL keyEquivalent:@""];
+        selectedItem.enabled = NO;
+        [menu addItem:[NSMenuItem separatorItem]];
+    }
+    NSMenuItem *noneItem = [menu addItemWithTitle:NSLocalizedString(@"None", @"Package inspector restart action") action:NULL keyEquivalent:@""];
+    if (!mixed && current.length == 0) selectedItem = noneItem;
+
+    NSMutableArray *values = [[[self class] restartActions] mutableCopy];
+    for (PackageMO *package in self.packagesArrayController.selectedObjects) {
+        NSString *value = package.munki_RestartAction;
+        if (value.length > 0 && ![values containsObject:value]) [values addObject:value];
+    }
+    for (NSString *value in values) {
+        NSMenuItem *item = [menu addItemWithTitle:value action:NULL keyEquivalent:@""];
+        item.representedObject = value;
+        if (!mixed && [current isEqualToString:value]) selectedItem = item;
+    }
+    [self.restartActionPopUp selectItem:selectedItem];
+}
+
+- (void)restartActionPopUpAction:(NSPopUpButton *)popUp
+{
+    NSMenuItem *item = popUp.selectedItem;
+    if (item.enabled) {
+        NSString *newValue = item.representedObject;
+        [self applyToSelectedPackages:^BOOL(PackageMO *package) {
+            NSString *oldValue = package.munki_RestartAction;
+            if (oldValue.length == 0 && newValue == nil) return NO;
+            if ([oldValue isEqualToString:newValue]) return NO;
+            package.munki_RestartAction = newValue;
+            return YES;
+        } actionName:NSLocalizedString(@"Set Restart Action", @"Undo action name")];
+    }
     [self refreshQuickEdit];
 }
 
@@ -960,7 +1108,7 @@ static const CGFloat kBottomBarHeight = 44.0;
     [self refreshQuickEdit];
 }
 
-# pragma mark Minimum OS
+# pragma mark Text fields
 
 + (BOOL)isValidOSVersion:(NSString *)version
 {
@@ -968,36 +1116,77 @@ static const CGFloat kBottomBarHeight = 44.0;
     return [predicate evaluateWithObject:version];
 }
 
-- (void)minimumOSAction:(NSComboBox *)sender
+- (void)textControlAction:(NSTextField *)sender
 {
+    NSString *attribute = sender.identifier;
+    NSArray *definition = [[self class] textFieldDefinitionForAttribute:attribute];
+    if (definition == nil) return;
+    NSString *kind = definition[4];
     NSString *value = [sender.stringValue stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
 
     // Nothing typed or picked: leave the packages alone. This also keeps an
     // untouched "Multiple values" field from clearing every package.
-    if ([value isEqualToString:self.minimumOSDisplayedValue]) return;
+    if ([value isEqualToString:self.textDisplayedValues[attribute]]) return;
 
+    // An empty field removes the key
     NSString *newValue = (value.length > 0) ? value : nil;
-    if (newValue != nil && ![[self class] isValidOSVersion:newValue]) {
+    if ([kind isEqualToString:@"osVersion"] && newValue != nil && ![[self class] isValidOSVersion:newValue]) {
         NSBeep();
         [self refreshQuickEdit];
         return;
     }
 
+    BOOL isIconName = [kind isEqualToString:@"iconName"];
     [self applyToSelectedPackages:^BOOL(PackageMO *package) {
-        NSString *oldValue = package.munki_minimum_os_version;
+        NSString *oldValue = [package valueForKey:attribute];
         if (oldValue == newValue || [oldValue isEqualToString:newValue]) return NO;
-        package.munki_minimum_os_version = newValue;
+        [package setValue:newValue forKey:attribute];
+        if (isIconName) {
+            // Show the new icon in the packages list, like the editor does
+            [[MAMunkiRepositoryManager sharedManager] updateIconForPackage:package];
+        }
         return YES;
-    } actionName:NSLocalizedString(@"Set Minimum OS", @"Undo action name")];
+    } actionName:definition[3]];
     [self refreshQuickEdit];
+}
+
+/*
+ Icon names change as icons are added, so fill the list when it is used
+ */
+- (void)reloadIconNameSuggestions
+{
+    NSMutableArray *iconNames = [[MAAdvancedPackageEditor availableIconNames] mutableCopy];
+    NSString *current = self.textDisplayedValues[@"munki_icon_name"];
+    if (current.length > 0 && ![iconNames containsObject:current]) {
+        [iconNames addObject:current];
+        [iconNames sortUsingSelector:@selector(localizedStandardCompare:)];
+    }
+    [self.iconNameComboBox removeAllItems];
+    [self.iconNameComboBox addItemsWithObjectValues:iconNames];
+}
+
+- (void)comboBoxWillPopUp:(NSNotification *)notification
+{
+    if (notification.object == self.iconNameComboBox) {
+        [self reloadIconNameSuggestions];
+    }
+}
+
+- (void)controlTextDidBeginEditing:(NSNotification *)notification
+{
+    // Completion uses the same list
+    if (notification.object == self.iconNameComboBox) {
+        [self reloadIconNameSuggestions];
+    }
 }
 
 - (void)comboBoxSelectionDidChange:(NSNotification *)notification
 {
     // The combo box updates its string value after this notification
-    if (notification.object == self.minimumOSComboBox) {
+    NSComboBox *comboBox = notification.object;
+    if ([self.textControls.allValues containsObject:comboBox]) {
         dispatch_async(dispatch_get_main_queue(), ^{
-            [self minimumOSAction:self.minimumOSComboBox];
+            [self textControlAction:comboBox];
         });
     }
 }
@@ -1010,14 +1199,32 @@ static const CGFloat kBottomBarHeight = 44.0;
  */
 + (NSArray *)fieldDefinitions
 {
+    // Same order as the package editor's Basic Info tab, except catalogs
+    // (used most, so first), then the Requirements and Installation tabs.
     return @[
-        @[@"catalogs",          NSLocalizedString(@"Catalogs", @"Package inspector field")],
-        @[@"unattendedInstall", NSLocalizedString(@"Unattended Install", @"Package inspector field")],
-        @[@"category",          NSLocalizedString(@"Category", @"Package inspector field")],
-        @[@"developer",         NSLocalizedString(@"Developer", @"Package inspector field")],
-        @[@"minimumOS",         NSLocalizedString(@"Minimum OS", @"Package inspector field")],
-        @[@"architectures",     NSLocalizedString(@"Architectures", @"Package inspector field")],
+        @[@"catalogs",            NSLocalizedString(@"Catalogs", @"Package inspector field")],
+        @[@"displayName",         NSLocalizedString(@"Display Name", @"Package inspector field")],
+        @[@"iconName",            NSLocalizedString(@"Icon Name", @"Package inspector field")],
+        @[@"category",            NSLocalizedString(@"Category", @"Package inspector field")],
+        @[@"developer",           NSLocalizedString(@"Developer", @"Package inspector field")],
+        @[@"autoremove",          NSLocalizedString(@"Autoremove", @"Package inspector field")],
+        @[@"uninstallable",       NSLocalizedString(@"Uninstallable", @"Package inspector field")],
+        @[@"unattendedInstall",   NSLocalizedString(@"Unattended Install", @"Package inspector field")],
+        @[@"unattendedUninstall", NSLocalizedString(@"Unattended Uninstall", @"Package inspector field")],
+        @[@"restartAction",       NSLocalizedString(@"Restart Action", @"Package inspector field")],
+        @[@"onDemand",            NSLocalizedString(@"OnDemand", @"Package inspector field")],
+        @[@"minimumOS",           NSLocalizedString(@"Minimum OS", @"Package inspector field")],
+        @[@"maximumOS",           NSLocalizedString(@"Maximum OS", @"Package inspector field")],
+        @[@"architectures",       NSLocalizedString(@"Architectures", @"Package inspector field")],
     ];
+}
+
+/*
+ Fields shown until the user picks their own
+ */
++ (NSArray *)defaultFieldKeys
+{
+    return @[@"catalogs", @"category", @"developer", @"minimumOS", @"architectures"];
 }
 
 + (NSArray *)allFieldKeys
@@ -1030,14 +1237,14 @@ static const CGFloat kBottomBarHeight = 44.0;
 }
 
 /*
- Fields to show. Every field when the default was never set. Unknown keys
- (from a newer or older version) are ignored.
+ Fields to show, in display order. The default set when the user never
+ picked any. Unknown keys (from a newer or older version) are ignored.
  */
 - (NSArray *)visibleFieldKeys
 {
     id stored = [[NSUserDefaults standardUserDefaults] objectForKey:MAPackageInspectorFieldsDefaultsKey];
     if (![stored isKindOfClass:[NSArray class]]) {
-        return [[self class] allFieldKeys];
+        stored = [[self class] defaultFieldKeys];
     }
     NSMutableArray *keys = [NSMutableArray array];
     for (NSString *key in [[self class] allFieldKeys]) {
@@ -1089,6 +1296,9 @@ static const CGFloat kBottomBarHeight = 44.0;
     NSMenuItem *showAllItem = [menu addItemWithTitle:NSLocalizedString(@"Show All Fields", @"Package inspector menu") action:@selector(showAllFieldsAction:) keyEquivalent:@""];
     showAllItem.target = self;
     showAllItem.enabled = (visibleKeys.count < [[self class] allFieldKeys].count);
+    NSMenuItem *defaultsItem = [menu addItemWithTitle:NSLocalizedString(@"Show Default Fields", @"Package inspector menu") action:@selector(showDefaultFieldsAction:) keyEquivalent:@""];
+    defaultsItem.target = self;
+    defaultsItem.enabled = ![visibleKeys isEqualToArray:[[self class] defaultFieldKeys]];
 }
 
 - (void)toggleFieldAction:(NSMenuItem *)sender
@@ -1106,6 +1316,13 @@ static const CGFloat kBottomBarHeight = 44.0;
 - (void)showAllFieldsAction:(id)sender
 {
     [self setVisibleFieldKeys:[[self class] allFieldKeys]];
+}
+
+- (void)showDefaultFieldsAction:(id)sender
+{
+    // Forget the user's choice so future default changes apply
+    [[NSUserDefaults standardUserDefaults] removeObjectForKey:MAPackageInspectorFieldsDefaultsKey];
+    [self applyFieldVisibility];
 }
 
 @end

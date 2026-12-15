@@ -134,4 +134,5 @@ extern NSString * const MAPackageEditorTabAdvanced;
 
 
 + (NSArray *)knownOSVersions;
++ (NSArray *)availableIconNames;
 @end

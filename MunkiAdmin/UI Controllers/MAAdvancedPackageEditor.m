@@ -975,11 +975,12 @@ NSString *stringObjectPboardType = @"stringObjectPboardType";
     
 }
 
-- (void)updateIconNameComboBoxAutoCompleteList
+/*
+ Icon names (paths relative to the repository's icons directory) of every
+ icon found in the repository, sorted. Also used by the package inspector.
+ */
++ (NSArray *)availableIconNames
 {
-    /*
-     Get all available icon names for the combo box autocomplete list
-     */
     MAMunkiAdmin_AppDelegate *appDelegate = (MAMunkiAdmin_AppDelegate *)[NSApp delegate];
     NSManagedObjectContext *moc = [appDelegate managedObjectContext];
     NSEntityDescription *entityDescription = [NSEntityDescription entityForName:@"IconImage" inManagedObjectContext:moc];
@@ -988,17 +989,27 @@ NSString *stringObjectPboardType = @"stringObjectPboardType";
     [fetchRequest setPredicate:[NSPredicate predicateWithFormat:@"originalURL != %@", [NSNull null]]];
     NSURL *mainIconsURL = [appDelegate iconsURL];
     NSArray *fetchResults = [moc executeFetchRequest:fetchRequest error:nil];
-    NSMutableArray *newIconNameSuggestions = [NSMutableArray new];
-    if (self.pkginfoToEdit.munki_icon_name) {
-        [newIconNameSuggestions addObject:self.pkginfoToEdit.munki_icon_name];
-    }
+    NSMutableArray *iconNames = [NSMutableArray new];
     for (IconImageMO *image in fetchResults) {
         NSString *relativePath = [[MAMunkiRepositoryManager sharedManager] relativePathToChildURL:image.originalURL parentURL:mainIconsURL];
-        if (![newIconNameSuggestions containsObject:relativePath]) {
-            [newIconNameSuggestions addObject:relativePath];
+        if (relativePath != nil && ![iconNames containsObject:relativePath]) {
+            [iconNames addObject:relativePath];
         }
     }
-    [newIconNameSuggestions sortUsingSelector:@selector(localizedStandardCompare:)];
+    [iconNames sortUsingSelector:@selector(localizedStandardCompare:)];
+    return iconNames;
+}
+
+- (void)updateIconNameComboBoxAutoCompleteList
+{
+    /*
+     Get all available icon names for the combo box autocomplete list
+     */
+    NSMutableArray *newIconNameSuggestions = [[[self class] availableIconNames] mutableCopy];
+    if (self.pkginfoToEdit.munki_icon_name && ![newIconNameSuggestions containsObject:self.pkginfoToEdit.munki_icon_name]) {
+        [newIconNameSuggestions addObject:self.pkginfoToEdit.munki_icon_name];
+        [newIconNameSuggestions sortUsingSelector:@selector(localizedStandardCompare:)];
+    }
     self.iconNameSuggestions = newIconNameSuggestions;
 }
 
