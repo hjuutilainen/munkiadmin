@@ -1614,11 +1614,18 @@ DDLogLevel ddLogLevel;
 	// Display the dialog and act accordingly
     NSInteger result = [alert runModal];
     if (result == NSAlertFirstButtonReturn) {
-        
-        [[MACoreDataManager sharedManager] createCatalogWithTitle:[textField stringValue] inManagedObjectContext:self.managedObjectContext];
-		
-    } else if ( result == NSAlertSecondButtonReturn ) {
-        
+        MACoreDataManager *coreDataManager = [MACoreDataManager sharedManager];
+        NSString *title = [[textField stringValue] stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+        NSString *problem = [coreDataManager problemWithNewCatalogTitle:title inManagedObjectContext:self.managedObjectContext];
+        if (problem != nil) {
+            NSAlert *problemAlert = [[NSAlert alloc] init];
+            problemAlert.messageText = NSLocalizedString(@"Can't create the catalog", @"New catalog error");
+            problemAlert.informativeText = problem;
+            [problemAlert runModal];
+            return;
+        }
+        [coreDataManager createCatalogWithTitle:title inManagedObjectContext:self.managedObjectContext];
+        [self.managedObjectContext.undoManager setActionName:NSLocalizedString(@"New Catalog", @"Undo action name")];
     }
 }
 

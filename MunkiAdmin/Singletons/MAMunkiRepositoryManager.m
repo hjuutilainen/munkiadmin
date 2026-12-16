@@ -49,6 +49,9 @@ DDLogLevel ddLogLevel;
 
 @property (readwrite, strong) NSDate *saveStartedDate;
 
+// Catalogs created in MunkiAdmin whose files are not written yet
+@property (strong) NSMutableSet *catalogsCreatedSinceLastSave;
+
 @property (readwrite, strong) NSURL *repositoryURL;
 
 @property (readwrite) BOOL repositoryHasPreSaveScript;
@@ -2533,6 +2536,8 @@ static dispatch_queue_t serialQueue;
         }
     }
     
+    [self writeNewCatalogsToDisk];
+    
     /*
      Run post-save script (if any)
      */
@@ -2660,12 +2665,62 @@ static dispatch_queue_t serialQueue;
     return allModifiedPackages;
 }
 
+# pragma mark New catalogs
+
+- (void)registerNewCatalog:(CatalogMO *)catalog
+{
+    if (catalog == nil) return;
+    if (self.catalogsCreatedSinceLastSave == nil) {
+        self.catalogsCreatedSinceLastSave = [NSMutableSet set];
+    }
+    [self.catalogsCreatedSinceLastSave addObject:catalog];
+}
+
+/*
+ Registered catalogs that still exist. Undo removes a new catalog from
+ its context, and opening a repository replaces the context.
+ */
+- (NSSet *)pendingNewCatalogs
+{
+    NSManagedObjectContext *moc = [self appDelegateMoc];
+    NSMutableSet *pending = [NSMutableSet set];
+    for (CatalogMO *catalog in self.catalogsCreatedSinceLastSave) {
+        if (catalog.managedObjectContext == moc && !catalog.isDeleted && catalog.title.length > 0) {
+            [pending addObject:catalog];
+        }
+    }
+    return pending;
+}
+
+/*
+ Writes an empty file for each catalog created since the last save, so
+ the catalog is there when the repository is opened again. makecatalogs
+ removes catalogs no package uses, so one with packages is kept and an
+ empty one only lasts until makecatalogs runs.
+ */
+- (void)writeNewCatalogsToDisk
+{
+    NSURL *catalogsURL = [(MAMunkiAdmin_AppDelegate *)[NSApp delegate] catalogsURL];
+    NSFileManager *fileManager = [NSFileManager defaultManager];
+    for (CatalogMO *catalog in [self pendingNewCatalogs]) {
+        NSURL *catalogURL = [catalogsURL URLByAppendingPathComponent:catalog.title];
+        if ([fileManager fileExistsAtPath:catalogURL.path]) continue;
+        if ([fileManager createFileAtPath:catalogURL.path contents:nil attributes:nil]) {
+            DDLogInfo(@"Created catalog file %@", catalogURL.path);
+        } else {
+            DDLogError(@"Failed to create catalog file %@", catalogURL.path);
+        }
+    }
+    [self.catalogsCreatedSinceLastSave removeAllObjects];
+}
+
 - (BOOL)repositoryHasUnstagedChanges
 {
     NSUInteger numModifiedManifests = [[self modifiedManifestsSinceLastSave] count];
     NSUInteger numModifiedPackages = [[self modifiedPackagesSinceLastSave] count];
+    NSUInteger numNewCatalogs = [[self pendingNewCatalogs] count];
     
-    if ((numModifiedPackages > 0) || (numModifiedManifests > 0)) {
+    if ((numModifiedPackages > 0) || (numModifiedManifests > 0) || (numNewCatalogs > 0)) {
         return YES;
     } else {
         return NO;

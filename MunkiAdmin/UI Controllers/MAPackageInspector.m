@@ -10,6 +10,7 @@
 #import "MAPackagesView.h"
 #import "MAMunkiRepositoryManager.h"
 #import "MARequestStringValueController.h"
+#import "MACoreDataManager.h"
 
 static void *MAPackageInspectorSelectionContext = &MAPackageInspectorSelectionContext;
 static void *MAPackageInspectorQuickEditContext = &MAPackageInspectorQuickEditContext;
@@ -65,6 +66,8 @@ static const CGFloat kBottomBarHeight = 44.0;
 @property (strong) NSStackView *architecturesStack;
 @property (strong) MARequestStringValueController *requestArchitectureController;
 @property (strong) NSButton *addArchitectureButton;
+@property (strong) NSButton *addCatalogButton;
+@property (strong) MARequestStringValueController *requestCatalogController;
 
 // Field configuration
 @property (strong) NSMutableDictionary *fieldRows;
@@ -602,30 +605,19 @@ static const CGFloat kBottomBarHeight = 44.0;
     self.restartActionPopUp.action = @selector(restartActionPopUpAction:);
     self.restartActionPopUp.menu.delegate = nil; // fixed list, rebuilt on refresh
 
-    // One checkbox per catalog, rebuilt when the catalogs change
-    self.catalogsStack = [[NSStackView alloc] init];
-    self.catalogsStack.orientation = NSUserInterfaceLayoutOrientationVertical;
-    self.catalogsStack.alignment = NSLayoutAttributeLeading;
-    self.catalogsStack.spacing = 2.0;
+    // Catalogs and architectures are checkbox lists in a bordered box with
+    // a "+" bar, like the Target Membership list in Xcode's inspector. Their
+    // checkboxes are rebuilt when the catalogs or architectures change.
+    self.catalogsStack = [self checklistStack];
+    self.addCatalogButton = [self checklistAddButtonWithAction:@selector(newCatalogAction:)];
+    self.addCatalogButton.toolTip = NSLocalizedString(@"New catalog with the selected packages", @"Package inspector tooltip");
+    NSView *catalogsList = [self checklistWithTitle:NSLocalizedString(@"Catalogs", @"Package inspector row") stack:self.catalogsStack addButton:self.addCatalogButton];
 
-    // One checkbox per architecture the repository uses, rebuilt when that
-    // set changes, followed by a button for adding a new one
-    self.architecturesStack = [[NSStackView alloc] init];
-    self.architecturesStack.orientation = NSUserInterfaceLayoutOrientationVertical;
-    self.architecturesStack.alignment = NSLayoutAttributeLeading;
-    self.architecturesStack.spacing = 2.0;
+    self.architecturesStack = [self checklistStack];
     self.architecturesStack.toolTip = NSLocalizedString(@"With no architecture checked the package installs on any architecture", @"Package inspector tooltip");
-
-    NSButton *addArchitectureButton = [NSButton buttonWithTitle:NSLocalizedString(@"Add...", @"Package inspector button") target:self action:@selector(addArchitectureAction:)];
-    addArchitectureButton.controlSize = NSControlSizeSmall;
-    addArchitectureButton.font = [NSFont systemFontOfSize:[NSFont smallSystemFontSize]];
-    addArchitectureButton.toolTip = NSLocalizedString(@"Add an architecture to the selected packages", @"Package inspector tooltip");
-    self.addArchitectureButton = addArchitectureButton;
-
-    NSStackView *architecturesSection = [NSStackView stackViewWithViews:@[self.architecturesStack, addArchitectureButton]];
-    architecturesSection.orientation = NSUserInterfaceLayoutOrientationVertical;
-    architecturesSection.alignment = NSLayoutAttributeLeading;
-    architecturesSection.spacing = 4.0;
+    self.addArchitectureButton = [self checklistAddButtonWithAction:@selector(addArchitectureAction:)];
+    self.addArchitectureButton.toolTip = NSLocalizedString(@"Add an architecture to the selected packages", @"Package inspector tooltip");
+    NSView *architecturesList = [self checklistWithTitle:NSLocalizedString(@"Architectures", @"Package inspector row") stack:self.architecturesStack addButton:self.addArchitectureButton];
 
     NSGridView *grid = [NSGridView gridViewWithNumberOfColumns:2 rows:0];
     grid.rowSpacing = 6.0;
@@ -633,11 +625,11 @@ static const CGFloat kBottomBarHeight = 44.0;
     grid.rowAlignment = NSGridRowAlignmentFirstBaseline;
 
     // Rows in the order of +fieldDefinitions
-    rowViews[@"catalogs"] = @[[self quickEditLabel:NSLocalizedString(@"Catalogs", @"Package inspector row")], self.catalogsStack];
+    rowViews[@"catalogs"] = @[catalogsList, [NSGridCell emptyContentView]];
     rowViews[@"category"] = @[[self quickEditLabel:NSLocalizedString(@"Category", @"Package inspector row")], self.categoryPopUp];
     rowViews[@"developer"] = @[[self quickEditLabel:NSLocalizedString(@"Developer", @"Package inspector row")], self.developerPopUp];
     rowViews[@"restartAction"] = @[[self quickEditLabel:NSLocalizedString(@"Restart action", @"Package inspector row")], self.restartActionPopUp];
-    rowViews[@"architectures"] = @[[self quickEditLabel:NSLocalizedString(@"Architectures", @"Package inspector row")], architecturesSection];
+    rowViews[@"architectures"] = @[architecturesList, [NSGridCell emptyContentView]];
     self.fieldRows = [NSMutableDictionary dictionary];
     for (NSArray *definition in [[self class] fieldDefinitions]) {
         NSString *fieldKey = definition[0];
@@ -652,8 +644,16 @@ static const CGFloat kBottomBarHeight = 44.0;
     for (NSButton *checkbox in self.boolCheckboxes.allValues) {
         [grid cellForView:checkbox].xPlacement = NSGridCellPlacementLeading;
     }
-    [grid cellForView:self.catalogsStack].xPlacement = NSGridCellPlacementLeading;
-    [grid cellForView:architecturesSection].xPlacement = NSGridCellPlacementLeading;
+    // The lists span both columns
+    for (NSView *list in @[catalogsList, architecturesList]) {
+        NSGridRow *row = [grid cellForView:list].row;
+        NSInteger rowIndex = [grid indexOfRow:row];
+        [grid mergeCellsInHorizontalRange:NSMakeRange(0, 2) verticalRange:NSMakeRange((NSUInteger)rowIndex, 1)];
+        NSGridCell *cell = [grid cellForView:list];
+        cell.xPlacement = NSGridCellPlacementFill;
+        cell.rowAlignment = NSGridRowAlignmentNone;
+        cell.yPlacement = NSGridCellPlacementTop;
+    }
 
     return grid;
 }
@@ -664,7 +664,93 @@ static const CGFloat kBottomBarHeight = 44.0;
     checkbox.controlSize = NSControlSizeSmall;
     checkbox.font = [NSFont systemFontOfSize:[NSFont smallSystemFontSize]];
     checkbox.allowsMixedState = YES;
+    // Long catalog names truncate instead of widening the inspector
+    checkbox.lineBreakMode = NSLineBreakByTruncatingTail;
+    [checkbox setContentCompressionResistancePriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationHorizontal];
     return checkbox;
+}
+
+# pragma mark Checklists
+
+- (NSStackView *)checklistStack
+{
+    NSStackView *stack = [[NSStackView alloc] init];
+    stack.translatesAutoresizingMaskIntoConstraints = NO;
+    stack.orientation = NSUserInterfaceLayoutOrientationVertical;
+    stack.alignment = NSLayoutAttributeLeading;
+    stack.spacing = 3.0;
+    stack.edgeInsets = NSEdgeInsetsMake(6.0, 8.0, 6.0, 8.0);
+    return stack;
+}
+
+- (NSButton *)checklistAddButtonWithAction:(SEL)action
+{
+    NSButton *button = [NSButton buttonWithImage:[NSImage imageNamed:NSImageNameAddTemplate] target:self action:action];
+    button.translatesAutoresizingMaskIntoConstraints = NO;
+    button.bordered = NO;
+    button.imageScaling = NSImageScaleProportionallyDown;
+    return button;
+}
+
+/*
+ A row title above a bordered box holding the checkboxes, with a bar
+ for the "+" button along the bottom of the box
+ */
+- (NSView *)checklistWithTitle:(NSString *)title stack:(NSStackView *)stack addButton:(NSButton *)addButton
+{
+    NSTextField *label = [NSTextField labelWithString:title];
+    label.translatesAutoresizingMaskIntoConstraints = NO;
+    label.font = [NSFont systemFontOfSize:[NSFont smallSystemFontSize]];
+
+    NSBox *box = [[NSBox alloc] init];
+    box.translatesAutoresizingMaskIntoConstraints = NO;
+    box.boxType = NSBoxCustom;
+    box.titlePosition = NSNoTitle;
+    box.borderColor = [NSColor separatorColor];
+    box.fillColor = [NSColor controlBackgroundColor];
+    box.borderWidth = 1.0;
+    box.cornerRadius = 5.0;
+    box.contentViewMargins = NSZeroSize;
+
+    NSBox *barLine = [[NSBox alloc] init];
+    barLine.translatesAutoresizingMaskIntoConstraints = NO;
+    barLine.boxType = NSBoxSeparator;
+
+    NSView *content = box.contentView;
+    [content addSubview:stack];
+    [content addSubview:barLine];
+    [content addSubview:addButton];
+
+    NSView *container = [[NSView alloc] init];
+    container.translatesAutoresizingMaskIntoConstraints = NO;
+    [container addSubview:label];
+    [container addSubview:box];
+
+    [NSLayoutConstraint activateConstraints:@[
+        [label.topAnchor constraintEqualToAnchor:container.topAnchor],
+        [label.leadingAnchor constraintEqualToAnchor:container.leadingAnchor],
+        [label.trailingAnchor constraintLessThanOrEqualToAnchor:container.trailingAnchor],
+
+        [box.topAnchor constraintEqualToAnchor:label.bottomAnchor constant:4.0],
+        [box.leadingAnchor constraintEqualToAnchor:container.leadingAnchor],
+        [box.trailingAnchor constraintEqualToAnchor:container.trailingAnchor],
+        [box.bottomAnchor constraintEqualToAnchor:container.bottomAnchor],
+
+        [stack.topAnchor constraintEqualToAnchor:content.topAnchor],
+        [stack.leadingAnchor constraintEqualToAnchor:content.leadingAnchor],
+        [stack.trailingAnchor constraintEqualToAnchor:content.trailingAnchor],
+
+        [barLine.topAnchor constraintEqualToAnchor:stack.bottomAnchor],
+        [barLine.leadingAnchor constraintEqualToAnchor:content.leadingAnchor],
+        [barLine.trailingAnchor constraintEqualToAnchor:content.trailingAnchor],
+
+        [addButton.topAnchor constraintEqualToAnchor:barLine.bottomAnchor constant:2.0],
+        [addButton.leadingAnchor constraintEqualToAnchor:content.leadingAnchor constant:6.0],
+        [addButton.widthAnchor constraintEqualToConstant:20.0],
+        [addButton.heightAnchor constraintEqualToConstant:18.0],
+        [addButton.bottomAnchor constraintEqualToAnchor:content.bottomAnchor constant:-2.0],
+    ]];
+    return container;
 }
 
 /*
@@ -755,6 +841,7 @@ static const CGFloat kBottomBarHeight = 44.0;
     // Architectures
     [self rebuildArchitectureCheckboxesIfNeeded];
     self.addArchitectureButton.enabled = hasSelection;
+    self.addCatalogButton.enabled = (self.packagesArrayController.managedObjectContext != nil);
     for (NSButton *checkbox in self.architecturesStack.arrangedSubviews) {
         NSUInteger supportedCount = 0;
         for (PackageMO *package in selectedPackages) {
@@ -1060,6 +1147,47 @@ static const CGFloat kBottomBarHeight = 44.0;
     [self applyToSelectedPackages:^BOOL(PackageMO *package) {
         return [self setPackage:package inCatalog:catalog enabled:enabled];
     } actionName:actionName];
+    [self refreshQuickEdit];
+}
+
+/*
+ Asks for a name and creates a catalog holding the selected packages.
+ Nothing is written to the repository until the next save, and undo
+ removes the catalog again.
+ */
+- (void)newCatalogAction:(id)sender
+{
+    NSManagedObjectContext *moc = self.packagesArrayController.managedObjectContext;
+    if (moc == nil) return;
+    if (self.requestCatalogController == nil) {
+        self.requestCatalogController = [[MARequestStringValueController alloc] initWithWindowNibName:@"MARequestStringValueController"];
+    }
+    MARequestStringValueController *controller = self.requestCatalogController;
+    [controller setDefaultValues];
+    controller.windowTitleText = NSLocalizedString(@"New Catalog", @"Package inspector new catalog window title");
+    controller.titleText = NSLocalizedString(@"New Catalog", @"Package inspector new catalog title");
+    controller.okButtonTitle = NSLocalizedString(@"Create", @"Package inspector new catalog button");
+    controller.labelText = NSLocalizedString(@"Name:", @"Package inspector new catalog label");
+    controller.descriptionText = NSLocalizedString(@"Enter a name for the new catalog. The selected packages are added to it. The catalog is created in the repository when you save.", @"Package inspector new catalog description");
+    NSInteger result = [NSApp runModalForWindow:controller.window];
+    NSString *title = [controller.stringValue stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    [controller setDefaultValues];
+    if (result != NSModalResponseOK) return;
+
+    MACoreDataManager *coreDataManager = [MACoreDataManager sharedManager];
+    NSString *problem = [coreDataManager problemWithNewCatalogTitle:title inManagedObjectContext:moc];
+    if (problem != nil) {
+        NSAlert *alert = [[NSAlert alloc] init];
+        alert.messageText = NSLocalizedString(@"Can't create the catalog", @"Package inspector new catalog error");
+        alert.informativeText = problem;
+        [alert runModal];
+        return;
+    }
+
+    CatalogMO *catalog = [coreDataManager createCatalogWithTitle:title inManagedObjectContext:moc];
+    [self applyToSelectedPackages:^BOOL(PackageMO *package) {
+        return [self setPackage:package inCatalog:catalog enabled:YES];
+    } actionName:NSLocalizedString(@"New Catalog", @"Undo action name")];
     [self refreshQuickEdit];
 }
 

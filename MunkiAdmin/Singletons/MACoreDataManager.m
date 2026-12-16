@@ -106,6 +106,38 @@ DDLogLevel ddLogLevel;
 }
 
 
+/*
+ Returns why title can't name a new catalog, or nil if it can. The title
+ becomes a file name in the catalogs directory, and makecatalogs writes
+ the "all" catalog itself.
+ */
+- (NSString *)problemWithNewCatalogTitle:(NSString *)title inManagedObjectContext:(NSManagedObjectContext *)moc
+{
+    if (title.length == 0) {
+        return NSLocalizedString(@"Enter a name for the catalog.", @"New catalog name problem");
+    }
+    if ([title rangeOfString:@"/"].location != NSNotFound || [title rangeOfString:@":"].location != NSNotFound) {
+        return NSLocalizedString(@"Catalog names can't contain \"/\" or \":\".", @"New catalog name problem");
+    }
+    if ([title hasPrefix:@"."]) {
+        return NSLocalizedString(@"Catalog names can't start with a period.", @"New catalog name problem");
+    }
+    if ([title caseInsensitiveCompare:@"all"] == NSOrderedSame) {
+        return NSLocalizedString(@"The \"all\" catalog is created by makecatalogs.", @"New catalog name problem");
+    }
+    // Most repositories live on case-insensitive volumes
+    NSFetchRequest *fetchRequest = [NSFetchRequest fetchRequestWithEntityName:@"Catalog"];
+    fetchRequest.predicate = [NSPredicate predicateWithFormat:@"title ==[c] %@", title];
+    if ([moc countForFetchRequest:fetchRequest error:nil] > 0) {
+        return [NSString stringWithFormat:NSLocalizedString(@"A catalog named \"%@\" already exists.", @"New catalog name problem"), title];
+    }
+    return nil;
+}
+
+/*
+ Creates a catalog with every package disabled in it. Its file is
+ written to the repository on the next save.
+ */
 - (CatalogMO *)createCatalogWithTitle:(NSString *)title inManagedObjectContext:(NSManagedObjectContext *)moc
 {
     if ((title == nil) || (moc == nil)) {
@@ -115,8 +147,7 @@ DDLogLevel ddLogLevel;
     CatalogMO *catalog;
     catalog = [NSEntityDescription insertNewObjectForEntityForName:@"Catalog" inManagedObjectContext:moc];
     catalog.title = title;
-    NSURL *catalogURL = [[(MAMunkiAdmin_AppDelegate *)[NSApp delegate] catalogsURL] URLByAppendingPathComponent:catalog.title];
-    [[NSFileManager defaultManager] createFileAtPath:[catalogURL relativePath] contents:nil attributes:nil];
+    [[MAMunkiRepositoryManager sharedManager] registerNewCatalog:catalog];
     
     // Loop through Package managed objects
     for (PackageMO *aPackage in [sharedOperationManager allObjectsForEntity:@"Package" inManagedObjectContext:moc]) {
