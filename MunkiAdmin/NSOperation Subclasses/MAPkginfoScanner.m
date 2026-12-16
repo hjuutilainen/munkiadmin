@@ -486,7 +486,7 @@ DDLogLevel ddLogLevel;
 					DDLogVerbose(@"%@: supported_architectures item %lu --> %@", self.fileName, (unsigned long)idx, obj);
 					StringObjectMO *newSupportedArchitecture = [NSEntityDescription insertNewObjectForEntityForName:@"StringObject" inManagedObjectContext:privateContext];
 					newSupportedArchitecture.title = obj;
-					newSupportedArchitecture.typeString = @"supportedArchitecture";
+					newSupportedArchitecture.typeString = @"architecture";
 					newSupportedArchitecture.originalIndex = [NSNumber numberWithUnsignedInteger:idx];
 					[aNewPackage addSupportedArchitecturesObject:newSupportedArchitecture];
 				}];

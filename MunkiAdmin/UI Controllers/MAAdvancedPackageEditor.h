@@ -35,6 +35,7 @@ extern NSString * const MAPackageEditorTabAdvanced;
 - (void)installsItemEditorDidFinish:(id)sender returnCode:(NSModalResponse)returnCode object:(id)object;
 - (IBAction)addInstallsItemFromDiskAction:(id)sender;
 - (IBAction)createNewInstallsItem:(id)sender;
+- (IBAction)addSupportedArchitectureAction:(id)sender;
 - (IBAction)renameCurrentPackageAction:(id)sender;
 - (IBAction)createNewCategoryAction:(id)sender;
 - (IBAction)createNewDeveloperAction:(id)sender;

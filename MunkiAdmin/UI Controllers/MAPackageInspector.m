@@ -1256,10 +1256,8 @@ static const CGFloat kChecklistMaxHeight = 170.0;
 
 /*
  The standard architectures plus any other a package in the repository
- lists, sorted. Matched by relationship, not typeString: the scanner,
- the assimilator and the editor each tag these items differently. Items
- the package editor removed but did not delete have no package and are
- left out.
+ lists, sorted. Items the package editor removed but did not delete have
+ no package and are left out.
  */
 - (NSArray *)repositoryArchitectures
 {

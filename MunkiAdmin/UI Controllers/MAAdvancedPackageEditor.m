@@ -237,6 +237,17 @@ NSString *stringObjectPboardType = @"stringObjectPboardType";
 	}
 }
 
+/*
+ The supported architectures "+" button. Same as the array controller's
+ add: but tags the new item like every other architecture.
+ */
+- (IBAction)addSupportedArchitectureAction:(id)sender
+{
+    StringObjectMO *newArchitecture = [self.supportedArchitecturesArrayController newObject];
+    newArchitecture.typeString = @"architecture";
+    [self.supportedArchitecturesArrayController addObject:newArchitecture];
+}
+
 - (IBAction)createNewInstallsItem:(id)sender
 {
     NSManagedObjectContext *moc = [(MAMunkiAdmin_AppDelegate *)[NSApp delegate] managedObjectContext];
@@ -749,7 +760,7 @@ NSString *stringObjectPboardType = @"stringObjectPboardType";
         for (NSString *item in [self getItemsOfTypeFromPasteboard:stringObjectPboardType]) {
             StringObjectMO *newStringObject = [NSEntityDescription insertNewObjectForEntityForName:@"StringObject" inManagedObjectContext:mainMoc];
             newStringObject.title = item;
-            newStringObject.typeString = @"package";
+            newStringObject.typeString = @"architecture";
             [self.pkginfoToEdit addSupportedArchitecturesObject:newStringObject];
         }
     }

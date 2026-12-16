@@ -1792,7 +1792,7 @@
                                                                                                         <font key="font" metaFont="system"/>
                                                                                                     </buttonCell>
                                                                                                     <connections>
-                                                                                                        <action selector="add:" target="1268" id="1355"/>
+                                                                                                        <action selector="addSupportedArchitectureAction:" target="-2" id="1355"/>
                                                                                                         <binding destination="1268" name="enabled" keyPath="canAdd" id="1361"/>
                                                                                                     </connections>
                                                                                                 </button>
