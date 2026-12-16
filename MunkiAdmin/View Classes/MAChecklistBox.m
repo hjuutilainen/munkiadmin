@@ -39,6 +39,13 @@
     return checkbox;
 }
 
++ (NSControlStateValue)stateForCount:(NSUInteger)onCount total:(NSUInteger)total
+{
+    if (onCount == 0) return NSControlStateValueOff;
+    if (onCount == total) return NSControlStateValueOn;
+    return NSControlStateValueMixed;
+}
+
 - (instancetype)initWithMaximumListHeight:(CGFloat)maximumListHeight
 {
     self = [super initWithFrame:NSZeroRect];

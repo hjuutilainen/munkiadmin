@@ -100,6 +100,7 @@
 		F5836987166C9147003E1442 /* MAPkginfoAssimilator.xib in Resources */ = {isa = PBXBuildFile; fileRef = F5836985166C9147003E1442 /* MAPkginfoAssimilator.xib */; };
 		F58548161906F643001E4527 /* MARequestStringValueController.m in Sources */ = {isa = PBXBuildFile; fileRef = F58548141906F643001E4527 /* MARequestStringValueController.m */; };
 		A1B2C3D4E5F6071829305006 /* MAArchitecturesChecklist.m in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6071829305005 /* MAArchitecturesChecklist.m */; };
+		A1B2C3D4E5F6071829305009 /* MACatalogsChecklist.m in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6071829305008 /* MACatalogsChecklist.m */; };
 		F58548171906F643001E4527 /* MARequestStringValueController.xib in Resources */ = {isa = PBXBuildFile; fileRef = F58548151906F643001E4527 /* MARequestStringValueController.xib */; };
 		F593259F191794050079398B /* InstallerTypeSourceListItemMO.m in Sources */ = {isa = PBXBuildFile; fileRef = F593259E191794050079398B /* InstallerTypeSourceListItemMO.m */; };
 		F59325A2191794150079398B /* _InstallerTypeSourceListItemMO.m in Sources */ = {isa = PBXBuildFile; fileRef = F59325A1191794150079398B /* _InstallerTypeSourceListItemMO.m */; };
@@ -345,6 +346,8 @@
 		F58548141906F643001E4527 /* MARequestStringValueController.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = MARequestStringValueController.m; sourceTree = "<group>"; };
 		A1B2C3D4E5F6071829305004 /* MAArchitecturesChecklist.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = MAArchitecturesChecklist.h; sourceTree = "<group>"; };
 		A1B2C3D4E5F6071829305005 /* MAArchitecturesChecklist.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = MAArchitecturesChecklist.m; sourceTree = "<group>"; };
+		A1B2C3D4E5F6071829305007 /* MACatalogsChecklist.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = MACatalogsChecklist.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F6071829305008 /* MACatalogsChecklist.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = MACatalogsChecklist.m; sourceTree = "<group>"; };
 		F58548151906F643001E4527 /* MARequestStringValueController.xib */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.xib; path = MARequestStringValueController.xib; sourceTree = "<group>"; };
 		F593259D191794050079398B /* InstallerTypeSourceListItemMO.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = InstallerTypeSourceListItemMO.h; sourceTree = "<group>"; };
 		F593259E191794050079398B /* InstallerTypeSourceListItemMO.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = InstallerTypeSourceListItemMO.m; sourceTree = "<group>"; };
@@ -931,6 +934,8 @@
 				F58548141906F643001E4527 /* MARequestStringValueController.m */,
 				A1B2C3D4E5F6071829305004 /* MAArchitecturesChecklist.h */,
 				A1B2C3D4E5F6071829305005 /* MAArchitecturesChecklist.m */,
+				A1B2C3D4E5F6071829305007 /* MACatalogsChecklist.h */,
+				A1B2C3D4E5F6071829305008 /* MACatalogsChecklist.m */,
 				F58548151906F643001E4527 /* MARequestStringValueController.xib */,
 				FEC30F1E14516376006747F6 /* MASelectManifestItemsWindow.h */,
 				FEC30F1F14516376006747F6 /* MASelectManifestItemsWindow.m */,
@@ -1212,6 +1217,7 @@
 				A1B2C3D4E5F6071829304A03 /* MAPackageInspector.m in Sources */,
 				F58548161906F643001E4527 /* MARequestStringValueController.m in Sources */,
 				A1B2C3D4E5F6071829305006 /* MAArchitecturesChecklist.m in Sources */,
+				A1B2C3D4E5F6071829305009 /* MACatalogsChecklist.m in Sources */,
 				F5B0A0581A77A530006243E3 /* MAScriptRunner.m in Sources */,
 				FE0F4E7014FB61590081AEFF /* _DirectoryMO.m in Sources */,
 				FE0F4E7114FB61590081AEFF /* DirectoryMO.m in Sources */,

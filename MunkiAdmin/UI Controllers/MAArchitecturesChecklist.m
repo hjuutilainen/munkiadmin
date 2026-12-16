@@ -102,13 +102,7 @@
         for (PackageMO *package in packages) {
             if ([[package supportedArchitecturesStrings] containsObject:checkbox.title]) supportedCount++;
         }
-        if (supportedCount == 0) {
-            checkbox.state = NSControlStateValueOff;
-        } else if (supportedCount == packages.count) {
-            checkbox.state = NSControlStateValueOn;
-        } else {
-            checkbox.state = NSControlStateValueMixed;
-        }
+        checkbox.state = [MAChecklistBox stateForCount:supportedCount total:packages.count];
         checkbox.enabled = hasPackages;
     }
 }
