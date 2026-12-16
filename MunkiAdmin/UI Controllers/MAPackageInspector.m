@@ -11,6 +11,8 @@
 #import "MAMunkiRepositoryManager.h"
 #import "MARequestStringValueController.h"
 #import "MACoreDataManager.h"
+#import "MAChecklistBox.h"
+#import "MAArchitecturesChecklist.h"
 
 static void *MAPackageInspectorSelectionContext = &MAPackageInspectorSelectionContext;
 static void *MAPackageInspectorQuickEditContext = &MAPackageInspectorQuickEditContext;
@@ -68,9 +70,7 @@ static const CGFloat kChecklistMaxHeight = 170.0;
 @property (strong) NSPopUpButton *restartActionPopUp;
 @property (strong) NSStackView *catalogsStack;
 @property (copy) NSArray *catalogObjects;
-@property (strong) NSStackView *architecturesStack;
-@property (strong) MARequestStringValueController *requestArchitectureController;
-@property (strong) NSButton *addArchitectureButton;
+@property (strong) MAArchitecturesChecklist *architecturesChecklist;
 @property (strong) NSButton *addCatalogButton;
 @property (strong) MARequestStringValueController *requestCatalogController;
 
@@ -631,16 +631,23 @@ static const CGFloat kChecklistMaxHeight = 170.0;
     // Catalogs and architectures are checkbox lists in a bordered box with
     // a "+" bar, like the Target Membership list in Xcode's inspector. Their
     // checkboxes are rebuilt when the catalogs or architectures change.
-    self.catalogsStack = [self checklistStack];
-    self.addCatalogButton = [self checklistAddButtonWithAction:@selector(newCatalogAction:)];
+    MAChecklistBox *catalogsList = [[MAChecklistBox alloc] initWithMaximumListHeight:kChecklistMaxHeight];
+    self.catalogsStack = catalogsList.stackView;
+    self.addCatalogButton = catalogsList.addButton;
+    self.addCatalogButton.target = self;
+    self.addCatalogButton.action = @selector(newCatalogAction:);
     self.addCatalogButton.toolTip = NSLocalizedString(@"New catalog with the selected packages", @"Package inspector tooltip");
-    NSView *catalogsList = [self checklistWithStack:self.catalogsStack addButton:self.addCatalogButton];
 
-    self.architecturesStack = [self checklistStack];
-    self.architecturesStack.toolTip = NSLocalizedString(@"With no architecture checked the package installs on any architecture", @"Package inspector tooltip");
-    self.addArchitectureButton = [self checklistAddButtonWithAction:@selector(addArchitectureAction:)];
-    self.addArchitectureButton.toolTip = NSLocalizedString(@"Add an architecture to the selected packages", @"Package inspector tooltip");
-    NSView *architecturesList = [self checklistWithStack:self.architecturesStack addButton:self.addArchitectureButton];
+    // Shared with the package editor
+    self.architecturesChecklist = [[MAArchitecturesChecklist alloc] initWithMaximumListHeight:kChecklistMaxHeight];
+    __weak typeof(self) weakSelf = self;
+    self.architecturesChecklist.packagesProvider = ^NSArray *{
+        return weakSelf.packagesArrayController.selectedObjects;
+    };
+    self.architecturesChecklist.didChangePackages = ^{
+        [weakSelf refreshQuickEdit];
+    };
+    NSView *architecturesList = self.architecturesChecklist.view;
 
     NSGridView *grid = [NSGridView gridViewWithNumberOfColumns:2 rows:0];
     grid.rowSpacing = 6.0;
@@ -680,37 +687,10 @@ static const CGFloat kChecklistMaxHeight = 170.0;
 
 - (NSButton *)quickEditCheckbox:(NSString *)title action:(SEL)action
 {
-    NSButton *checkbox = [NSButton checkboxWithTitle:title target:self action:action];
-    checkbox.controlSize = NSControlSizeSmall;
-    checkbox.font = [NSFont systemFontOfSize:[NSFont smallSystemFontSize]];
-    checkbox.allowsMixedState = YES;
-    // Long catalog names truncate instead of widening the inspector
-    checkbox.lineBreakMode = NSLineBreakByTruncatingTail;
-    [checkbox setContentCompressionResistancePriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationHorizontal];
-    return checkbox;
+    return [MAChecklistBox checkboxWithTitle:title target:self action:action];
 }
 
 # pragma mark Checklists
-
-- (NSStackView *)checklistStack
-{
-    NSStackView *stack = [[NSStackView alloc] init];
-    stack.translatesAutoresizingMaskIntoConstraints = NO;
-    stack.orientation = NSUserInterfaceLayoutOrientationVertical;
-    stack.alignment = NSLayoutAttributeLeading;
-    stack.spacing = 3.0;
-    stack.edgeInsets = NSEdgeInsetsMake(6.0, 8.0, 6.0, 8.0);
-    return stack;
-}
-
-- (NSButton *)checklistAddButtonWithAction:(SEL)action
-{
-    NSButton *button = [NSButton buttonWithImage:[NSImage imageNamed:NSImageNameAddTemplate] target:self action:action];
-    button.translatesAutoresizingMaskIntoConstraints = NO;
-    button.bordered = NO;
-    button.imageScaling = NSImageScaleProportionallyDown;
-    return button;
-}
 
 /*
  Row label for a checkbox list, lowered to line up with the first
@@ -730,80 +710,6 @@ static const CGFloat kChecklistMaxHeight = 170.0;
         [label.bottomAnchor constraintEqualToAnchor:container.bottomAnchor],
     ]];
     return container;
-}
-
-/*
- A bordered box holding the checkboxes, with a bar for the "+" button
- along the bottom of the box
- */
-- (NSView *)checklistWithStack:(NSStackView *)stack addButton:(NSButton *)addButton
-{
-    NSBox *box = [[NSBox alloc] init];
-    box.translatesAutoresizingMaskIntoConstraints = NO;
-    box.boxType = NSBoxCustom;
-    box.titlePosition = NSNoTitle;
-    box.borderColor = [NSColor separatorColor];
-    box.fillColor = [NSColor controlBackgroundColor];
-    box.borderWidth = 1.0;
-    box.cornerRadius = 5.0;
-    box.contentViewMargins = NSZeroSize;
-
-    NSBox *barLine = [[NSBox alloc] init];
-    barLine.translatesAutoresizingMaskIntoConstraints = NO;
-    barLine.boxType = NSBoxSeparator;
-
-    // The checkboxes scroll once the list reaches its maximum height
-    NSScrollView *scrollView = [[NSScrollView alloc] init];
-    scrollView.translatesAutoresizingMaskIntoConstraints = NO;
-    scrollView.drawsBackground = NO;
-    scrollView.contentView.drawsBackground = NO;
-    scrollView.borderType = NSNoBorder;
-    scrollView.hasVerticalScroller = YES;
-    scrollView.hasHorizontalScroller = NO;
-    scrollView.autohidesScrollers = YES;
-    MAPackageInspectorDocumentView *documentView = [[MAPackageInspectorDocumentView alloc] init];
-    documentView.translatesAutoresizingMaskIntoConstraints = NO;
-    scrollView.documentView = documentView;
-    [documentView addSubview:stack];
-    NSClipView *clipView = scrollView.contentView;
-
-    // As tall as the checkboxes, up to the maximum
-    NSLayoutConstraint *fitHeight = [scrollView.heightAnchor constraintEqualToAnchor:documentView.heightAnchor];
-    fitHeight.priority = NSLayoutPriorityDefaultHigh;
-
-    NSView *content = box.contentView;
-    [content addSubview:scrollView];
-    [content addSubview:barLine];
-    [content addSubview:addButton];
-
-    [NSLayoutConstraint activateConstraints:@[
-
-        [scrollView.topAnchor constraintEqualToAnchor:content.topAnchor],
-        [scrollView.leadingAnchor constraintEqualToAnchor:content.leadingAnchor],
-        [scrollView.trailingAnchor constraintEqualToAnchor:content.trailingAnchor],
-        [scrollView.heightAnchor constraintLessThanOrEqualToConstant:kChecklistMaxHeight],
-        fitHeight,
-
-        [documentView.topAnchor constraintEqualToAnchor:clipView.topAnchor],
-        [documentView.leadingAnchor constraintEqualToAnchor:clipView.leadingAnchor],
-        [documentView.widthAnchor constraintEqualToAnchor:clipView.widthAnchor],
-
-        [stack.topAnchor constraintEqualToAnchor:documentView.topAnchor],
-        [stack.leadingAnchor constraintEqualToAnchor:documentView.leadingAnchor],
-        [stack.trailingAnchor constraintEqualToAnchor:documentView.trailingAnchor],
-        [stack.bottomAnchor constraintEqualToAnchor:documentView.bottomAnchor],
-
-        [barLine.topAnchor constraintEqualToAnchor:scrollView.bottomAnchor],
-        [barLine.leadingAnchor constraintEqualToAnchor:content.leadingAnchor],
-        [barLine.trailingAnchor constraintEqualToAnchor:content.trailingAnchor],
-
-        [addButton.topAnchor constraintEqualToAnchor:barLine.bottomAnchor constant:2.0],
-        [addButton.leadingAnchor constraintEqualToAnchor:content.leadingAnchor constant:6.0],
-        [addButton.widthAnchor constraintEqualToConstant:20.0],
-        [addButton.heightAnchor constraintEqualToConstant:18.0],
-        [addButton.bottomAnchor constraintEqualToAnchor:content.bottomAnchor constant:-2.0],
-    ]];
-    return box;
 }
 
 /*
@@ -891,18 +797,10 @@ static const CGFloat kChecklistMaxHeight = 170.0;
         checkbox.enabled = hasSelection;
     }];
 
-    // Architectures
-    [self rebuildArchitectureCheckboxesIfNeeded];
-    self.addArchitectureButton.enabled = hasSelection;
     self.addCatalogButton.enabled = (self.packagesArrayController.managedObjectContext != nil);
-    for (NSButton *checkbox in self.architecturesStack.arrangedSubviews) {
-        NSUInteger supportedCount = 0;
-        for (PackageMO *package in selectedPackages) {
-            if ([[package supportedArchitecturesStrings] containsObject:checkbox.title]) supportedCount++;
-        }
-        checkbox.state = [[self class] stateForCount:supportedCount total:selectedPackages.count];
-        checkbox.enabled = hasSelection;
-    }
+
+    // Architectures
+    [self.architecturesChecklist refresh];
 
     // Category and developer
     [self rebuildPopUp:self.categoryPopUp];
@@ -1241,136 +1139,6 @@ static const CGFloat kChecklistMaxHeight = 170.0;
     [self applyToSelectedPackages:^BOOL(PackageMO *package) {
         return [self setPackage:package inCatalog:catalog enabled:YES];
     } actionName:NSLocalizedString(@"New Catalog", @"Undo action name")];
-    [self refreshQuickEdit];
-}
-
-# pragma mark Architectures
-
-/*
- Architectures always offered, whether or not a package lists them
- */
-+ (NSArray *)standardArchitectures
-{
-    return @[@"arm64", @"x86_64"];
-}
-
-/*
- The standard architectures plus any other a package in the repository
- lists, sorted. Items the package editor removed but did not delete have
- no package and are left out.
- */
-- (NSArray *)repositoryArchitectures
-{
-    NSMutableSet *titles = [NSMutableSet setWithArray:[[self class] standardArchitectures]];
-    NSManagedObjectContext *moc = self.packagesArrayController.managedObjectContext;
-    if (moc) {
-        NSFetchRequest *fetchRequest = [NSFetchRequest fetchRequestWithEntityName:@"StringObject"];
-        fetchRequest.predicate = [NSPredicate predicateWithFormat:@"supportedArchitectureReference != nil"];
-        NSArray *results = [moc executeFetchRequest:fetchRequest error:nil];
-        for (StringObjectMO *item in results) {
-            if (item.title.length > 0) [titles addObject:item.title];
-        }
-    }
-    return [titles.allObjects sortedArrayUsingSelector:@selector(localizedStandardCompare:)];
-}
-
-/*
- Recreates the architecture checkboxes when the set of architectures the
- repository uses changed since the last refresh. Unchecking the last
- package that lists a non-standard architecture removes its checkbox.
- */
-- (void)rebuildArchitectureCheckboxesIfNeeded
-{
-    NSArray *architectures = [self repositoryArchitectures];
-    NSArray *currentTitles = [self.architecturesStack.arrangedSubviews valueForKey:@"title"];
-    if ([architectures isEqualToArray:currentTitles]) return;
-
-    for (NSView *view in [self.architecturesStack.arrangedSubviews copy]) {
-        [self.architecturesStack removeView:view];
-    }
-    for (NSString *architecture in architectures) {
-        NSButton *checkbox = [self quickEditCheckbox:architecture action:@selector(architectureAction:)];
-        [self.architecturesStack addArrangedSubview:checkbox];
-    }
-}
-
-/*
- Adds or removes an architecture from supported_architectures. Returns
- YES if the package changed.
- */
-- (BOOL)setPackage:(PackageMO *)package architecture:(NSString *)architecture supported:(BOOL)supported
-{
-    NSMutableArray *matches = [NSMutableArray array];
-    for (StringObjectMO *item in package.supportedArchitectures) {
-        if ([item.title isEqualToString:architecture]) [matches addObject:item];
-    }
-
-    if (supported) {
-        if (matches.count > 0) return NO;
-        StringObjectMO *newItem = [NSEntityDescription insertNewObjectForEntityForName:@"StringObject" inManagedObjectContext:package.managedObjectContext];
-        newItem.title = architecture;
-        newItem.typeString = @"architecture";
-        newItem.originalIndexValue = (int32_t)package.supportedArchitectures.count;
-        [package addSupportedArchitecturesObject:newItem];
-    } else {
-        if (matches.count == 0) return NO;
-        for (StringObjectMO *item in matches) {
-            [package removeSupportedArchitecturesObject:item];
-            [package.managedObjectContext deleteObject:item];
-        }
-    }
-    return YES;
-}
-
-- (void)architectureAction:(NSButton *)sender
-{
-    NSString *architecture = sender.title;
-
-    // Off or mixed adds it to all selected packages, on removes it
-    BOOL allSupported = YES;
-    for (PackageMO *package in self.packagesArrayController.selectedObjects) {
-        if (![[package supportedArchitecturesStrings] containsObject:architecture]) {
-            allSupported = NO;
-            break;
-        }
-    }
-    BOOL supported = !allSupported;
-    [self applyToSelectedPackages:^BOOL(PackageMO *package) {
-        return [self setPackage:package architecture:architecture supported:supported];
-    } actionName:NSLocalizedString(@"Set Architectures", @"Undo action name")];
-    [self refreshQuickEdit];
-}
-
-/*
- Asks for an architecture name and adds it to every selected package
- */
-- (void)addArchitectureAction:(id)sender
-{
-    if (self.packagesArrayController.selectedObjects.count == 0) return;
-    if (self.requestArchitectureController == nil) {
-        self.requestArchitectureController = [[MARequestStringValueController alloc] initWithWindowNibName:@"MARequestStringValueController"];
-    }
-    MARequestStringValueController *controller = self.requestArchitectureController;
-    [controller setDefaultValues];
-    controller.windowTitleText = NSLocalizedString(@"Add Architecture", @"Package inspector add architecture window title");
-    controller.titleText = NSLocalizedString(@"Add Architecture", @"Package inspector add architecture title");
-    controller.okButtonTitle = NSLocalizedString(@"Add", @"Package inspector add architecture button");
-    controller.labelText = NSLocalizedString(@"Name:", @"Package inspector add architecture label");
-    controller.descriptionText = NSLocalizedString(@"Enter an architecture to add to the supported architectures of the selected packages, for example arm64 or x86_64.", @"Package inspector add architecture description");
-    NSInteger result = [NSApp runModalForWindow:controller.window];
-    NSString *architecture = [controller.stringValue stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
-    [controller setDefaultValues];
-    if (result != NSModalResponseOK) return;
-
-    // Munki compares the name to the machine's architecture, so spaces
-    // inside it can never match
-    if (architecture.length == 0 || [architecture rangeOfCharacterFromSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]].location != NSNotFound) {
-        NSBeep();
-        return;
-    }
-    [self applyToSelectedPackages:^BOOL(PackageMO *package) {
-        return [self setPackage:package architecture:architecture supported:YES];
-    } actionName:NSLocalizedString(@"Add Architecture", @"Undo action name")];
     [self refreshQuickEdit];
 }
 

@@ -16,6 +16,8 @@
 #import "MACoreDataManager.h"
 #import "MARequestStringValueController.h"
 #import "MAIconEditor.h"
+#import "MAArchitecturesChecklist.h"
+#import "MAChecklistBox.h"
 #import "CocoaLumberjack.h"
 
 NSString * const MAPackageEditorTabBasicInfo = @"basicInfo";
@@ -31,6 +33,11 @@ NSString * const MAPackageEditorTabAdvanced = @"advanced";
 DDLogLevel ddLogLevel;
 
 #define kMinSplitViewWidth      300.0f
+
+@interface MAAdvancedPackageEditor ()
+// Supported architectures as checkboxes, shared with the package inspector
+@property (strong) MAArchitecturesChecklist *architecturesChecklist;
+@end
 
 @implementation MAAdvancedPackageEditor
 
@@ -235,17 +242,6 @@ NSString *stringObjectPboardType = @"stringObjectPboardType";
 	} else {
 		DDLogError(@"Can't find %@", [[NSUserDefaults standardUserDefaults] stringForKey:@"makepkginfoPath"]);
 	}
-}
-
-/*
- The supported architectures "+" button. Same as the array controller's
- add: but tags the new item like every other architecture.
- */
-- (IBAction)addSupportedArchitectureAction:(id)sender
-{
-    StringObjectMO *newArchitecture = [self.supportedArchitecturesArrayController newObject];
-    newArchitecture.typeString = @"architecture";
-    [self.supportedArchitecturesArrayController addObject:newArchitecture];
 }
 
 - (IBAction)createNewInstallsItem:(id)sender
@@ -756,13 +752,6 @@ NSString *stringObjectPboardType = @"stringObjectPboardType";
             newStringObject.typeString = @"package";
             [self.pkginfoToEdit addBlockingApplicationsObject:newStringObject];
         }
-    } else if (firstResponder == self.supportedArchitecturesTableView) {
-        for (NSString *item in [self getItemsOfTypeFromPasteboard:stringObjectPboardType]) {
-            StringObjectMO *newStringObject = [NSEntityDescription insertNewObjectForEntityForName:@"StringObject" inManagedObjectContext:mainMoc];
-            newStringObject.title = item;
-            newStringObject.typeString = @"architecture";
-            [self.pkginfoToEdit addSupportedArchitecturesObject:newStringObject];
-        }
     }
 }
 
@@ -786,9 +775,6 @@ NSString *stringObjectPboardType = @"stringObjectPboardType";
         [self copyItems:selectedObjects forType:installerChoicesXMLPboardType];
     } else if (firstResponder == self.blockingApplicationsTableView) {
         NSArray *selectedObjects = [[self.blockingApplicationsArrayController selectedObjects] valueForKeyPath:@"title"];
-        [self copyItems:selectedObjects forType:stringObjectPboardType];
-    } else if (firstResponder == self.supportedArchitecturesTableView) {
-        NSArray *selectedObjects = [[self.supportedArchitecturesArrayController selectedObjects] valueForKeyPath:@"title"];
         [self copyItems:selectedObjects forType:stringObjectPboardType];
     }
 }
@@ -833,13 +819,6 @@ NSString *stringObjectPboardType = @"stringObjectPboardType";
         [self copyItems:selectedObjectTitles forType:stringObjectPboardType];
         for (StringObjectMO *object in selectedObjects) {
             [self.pkginfoToEdit removeBlockingApplicationsObject:object];
-        }
-    } else if (firstResponder == self.supportedArchitecturesTableView) {        
-        NSArray *selectedObjects = [self.supportedArchitecturesArrayController selectedObjects];
-        NSArray *selectedObjectTitles = [[self.supportedArchitecturesArrayController selectedObjects] valueForKeyPath:@"title"];
-        [self copyItems:selectedObjectTitles forType:stringObjectPboardType];
-        for (StringObjectMO *architecture in selectedObjects) {
-            [self.pkginfoToEdit removeSupportedArchitecturesObject:architecture];
         }
     }
 }
@@ -966,9 +945,6 @@ NSString *stringObjectPboardType = @"stringObjectPboardType";
     
     [self.blockingApplicationsTableView setDelegate:self];
     [self.blockingApplicationsTableView setDataSource:self];
-    
-    [self.supportedArchitecturesTableView setDelegate:self];
-    [self.supportedArchitecturesTableView setDataSource:self];
 }
 
 - (void)controlTextDidChange:(NSNotification *)aNotification
@@ -1047,6 +1023,7 @@ NSString *stringObjectPboardType = @"stringObjectPboardType";
     self.iconEditor = [[MAIconEditor alloc] initWithWindowNibName:@"MAIconEditor"];
     
     [self configureTableViews];
+    [self configureArchitecturesChecklist];
     
     /*
      Set a code-friendly font for the script views.
@@ -1153,7 +1130,6 @@ NSString *stringObjectPboardType = @"stringObjectPboardType";
     [self.updateForArrayController setSortDescriptors:[NSArray arrayWithObject:sortStringObjectsByTitle]];
     [self.requiresArrayController setSortDescriptors:[NSArray arrayWithObject:sortStringObjectsByTitle]];
     [self.blockingApplicationsArrayController setSortDescriptors:[NSArray arrayWithObject:sortStringObjectsByTitle]];
-    [self.supportedArchitecturesArrayController setSortDescriptors:[NSArray arrayWithObject:sortStringObjectsByTitle]];
     
     [self.categoriesArrayController setSortDescriptors:@[sortStringObjectsByTitle]];
     [self.developersArrayController setSortDescriptors:@[sortStringObjectsByTitle]];
@@ -1173,10 +1149,44 @@ NSString *stringObjectPboardType = @"stringObjectPboardType";
     [self.launchArgumentsArrayController setSortDescriptors:@[sortByArgumentIndex]];
 }
 
+/*
+ Puts the shared architectures checklist, with a title, in the container
+ the xib reserves for it. The list fills the container.
+ */
+- (void)configureArchitecturesChecklist
+{
+    self.architecturesChecklist = [[MAArchitecturesChecklist alloc] initWithMaximumListHeight:0];
+    __weak typeof(self) weakSelf = self;
+    self.architecturesChecklist.packagesProvider = ^NSArray *{
+        PackageMO *package = weakSelf.pkginfoToEdit;
+        return (package != nil) ? @[package] : @[];
+    };
+
+    NSTextField *titleLabel = [NSTextField labelWithString:NSLocalizedString(@"Supported architectures", @"Package editor architectures title")];
+    titleLabel.translatesAutoresizingMaskIntoConstraints = NO;
+    titleLabel.font = [NSFont systemFontOfSize:[NSFont smallSystemFontSize]];
+
+    NSView *container = self.supportedArchitecturesContainer;
+    MAChecklistBox *box = self.architecturesChecklist.view;
+    [container addSubview:titleLabel];
+    [container addSubview:box];
+    [NSLayoutConstraint activateConstraints:@[
+        [titleLabel.topAnchor constraintEqualToAnchor:container.topAnchor],
+        [titleLabel.leadingAnchor constraintEqualToAnchor:container.leadingAnchor],
+        [box.topAnchor constraintEqualToAnchor:titleLabel.bottomAnchor constant:4.0],
+        [box.leadingAnchor constraintEqualToAnchor:container.leadingAnchor],
+        [box.trailingAnchor constraintEqualToAnchor:container.trailingAnchor],
+        [box.bottomAnchor constraintEqualToAnchor:container.bottomAnchor],
+    ]];
+}
+
 - (void)setDefaultValuesFromPackage:(PackageMO *)aPackage
 {
     // Mark the package as edited
     aPackage.hasUnstagedChangesValue = YES;
+    
+    // Also called when the editor moves to the next or previous package
+    [self.architecturesChecklist refresh];
     
     if (aPackage.munki_postinstall_script == nil) {
         self.temp_postinstall_script_enabled = NO;
