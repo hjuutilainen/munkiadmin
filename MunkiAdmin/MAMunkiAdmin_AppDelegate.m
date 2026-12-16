@@ -2611,6 +2611,8 @@ DDLogLevel ddLogLevel;
 
             [self.defaults setURL:self.repoURL forKey:@"selectedRepositoryPath"];
             [self addURLToRecentRepositories:self.repoURL];
+            // Also for Open Recent, so the open panel starts at the repository in use
+            [self.defaults setURL:self.repoURL forKey:@"openRepositoryLastDir"];
 
         NSTimeInterval setupTime = [[NSDate date] timeIntervalSinceDate:repoLoadStartTime];
             DDLogDebug(@"Repository setup completed in %.2f ms", setupTime * 1000.0);
