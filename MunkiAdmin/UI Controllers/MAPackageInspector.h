@@ -18,13 +18,7 @@
 // Owner of the shared batch edit actions (category and developer)
 @property (weak) MAPackagesView *packagesView;
 
-// Number of selected packages
-@property (readonly) NSUInteger selectionCount;
-
 // The selected package when exactly one is selected, otherwise nil
 @property (readonly, strong) PackageMO *singleSelectedPackage;
-
-// "name version" for one package, "N packages selected" for several
-@property (readonly) NSString *headerTitle;
 
 @end

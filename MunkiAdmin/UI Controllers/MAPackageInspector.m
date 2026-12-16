@@ -21,6 +21,9 @@ static const NSInteger kNewItemTag = 1;
 // User defaults key: keys of the quick edit fields to show
 static NSString * const MAPackageInspectorFieldsDefaultsKey = @"packageInspectorFields";
 
+// User defaults key: keys of the sections to hide
+static NSString * const MAPackageInspectorHiddenSectionsDefaultsKey = @"packageInspectorHiddenSections";
+
 static NSString * const MAInspectorPlaceholder = @"–"; // en dash
 
 // Shared geometry. The label column matches the pkginfo and installer boxes
@@ -30,6 +33,9 @@ static const CGFloat kTrailingInset = 12.0;
 static const CGFloat kLabelColumnWidth = 75.0;
 static const CGFloat kSectionSpacing = 14.0;
 static const CGFloat kBottomBarHeight = 44.0;
+
+// Checkbox lists scroll past about ten rows
+static const CGFloat kChecklistMaxHeight = 170.0;
 
 
 /*
@@ -49,8 +55,6 @@ static const CGFloat kBottomBarHeight = 44.0;
 @interface MAPackageInspector () <NSMenuDelegate, NSComboBoxDelegate>
 @property (weak) NSArrayController *packagesArrayController;
 @property (strong) NSStackView *stackView;
-@property (strong) NSMutableArray *boundViews;
-@property (readwrite) NSUInteger selectionCount;
 @property (readwrite, strong) PackageMO *singleSelectedPackage;
 
 // Quick edit controls
@@ -74,6 +78,7 @@ static const CGFloat kBottomBarHeight = 44.0;
 @property (strong) NSView *quickEditTitleContainer;
 @property (strong) NSView *quickEditContainer;
 @property (strong) NSPopUpButton *actionPopUp;
+@property (strong) NSMutableDictionary *sectionContainers; // section key -> title and content containers
 
 // Contents and file sections
 @property (strong) NSArray *contentsButtons;
@@ -92,18 +97,12 @@ static const CGFloat kBottomBarHeight = 44.0;
     self = [super initWithNibName:nil bundle:nil];
     if (self) {
         _packagesArrayController = packagesArrayController;
-        _boundViews = [NSMutableArray array];
     }
     return self;
 }
 
 - (void)dealloc
 {
-    for (NSView *view in self.boundViews) {
-        for (NSString *binding in [view exposedBindings]) {
-            [view unbind:binding];
-        }
-    }
     [[NSNotificationCenter defaultCenter] removeObserver:self];
     [NSObject cancelPreviousPerformRequestsWithTarget:self];
     if (self.isViewLoaded) {
@@ -116,26 +115,9 @@ static const CGFloat kBottomBarHeight = 44.0;
 
 # pragma mark - Selection
 
-+ (NSSet *)keyPathsForValuesAffectingHeaderTitle
-{
-    return [NSSet setWithObjects:@"selectionCount", @"singleSelectedPackage.munki_name", @"singleSelectedPackage.munki_version", nil];
-}
-
-- (NSString *)headerTitle
-{
-    if (self.singleSelectedPackage) {
-        return [NSString stringWithFormat:@"%@ %@", self.singleSelectedPackage.munki_name, self.singleSelectedPackage.munki_version];
-    } else if (self.selectionCount > 1) {
-        return [NSString stringWithFormat:NSLocalizedString(@"%lu packages selected", @"Package inspector header"), (unsigned long)self.selectionCount];
-    } else {
-        return NSLocalizedString(@"No selection", @"Package inspector header");
-    }
-}
-
 - (void)updateSelection
 {
     NSArray *selectedObjects = self.packagesArrayController.selectedObjects;
-    self.selectionCount = selectedObjects.count;
     self.singleSelectedPackage = (selectedObjects.count == 1) ? selectedObjects[0] : nil;
     [self refreshQuickEdit];
     [self refreshDetails];
@@ -230,13 +212,15 @@ static const CGFloat kBottomBarHeight = 44.0;
     [self addSection:[self headerSection]];
     self.quickEditTitleContainer = [self addSection:[self sectionTitleRow:NSLocalizedString(@"Quick Edit", @"Package inspector section")]];
     self.quickEditContainer = [self addSection:[self quickEditSection]];
+    self.sectionContainers = [NSMutableDictionary dictionary];
+    self.sectionContainers[@"quickEdit"] = @[self.quickEditTitleContainer, self.quickEditContainer];
+    self.sectionContainers[@"contents"] = @[[self addSection:[self sectionTitleRow:NSLocalizedString(@"Contents", @"Package inspector section")]],
+                                            [self addSection:[self contentsSection]]];
+    self.sectionContainers[@"pkginfo"] = @[[self addSection:[self sectionTitleRow:NSLocalizedString(@"Pkginfo", @"Package inspector section")]],
+                                           [self addSection:[self pkginfoSection]]];
+    self.sectionContainers[@"installer"] = @[[self addSection:[self sectionTitleRow:NSLocalizedString(@"Installer", @"Package inspector section")]],
+                                             [self addSection:[self installerSection]]];
     [self applyFieldVisibility];
-    [self addSection:[self sectionTitleRow:NSLocalizedString(@"Contents", @"Package inspector section")]];
-    [self addSection:[self contentsSection]];
-    [self addSection:[self sectionTitleRow:NSLocalizedString(@"Pkginfo", @"Package inspector section")]];
-    [self addSection:[self pkginfoSection]];
-    [self addSection:[self sectionTitleRow:NSLocalizedString(@"Installer", @"Package inspector section")]];
-    [self addSection:[self installerSection]];
 
     self.view = rootView;
 
@@ -271,29 +255,25 @@ static const CGFloat kBottomBarHeight = 44.0;
     return container;
 }
 
+/*
+ Top row holding only the gear menu, on the right edge
+ */
 - (NSView *)headerSection
 {
-    NSTextField *titleField = [NSTextField labelWithString:@""];
-    titleField.font = [NSFont boldSystemFontOfSize:[NSFont systemFontSize]];
-    titleField.lineBreakMode = NSLineBreakByTruncatingMiddle;
-    [titleField setContentCompressionResistancePriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationHorizontal];
-    [titleField bind:NSValueBinding toObject:self withKeyPath:@"headerTitle" options:nil];
-    [self.boundViews addObject:titleField];
-
-    // Action menu for choosing the quick edit fields
+    // Action menu for choosing the fields and sections shown
     self.actionPopUp = [[NSPopUpButton alloc] initWithFrame:NSZeroRect pullsDown:YES];
     self.actionPopUp.bordered = NO;
     self.actionPopUp.autoenablesItems = NO;
-    self.actionPopUp.toolTip = NSLocalizedString(@"Choose the fields shown in Quick Edit", @"Package inspector tooltip");
+    self.actionPopUp.toolTip = NSLocalizedString(@"Choose the fields and sections shown", @"Package inspector tooltip");
     [(NSPopUpButtonCell *)self.actionPopUp.cell setArrowPosition:NSPopUpNoArrow];
     self.actionPopUp.menu.delegate = self;
     [self buildActionMenu];
     [self.actionPopUp setContentHuggingPriority:NSLayoutPriorityRequired forOrientation:NSLayoutConstraintOrientationHorizontal];
 
-    NSStackView *row = [NSStackView stackViewWithViews:@[titleField, self.actionPopUp]];
+    NSStackView *row = [[NSStackView alloc] init];
     row.orientation = NSUserInterfaceLayoutOrientationHorizontal;
     row.alignment = NSLayoutAttributeCenterY;
-    row.spacing = 4.0;
+    [row addView:self.actionPopUp inGravity:NSStackViewGravityTrailing];
     return row;
 }
 
@@ -716,8 +696,27 @@ static const CGFloat kBottomBarHeight = 44.0;
     barLine.translatesAutoresizingMaskIntoConstraints = NO;
     barLine.boxType = NSBoxSeparator;
 
+    // The checkboxes scroll once the list reaches its maximum height
+    NSScrollView *scrollView = [[NSScrollView alloc] init];
+    scrollView.translatesAutoresizingMaskIntoConstraints = NO;
+    scrollView.drawsBackground = NO;
+    scrollView.contentView.drawsBackground = NO;
+    scrollView.borderType = NSNoBorder;
+    scrollView.hasVerticalScroller = YES;
+    scrollView.hasHorizontalScroller = NO;
+    scrollView.autohidesScrollers = YES;
+    MAPackageInspectorDocumentView *documentView = [[MAPackageInspectorDocumentView alloc] init];
+    documentView.translatesAutoresizingMaskIntoConstraints = NO;
+    scrollView.documentView = documentView;
+    [documentView addSubview:stack];
+    NSClipView *clipView = scrollView.contentView;
+
+    // As tall as the checkboxes, up to the maximum
+    NSLayoutConstraint *fitHeight = [scrollView.heightAnchor constraintEqualToAnchor:documentView.heightAnchor];
+    fitHeight.priority = NSLayoutPriorityDefaultHigh;
+
     NSView *content = box.contentView;
-    [content addSubview:stack];
+    [content addSubview:scrollView];
     [content addSubview:barLine];
     [content addSubview:addButton];
 
@@ -736,11 +735,22 @@ static const CGFloat kBottomBarHeight = 44.0;
         [box.trailingAnchor constraintEqualToAnchor:container.trailingAnchor],
         [box.bottomAnchor constraintEqualToAnchor:container.bottomAnchor],
 
-        [stack.topAnchor constraintEqualToAnchor:content.topAnchor],
-        [stack.leadingAnchor constraintEqualToAnchor:content.leadingAnchor],
-        [stack.trailingAnchor constraintEqualToAnchor:content.trailingAnchor],
+        [scrollView.topAnchor constraintEqualToAnchor:content.topAnchor],
+        [scrollView.leadingAnchor constraintEqualToAnchor:content.leadingAnchor],
+        [scrollView.trailingAnchor constraintEqualToAnchor:content.trailingAnchor],
+        [scrollView.heightAnchor constraintLessThanOrEqualToConstant:kChecklistMaxHeight],
+        fitHeight,
 
-        [barLine.topAnchor constraintEqualToAnchor:stack.bottomAnchor],
+        [documentView.topAnchor constraintEqualToAnchor:clipView.topAnchor],
+        [documentView.leadingAnchor constraintEqualToAnchor:clipView.leadingAnchor],
+        [documentView.widthAnchor constraintEqualToAnchor:clipView.widthAnchor],
+
+        [stack.topAnchor constraintEqualToAnchor:documentView.topAnchor],
+        [stack.leadingAnchor constraintEqualToAnchor:documentView.leadingAnchor],
+        [stack.trailingAnchor constraintEqualToAnchor:documentView.trailingAnchor],
+        [stack.bottomAnchor constraintEqualToAnchor:documentView.bottomAnchor],
+
+        [barLine.topAnchor constraintEqualToAnchor:scrollView.bottomAnchor],
         [barLine.leadingAnchor constraintEqualToAnchor:content.leadingAnchor],
         [barLine.trailingAnchor constraintEqualToAnchor:content.trailingAnchor],
 
@@ -1480,10 +1490,61 @@ static const CGFloat kBottomBarHeight = 44.0;
     [self.fieldRows enumerateKeysAndObjectsUsingBlock:^(NSString *key, NSGridRow *row, BOOL *stop) {
         row.hidden = ![visibleKeys containsObject:key];
     }];
-    // No fields: drop the whole section, title included
-    BOOL hideSection = (visibleKeys.count == 0);
-    self.quickEditTitleContainer.hidden = hideSection;
-    self.quickEditContainer.hidden = hideSection;
+    [self applySectionVisibility];
+}
+
+/*
+ Sections that can be hidden, as (key, menu title) pairs in display order
+ */
++ (NSArray *)sectionDefinitions
+{
+    return @[
+        @[@"quickEdit", NSLocalizedString(@"Quick Edit", @"Package inspector section")],
+        @[@"contents",  NSLocalizedString(@"Contents", @"Package inspector section")],
+        @[@"pkginfo",   NSLocalizedString(@"Pkginfo", @"Package inspector section")],
+        @[@"installer", NSLocalizedString(@"Installer", @"Package inspector section")],
+    ];
+}
+
+- (NSArray *)hiddenSectionKeys
+{
+    id stored = [[NSUserDefaults standardUserDefaults] objectForKey:MAPackageInspectorHiddenSectionsDefaultsKey];
+    return [stored isKindOfClass:[NSArray class]] ? stored : @[];
+}
+
+/*
+ Hides the sections the user turned off. Quick edit is also hidden, title
+ included, when no fields are chosen.
+ */
+- (void)applySectionVisibility
+{
+    NSArray *hiddenKeys = [self hiddenSectionKeys];
+    BOOL noFields = ([self visibleFieldKeys].count == 0);
+    [self.sectionContainers enumerateKeysAndObjectsUsingBlock:^(NSString *key, NSArray *containers, BOOL *stop) {
+        BOOL hidden = [hiddenKeys containsObject:key];
+        if ([key isEqualToString:@"quickEdit"] && noFields) hidden = YES;
+        for (NSView *container in containers) {
+            container.hidden = hidden;
+        }
+    }];
+}
+
+- (void)toggleSectionAction:(NSMenuItem *)sender
+{
+    NSString *key = sender.representedObject;
+    NSMutableArray *hiddenKeys = [[self hiddenSectionKeys] mutableCopy];
+    if ([hiddenKeys containsObject:key]) {
+        [hiddenKeys removeObject:key];
+    } else {
+        [hiddenKeys addObject:key];
+    }
+    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+    if (hiddenKeys.count > 0) {
+        [defaults setObject:hiddenKeys forKey:MAPackageInspectorHiddenSectionsDefaultsKey];
+    } else {
+        [defaults removeObjectForKey:MAPackageInspectorHiddenSectionsDefaultsKey];
+    }
+    [self applySectionVisibility];
 }
 
 - (void)buildActionMenu
@@ -1514,6 +1575,18 @@ static const CGFloat kBottomBarHeight = 44.0;
     NSMenuItem *defaultsItem = [menu addItemWithTitle:NSLocalizedString(@"Show Default Fields", @"Package inspector menu") action:@selector(showDefaultFieldsAction:) keyEquivalent:@""];
     defaultsItem.target = self;
     defaultsItem.enabled = ![visibleKeys isEqualToArray:[[self class] defaultFieldKeys]];
+
+    [menu addItem:[NSMenuItem separatorItem]];
+    NSMenuItem *sectionsHeaderItem = [menu addItemWithTitle:NSLocalizedString(@"Show Sections", @"Package inspector menu") action:NULL keyEquivalent:@""];
+    sectionsHeaderItem.enabled = NO;
+    NSArray *hiddenSectionKeys = [self hiddenSectionKeys];
+    for (NSArray *definition in [[self class] sectionDefinitions]) {
+        NSMenuItem *item = [menu addItemWithTitle:definition[1] action:@selector(toggleSectionAction:) keyEquivalent:@""];
+        item.target = self;
+        item.representedObject = definition[0];
+        item.indentationLevel = 1;
+        item.state = [hiddenSectionKeys containsObject:definition[0]] ? NSControlStateValueOff : NSControlStateValueOn;
+    }
 }
 
 - (void)toggleFieldAction:(NSMenuItem *)sender
