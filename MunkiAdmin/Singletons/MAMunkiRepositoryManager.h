@@ -103,6 +103,7 @@
 - (NSSet *)modifiedPackagesSinceLastSave;
 - (BOOL)repositoryHasUnstagedChanges;
 - (void)registerNewCatalog:(CatalogMO *)catalog;
+- (void)discardNewCatalogs;
 - (void)updateMunkiVersions;
 - (BOOL)canImportURL:(NSURL *)fileURL error:(NSError **)error;
 - (NSString *)relativePathToChildURL:(NSURL *)childURL parentURL:(NSURL *)parentURL;

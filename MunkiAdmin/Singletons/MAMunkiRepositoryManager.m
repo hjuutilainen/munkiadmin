@@ -2678,7 +2678,7 @@ static dispatch_queue_t serialQueue;
 
 /*
  Registered catalogs that still exist. Undo removes a new catalog from
- its context, and opening a repository replaces the context.
+ its context.
  */
 - (NSSet *)pendingNewCatalogs
 {
@@ -2710,6 +2710,27 @@ static dispatch_queue_t serialQueue;
         } else {
             DDLogError(@"Failed to create catalog file %@", catalogURL.path);
         }
+    }
+    [self.catalogsCreatedSinceLastSave removeAllObjects];
+}
+
+/*
+ Opening a repository swaps the persistent store but keeps the context,
+ so unsaved new catalogs would otherwise stay in it and be written to
+ the next repository saved. Deletes them, with the package and catalog
+ infos created along with them, and forgets them.
+ */
+- (void)discardNewCatalogs
+{
+    for (CatalogMO *catalog in [self pendingNewCatalogs]) {
+        NSManagedObjectContext *moc = catalog.managedObjectContext;
+        for (NSManagedObject *info in catalog.packageInfos.allObjects) {
+            [moc deleteObject:info];
+        }
+        for (NSManagedObject *info in catalog.catalogInfos.allObjects) {
+            [moc deleteObject:info];
+        }
+        [moc deleteObject:catalog];
     }
     [self.catalogsCreatedSinceLastSave removeAllObjects];
 }

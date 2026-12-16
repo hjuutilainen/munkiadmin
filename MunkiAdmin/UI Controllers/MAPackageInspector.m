@@ -119,6 +119,11 @@ static const CGFloat kChecklistMaxHeight = 170.0;
 
 - (void)updateSelection
 {
+    // Text typed for the previous selection must not reach the new one,
+    // and the refresh below leaves fields being edited alone
+    for (NSTextField *control in self.textControls.allValues) {
+        if (control.currentEditor != nil) [control abortEditing];
+    }
     NSArray *selectedObjects = self.packagesArrayController.selectedObjects;
     self.singleSelectedPackage = (selectedObjects.count == 1) ? selectedObjects[0] : nil;
     [self refreshQuickEdit];
@@ -149,7 +154,10 @@ static const CGFloat kChecklistMaxHeight = 170.0;
     if (context == MAPackageInspectorSelectionContext) {
         [self updateSelection];
     } else if (context == MAPackageInspectorQuickEditContext) {
-        [self refreshQuickEdit];
+        // A batch edit notifies once per package and key, so refresh once
+        // after the batch instead of every time
+        [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(refreshQuickEdit) object:nil];
+        [self performSelector:@selector(refreshQuickEdit) withObject:nil afterDelay:0];
     } else {
         [super observeValueForKeyPath:keyPath ofObject:object change:change context:context];
     }
@@ -818,9 +826,11 @@ static const CGFloat kChecklistMaxHeight = 170.0;
         NSString *value = [self commonValueForKey:attribute mixed:&mixed];
         NSTextField *control = self.textControls[attribute];
         self.textDisplayedValues[attribute] = (value != nil) ? value : @"";
+        control.enabled = hasSelection;
+        // Leave a field the user is typing in alone
+        if (control.currentEditor != nil) continue;
         control.stringValue = self.textDisplayedValues[attribute];
         control.placeholderString = mixed ? NSLocalizedString(@"Multiple values", @"Package inspector placeholder") : nil;
-        control.enabled = hasSelection;
     }
 }
 
@@ -1166,7 +1176,7 @@ static const CGFloat kChecklistMaxHeight = 170.0;
     NSString *newValue = (value.length > 0) ? value : nil;
     if ([kind isEqualToString:@"osVersion"] && newValue != nil && ![[self class] isValidOSVersion:newValue]) {
         NSBeep();
-        [self refreshQuickEdit];
+        sender.stringValue = self.textDisplayedValues[attribute];
         return;
     }
 
@@ -1214,15 +1224,27 @@ static const CGFloat kChecklistMaxHeight = 170.0;
     }
 }
 
-- (void)comboBoxSelectionDidChange:(NSNotification *)notification
+/*
+ Applies a value picked from the list when the list closes, not on every
+ highlight, so browsing the list with the arrow keys changes nothing.
+ Closing it with Escape puts the field back.
+ */
+- (void)comboBoxWillDismiss:(NSNotification *)notification
 {
-    // The combo box updates its string value after this notification
     NSComboBox *comboBox = notification.object;
-    if ([self.textControls.allValues containsObject:comboBox]) {
-        dispatch_async(dispatch_get_main_queue(), ^{
+    if (![self.textControls.allValues containsObject:comboBox]) return;
+
+    NSEvent *event = [NSApp currentEvent];
+    BOOL cancelled = (event.type == NSEventTypeKeyDown && event.keyCode == 53); // Escape
+    // The combo box updates its string value after this notification
+    dispatch_async(dispatch_get_main_queue(), ^{
+        if (cancelled) {
+            NSString *displayed = self.textDisplayedValues[comboBox.identifier];
+            comboBox.stringValue = (displayed != nil) ? displayed : @"";
+        } else {
             [self textControlAction:comboBox];
-        });
-    }
+        }
+    });
 }
 
 # pragma mark - Field configuration

@@ -2574,6 +2574,10 @@ DDLogLevel ddLogLevel;
     [[self.managedObjectContext undoManager] disableUndoRegistration];
     [self disableAllBindings];
 
+    // Unsaved new catalogs live only in the context, which survives the
+    // store reset below
+    [[MAMunkiRepositoryManager sharedManager] discardNewCatalogs];
+
     /*
      This is much faster than deleting everything individually
      */
