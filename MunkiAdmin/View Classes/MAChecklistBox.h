@@ -27,6 +27,10 @@ NS_ASSUME_NONNULL_BEGIN
 // Small checkbox with a mixed state, as used in the lists
 + (NSButton *)checkboxWithTitle:(NSString *)title target:(nullable id)target action:(nullable SEL)action;
 
+// Checkbox state for something onCount of total packages have: off for
+// none, on for all, mixed in between
++ (NSControlStateValue)stateForCount:(NSUInteger)onCount total:(NSUInteger)total;
+
 @end
 
 NS_ASSUME_NONNULL_END

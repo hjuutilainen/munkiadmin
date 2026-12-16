@@ -166,9 +166,26 @@ DDLogLevel ddLogLevel;
         
         newCatalogInfo.isEnabledForPackageValue = NO;
         newPackageInfo.isEnabledForCatalogValue = NO;
-        
+
     }
-    
+
+    /*
+     Manifests list every catalog through a catalog info, created when
+     they are scanned. Without one the new catalog is missing from the
+     manifest editor until the repository is reloaded. Disabled, and
+     ordered after the manifest's existing catalogs like the scanner does.
+     */
+    for (ManifestMO *aManifest in [sharedOperationManager allObjectsForEntity:@"Manifest" inManagedObjectContext:moc]) {
+        NSUInteger indexAfterExisting = aManifest.catalogInfos.count + 1;
+        CatalogInfoMO *newCatalogInfo = [NSEntityDescription insertNewObjectForEntityForName:@"CatalogInfo" inManagedObjectContext:moc];
+        newCatalogInfo.manifest = aManifest;
+        newCatalogInfo.catalog = catalog;
+        newCatalogInfo.isEnabledForManifestValue = NO;
+        newCatalogInfo.originalIndexValue = (int32_t)indexAfterExisting;
+        newCatalogInfo.indexInManifestValue = (int32_t)indexAfterExisting;
+        [catalog addManifestsObject:aManifest];
+    }
+
     return catalog;
 }
 

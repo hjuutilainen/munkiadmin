@@ -12,7 +12,7 @@
                 <outlet property="blockingApplicationsQuitScriptTabViewItem" destination="CmI-YB-evs" id="nUZ-sZ-9zN"/>
                 <outlet property="blockingApplicationsQuitScriptTextView" destination="UiT-pO-Pbk" id="5Aq-T5-5LX"/>
                 <outlet property="blockingApplicationsTableView" destination="BlA-5k-LS2" id="1676"/>
-                <outlet property="catalogInfosArrayController" destination="1456" id="1472"/>
+                <outlet property="catalogsContainer" destination="MAc-at-Cnt" id="1472"/>
                 <outlet property="categoriesArrayController" destination="6zC-Y4-FUt" id="P4l-67-JY2"/>
                 <outlet property="developersArrayController" destination="XpN-Ef-8Wo" id="S4X-cp-8fb"/>
                 <outlet property="iconNameComboBox" destination="kZr-VX-uc0" id="hYg-la-3UP"/>
@@ -340,67 +340,10 @@
                                                                 <color key="backgroundColor" name="controlColor" catalog="System" colorSpace="catalog"/>
                                                             </textFieldCell>
                                                         </textField>
-                                                        <scrollView focusRingType="none" fixedFrame="YES" autohidesScrollers="YES" horizontalLineScroll="19" horizontalPageScroll="10" verticalLineScroll="19" verticalPageScroll="10" usesPredominantAxisScrolling="NO" translatesAutoresizingMaskIntoConstraints="NO" id="rke-nj-Yp1">
+                                                        <customView fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="MAc-at-Cnt" userLabel="Catalogs container">
                                                             <rect key="frame" x="20" y="20" width="347" height="152"/>
                                                             <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
-                                                            <clipView key="contentView" id="YXw-p9-67H">
-                                                                <rect key="frame" x="1" y="1" width="345" height="150"/>
-                                                                <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
-                                                                <subviews>
-                                                                    <tableView focusRingType="none" verticalHuggingPriority="750" allowsExpansionToolTips="YES" columnAutoresizingStyle="lastColumnOnly" columnSelection="YES" multipleSelection="NO" autosaveColumns="NO" id="bCV-OP-pFb">
-                                                                        <rect key="frame" x="0.0" y="0.0" width="345" height="150"/>
-                                                                        <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
-                                                                        <size key="intercellSpacing" width="3" height="2"/>
-                                                                        <color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
-                                                                        <color key="gridColor" name="gridColor" catalog="System" colorSpace="catalog"/>
-                                                                        <tableColumns>
-                                                                            <tableColumn width="40" minWidth="40" maxWidth="1000" id="3x2-dc-qvG">
-                                                                                <tableHeaderCell key="headerCell" lineBreakMode="truncatingTail" borderStyle="border" alignment="left">
-                                                                                    <color key="textColor" name="headerTextColor" catalog="System" colorSpace="catalog"/>
-                                                                                    <color key="backgroundColor" white="0.33333298560000002" alpha="1" colorSpace="calibratedWhite"/>
-                                                                                </tableHeaderCell>
-                                                                                <buttonCell key="dataCell" type="check" title="Check" bezelStyle="regularSquare" imagePosition="only" alignment="left" inset="2" id="5km-d0-oat">
-                                                                                    <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
-                                                                                    <font key="font" metaFont="system"/>
-                                                                                </buttonCell>
-                                                                                <tableColumnResizingMask key="resizingMask" resizeWithTable="YES" userResizable="YES"/>
-                                                                                <connections>
-                                                                                    <binding destination="1456" name="value" keyPath="arrangedObjects.isEnabledForCatalog" id="5c4-fh-d7N"/>
-                                                                                </connections>
-                                                                            </tableColumn>
-                                                                            <tableColumn editable="NO" width="261" minWidth="40" maxWidth="1000" id="sSw-I2-hY3">
-                                                                                <tableHeaderCell key="headerCell" lineBreakMode="truncatingTail" borderStyle="border" alignment="left">
-                                                                                    <color key="textColor" name="headerTextColor" catalog="System" colorSpace="catalog"/>
-                                                                                    <color key="backgroundColor" white="0.33333298560000002" alpha="1" colorSpace="calibratedWhite"/>
-                                                                                </tableHeaderCell>
-                                                                                <textFieldCell key="dataCell" lineBreakMode="truncatingTail" selectable="YES" editable="YES" alignment="left" title="Text Cell" id="c0p-yf-rxs">
-                                                                                    <font key="font" metaFont="system"/>
-                                                                                    <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
-                                                                                    <color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
-                                                                                </textFieldCell>
-                                                                                <sortDescriptor key="sortDescriptorPrototype" selector="compare:" sortKey="catalog.title"/>
-                                                                                <tableColumnResizingMask key="resizingMask" resizeWithTable="YES" userResizable="YES"/>
-                                                                                <connections>
-                                                                                    <binding destination="1456" name="value" keyPath="arrangedObjects.catalog.title" id="2e0-9a-kKP">
-                                                                                        <dictionary key="options">
-                                                                                            <bool key="NSConditionallySetsEditable" value="YES"/>
-                                                                                        </dictionary>
-                                                                                    </binding>
-                                                                                </connections>
-                                                                            </tableColumn>
-                                                                        </tableColumns>
-                                                                    </tableView>
-                                                                </subviews>
-                                                            </clipView>
-                                                            <scroller key="horizontalScroller" hidden="YES" wantsLayer="YES" verticalHuggingPriority="750" horizontal="YES" id="CMc-WB-H89">
-                                                                <rect key="frame" x="1" y="-16" width="173" height="17"/>
-                                                                <autoresizingMask key="autoresizingMask"/>
-                                                            </scroller>
-                                                            <scroller key="verticalScroller" hidden="YES" wantsLayer="YES" verticalHuggingPriority="750" horizontal="NO" id="N1c-0U-kZu">
-                                                                <rect key="frame" x="157" y="1" width="17" height="0.0"/>
-                                                                <autoresizingMask key="autoresizingMask"/>
-                                                            </scroller>
-                                                        </scrollView>
+                                                        </customView>
                                                     </subviews>
                                                 </customView>
                                                 <customView fixedFrame="YES" id="696">
@@ -3609,12 +3552,6 @@ Gw
             <connections>
                 <binding destination="-3" name="managedObjectContext" keyPath="delegate.managedObjectContext" id="560"/>
                 <binding destination="367" name="contentSet" keyPath="selection.updateFor" id="562"/>
-            </connections>
-        </arrayController>
-        <arrayController mode="entity" entityName="PackageInfo" automaticallyPreparesContent="YES" avoidsEmptySelection="NO" automaticallyRearrangesObjects="YES" id="1456" userLabel="Catalogs">
-            <connections>
-                <binding destination="-3" name="managedObjectContext" keyPath="delegate.managedObjectContext" id="1459"/>
-                <binding destination="367" name="contentSet" keyPath="selection.packageInfos" id="1473"/>
             </connections>
         </arrayController>
         <arrayController mode="entity" entityName="InstallerEnvironmentVariable" automaticallyPreparesContent="YES" avoidsEmptySelection="NO" automaticallyRearrangesObjects="YES" id="1699" userLabel="Installer Environment Variables">

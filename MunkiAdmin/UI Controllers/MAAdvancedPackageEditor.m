@@ -17,6 +17,7 @@
 #import "MARequestStringValueController.h"
 #import "MAIconEditor.h"
 #import "MAArchitecturesChecklist.h"
+#import "MACatalogsChecklist.h"
 #import "MAChecklistBox.h"
 #import "CocoaLumberjack.h"
 
@@ -35,7 +36,9 @@ DDLogLevel ddLogLevel;
 #define kMinSplitViewWidth      300.0f
 
 @interface MAAdvancedPackageEditor ()
-// Supported architectures as checkboxes, shared with the package inspector
+// Catalogs and supported architectures as checkboxes, shared with the
+// package inspector
+@property (strong) MACatalogsChecklist *catalogsChecklist;
 @property (strong) MAArchitecturesChecklist *architecturesChecklist;
 @end
 
@@ -1023,7 +1026,7 @@ NSString *stringObjectPboardType = @"stringObjectPboardType";
     self.iconEditor = [[MAIconEditor alloc] initWithWindowNibName:@"MAIconEditor"];
     
     [self configureTableViews];
-    [self configureArchitecturesChecklist];
+    [self configureChecklists];
     
     /*
      Set a code-friendly font for the script views.
@@ -1138,8 +1141,6 @@ NSString *stringObjectPboardType = @"stringObjectPboardType";
     NSSortDescriptor *sortByChoiceAttribute = [NSSortDescriptor sortDescriptorWithKey:@"munki_choiceAttribute" ascending:YES selector:@selector(localizedStandardCompare:)];
     [self.installerChoicesArrayController setSortDescriptors:[NSArray arrayWithObjects:sortByChoiceIdentifier, sortByChoiceAttribute, nil]];
     
-    NSSortDescriptor *sortByCatalogTitle = [NSSortDescriptor sortDescriptorWithKey:@"catalog.title" ascending:YES];
-    [self.catalogInfosArrayController setSortDescriptors:[NSArray arrayWithObject:sortByCatalogTitle]];
     
     NSSortDescriptor *sortByVariableName = [NSSortDescriptor sortDescriptorWithKey:@"munki_installer_environment_key" ascending:YES selector:@selector(localizedStandardCompare:)];
     [self.installerEnvironmentVariablesArrayController setSortDescriptors:[NSArray arrayWithObjects:sortByVariableName, nil]];
@@ -1150,17 +1151,32 @@ NSString *stringObjectPboardType = @"stringObjectPboardType";
 }
 
 /*
- Puts the shared architectures checklist, with a title, in the container
- the xib reserves for it. The list fills the container.
+ Puts the shared catalogs and architectures checklists in the containers
+ the xib reserves for them. The lists fill their containers. Catalogs
+ has its title in the xib; architectures gets one here.
  */
-- (void)configureArchitecturesChecklist
+- (void)configureChecklists
 {
-    self.architecturesChecklist = [[MAArchitecturesChecklist alloc] initWithMaximumListHeight:0];
     __weak typeof(self) weakSelf = self;
-    self.architecturesChecklist.packagesProvider = ^NSArray *{
+    NSArray *(^packagesProvider)(void) = ^NSArray *{
         PackageMO *package = weakSelf.pkginfoToEdit;
         return (package != nil) ? @[package] : @[];
     };
+
+    self.catalogsChecklist = [[MACatalogsChecklist alloc] initWithMaximumListHeight:0];
+    self.catalogsChecklist.packagesProvider = packagesProvider;
+    NSView *catalogsContainer = self.catalogsContainer;
+    MAChecklistBox *catalogsBox = self.catalogsChecklist.view;
+    [catalogsContainer addSubview:catalogsBox];
+    [NSLayoutConstraint activateConstraints:@[
+        [catalogsBox.topAnchor constraintEqualToAnchor:catalogsContainer.topAnchor],
+        [catalogsBox.leadingAnchor constraintEqualToAnchor:catalogsContainer.leadingAnchor],
+        [catalogsBox.trailingAnchor constraintEqualToAnchor:catalogsContainer.trailingAnchor],
+        [catalogsBox.bottomAnchor constraintEqualToAnchor:catalogsContainer.bottomAnchor],
+    ]];
+
+    self.architecturesChecklist = [[MAArchitecturesChecklist alloc] initWithMaximumListHeight:0];
+    self.architecturesChecklist.packagesProvider = packagesProvider;
 
     NSTextField *titleLabel = [NSTextField labelWithString:NSLocalizedString(@"Supported architectures", @"Package editor architectures title")];
     titleLabel.translatesAutoresizingMaskIntoConstraints = NO;
@@ -1186,6 +1202,7 @@ NSString *stringObjectPboardType = @"stringObjectPboardType";
     aPackage.hasUnstagedChangesValue = YES;
     
     // Also called when the editor moves to the next or previous package
+    [self.catalogsChecklist refresh];
     [self.architecturesChecklist refresh];
     
     if (aPackage.munki_postinstall_script == nil) {

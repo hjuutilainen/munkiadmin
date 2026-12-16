@@ -9,10 +9,9 @@
 #import "MAMunkiAdmin_AppDelegate.h"
 #import "MAPackagesView.h"
 #import "MAMunkiRepositoryManager.h"
-#import "MARequestStringValueController.h"
-#import "MACoreDataManager.h"
 #import "MAChecklistBox.h"
 #import "MAArchitecturesChecklist.h"
+#import "MACatalogsChecklist.h"
 
 static void *MAPackageInspectorSelectionContext = &MAPackageInspectorSelectionContext;
 static void *MAPackageInspectorQuickEditContext = &MAPackageInspectorQuickEditContext;
@@ -68,11 +67,8 @@ static const CGFloat kChecklistMaxHeight = 170.0;
 @property (strong) NSMutableDictionary *textDisplayedValues; // attribute -> shown string
 @property (strong) NSComboBox *iconNameComboBox;
 @property (strong) NSPopUpButton *restartActionPopUp;
-@property (strong) NSStackView *catalogsStack;
-@property (copy) NSArray *catalogObjects;
+@property (strong) MACatalogsChecklist *catalogsChecklist;
 @property (strong) MAArchitecturesChecklist *architecturesChecklist;
-@property (strong) NSButton *addCatalogButton;
-@property (strong) MARequestStringValueController *requestCatalogController;
 
 // Field configuration
 @property (strong) NSMutableDictionary *fieldRows;
@@ -639,16 +635,18 @@ static const CGFloat kChecklistMaxHeight = 170.0;
     // Catalogs and architectures are checkbox lists in a bordered box with
     // a "+" bar, like the Target Membership list in Xcode's inspector. Their
     // checkboxes are rebuilt when the catalogs or architectures change.
-    MAChecklistBox *catalogsList = [[MAChecklistBox alloc] initWithMaximumListHeight:kChecklistMaxHeight];
-    self.catalogsStack = catalogsList.stackView;
-    self.addCatalogButton = catalogsList.addButton;
-    self.addCatalogButton.target = self;
-    self.addCatalogButton.action = @selector(newCatalogAction:);
-    self.addCatalogButton.toolTip = NSLocalizedString(@"New catalog with the selected packages", @"Package inspector tooltip");
-
-    // Shared with the package editor
-    self.architecturesChecklist = [[MAArchitecturesChecklist alloc] initWithMaximumListHeight:kChecklistMaxHeight];
+    // Both shared with the package editor
     __weak typeof(self) weakSelf = self;
+    self.catalogsChecklist = [[MACatalogsChecklist alloc] initWithMaximumListHeight:kChecklistMaxHeight];
+    self.catalogsChecklist.packagesProvider = ^NSArray *{
+        return weakSelf.packagesArrayController.selectedObjects;
+    };
+    self.catalogsChecklist.didChangePackages = ^{
+        [weakSelf refreshQuickEdit];
+    };
+    NSView *catalogsList = self.catalogsChecklist.view;
+
+    self.architecturesChecklist = [[MAArchitecturesChecklist alloc] initWithMaximumListHeight:kChecklistMaxHeight];
     self.architecturesChecklist.packagesProvider = ^NSArray *{
         return weakSelf.packagesArrayController.selectedObjects;
     };
@@ -720,16 +718,6 @@ static const CGFloat kChecklistMaxHeight = 170.0;
     return container;
 }
 
-/*
- Checkbox state for a flag that onCount of total selected packages have
- */
-+ (NSControlStateValue)stateForCount:(NSUInteger)onCount total:(NSUInteger)total
-{
-    if (onCount == 0) return NSControlStateValueOff;
-    if (onCount == total) return NSControlStateValueOn;
-    return NSControlStateValueMixed;
-}
-
 - (NSTextField *)quickEditLabel:(NSString *)title
 {
     NSTextField *label = [NSTextField labelWithString:title];
@@ -788,24 +776,12 @@ static const CGFloat kChecklistMaxHeight = 170.0;
             if ([[package valueForKey:attribute] boolValue]) onCount++;
         }
         NSButton *checkbox = self.boolCheckboxes[attribute];
-        checkbox.state = [[self class] stateForCount:onCount total:selectedPackages.count];
+        checkbox.state = [MAChecklistBox stateForCount:onCount total:selectedPackages.count];
         checkbox.enabled = hasSelection;
     }
 
     // Catalogs
-    [self rebuildCatalogCheckboxesIfNeeded];
-    NSArray *catalogCheckboxes = self.catalogsStack.arrangedSubviews;
-    [self.catalogObjects enumerateObjectsUsingBlock:^(CatalogMO *catalog, NSUInteger idx, BOOL *stop) {
-        NSUInteger inCatalogCount = 0;
-        for (PackageMO *package in selectedPackages) {
-            if ([[self class] package:package isInCatalog:catalog]) inCatalogCount++;
-        }
-        NSButton *checkbox = catalogCheckboxes[idx];
-        checkbox.state = [[self class] stateForCount:inCatalogCount total:selectedPackages.count];
-        checkbox.enabled = hasSelection;
-    }];
-
-    self.addCatalogButton.enabled = (self.packagesArrayController.managedObjectContext != nil);
+    [self.catalogsChecklist refresh];
 
     // Architectures
     [self.architecturesChecklist refresh];
@@ -1021,134 +997,6 @@ static const CGFloat kChecklistMaxHeight = 170.0;
             [self.packagesArrayController.managedObjectContext.undoManager setActionName:actionName];
         }
     }
-    [self refreshQuickEdit];
-}
-
-# pragma mark Catalogs
-
-/*
- Recreates the catalog checkboxes when catalogs were added, removed or
- renamed since the last refresh.
- */
-- (void)rebuildCatalogCheckboxesIfNeeded
-{
-    NSManagedObjectContext *moc = self.packagesArrayController.managedObjectContext;
-    NSArray *catalogs = @[];
-    if (moc) {
-        NSFetchRequest *fetchRequest = [NSFetchRequest fetchRequestWithEntityName:@"Catalog"];
-        fetchRequest.sortDescriptors = @[[NSSortDescriptor sortDescriptorWithKey:@"title" ascending:YES selector:@selector(localizedStandardCompare:)]];
-        NSArray *results = [moc executeFetchRequest:fetchRequest error:nil];
-        if (results) catalogs = results;
-    }
-
-    NSArray *titles = [catalogs valueForKey:@"title"];
-    NSArray *currentTitles = [self.catalogsStack.arrangedSubviews valueForKey:@"title"];
-    if ([catalogs isEqualToArray:self.catalogObjects] && [titles isEqualToArray:currentTitles]) return;
-
-    for (NSView *view in [self.catalogsStack.arrangedSubviews copy]) {
-        [self.catalogsStack removeView:view];
-    }
-    for (CatalogMO *catalog in catalogs) {
-        NSButton *checkbox = [self quickEditCheckbox:(catalog.title != nil ? catalog.title : @"") action:@selector(catalogAction:)];
-        [self.catalogsStack addArrangedSubview:checkbox];
-    }
-    self.catalogObjects = catalogs;
-}
-
-/*
- Same rule the pkginfo writer uses: a package info overrides the catalog info
- */
-+ (BOOL)package:(PackageMO *)package isInCatalog:(CatalogMO *)catalog
-{
-    return [[package catalogStrings] containsObject:catalog.title];
-}
-
-/*
- Adds or removes the package from the catalog through its package info,
- like the catalog actions in the packages list menu. Returns YES if the
- package changed.
- */
-- (BOOL)setPackage:(PackageMO *)package inCatalog:(CatalogMO *)catalog enabled:(BOOL)enabled
-{
-    if ([[self class] package:package isInCatalog:catalog] == enabled) return NO;
-
-    BOOL foundPackageInfo = NO;
-    for (PackageInfoMO *packageInfo in package.packageInfos) {
-        if (packageInfo.catalog == catalog) {
-            packageInfo.isEnabledForCatalogValue = enabled;
-            foundPackageInfo = YES;
-        }
-    }
-    if (!foundPackageInfo) {
-        PackageInfoMO *packageInfo = [NSEntityDescription insertNewObjectForEntityForName:@"PackageInfo" inManagedObjectContext:package.managedObjectContext];
-        packageInfo.catalog = catalog;
-        packageInfo.title = [package.munki_display_name stringByAppendingFormat:@" %@", package.munki_version];
-        packageInfo.package = package;
-        packageInfo.isEnabledForCatalogValue = enabled;
-    }
-    return YES;
-}
-
-- (void)catalogAction:(NSButton *)sender
-{
-    NSUInteger index = [self.catalogsStack.arrangedSubviews indexOfObject:sender];
-    if (index == NSNotFound || index >= self.catalogObjects.count) return;
-    CatalogMO *catalog = self.catalogObjects[index];
-
-    // Off or mixed adds all selected packages, on removes them
-    BOOL allInCatalog = YES;
-    for (PackageMO *package in self.packagesArrayController.selectedObjects) {
-        if (![[self class] package:package isInCatalog:catalog]) {
-            allInCatalog = NO;
-            break;
-        }
-    }
-    BOOL enabled = !allInCatalog;
-    NSString *actionName = enabled ? NSLocalizedString(@"Add to Catalog", @"Undo action name") : NSLocalizedString(@"Remove from Catalog", @"Undo action name");
-    [self applyToSelectedPackages:^BOOL(PackageMO *package) {
-        return [self setPackage:package inCatalog:catalog enabled:enabled];
-    } actionName:actionName];
-    [self refreshQuickEdit];
-}
-
-/*
- Asks for a name and creates a catalog holding the selected packages.
- Nothing is written to the repository until the next save, and undo
- removes the catalog again.
- */
-- (void)newCatalogAction:(id)sender
-{
-    NSManagedObjectContext *moc = self.packagesArrayController.managedObjectContext;
-    if (moc == nil) return;
-    if (self.requestCatalogController == nil) {
-        self.requestCatalogController = [[MARequestStringValueController alloc] initWithWindowNibName:@"MARequestStringValueController"];
-    }
-    MARequestStringValueController *controller = self.requestCatalogController;
-    [controller setDefaultValues];
-    controller.windowTitleText = NSLocalizedString(@"New Catalog", @"Package inspector new catalog window title");
-    controller.titleText = NSLocalizedString(@"New Catalog", @"Package inspector new catalog title");
-    controller.okButtonTitle = NSLocalizedString(@"Create", @"Package inspector new catalog button");
-    controller.labelText = NSLocalizedString(@"Name:", @"Package inspector new catalog label");
-    controller.descriptionText = NSLocalizedString(@"Enter a name for the new catalog. The selected packages are added to it. The catalog is created in the repository when you save.", @"Package inspector new catalog description");
-    NSInteger result = [NSApp runModalForWindow:controller.window];
-    NSString *title = [controller.stringValue stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
-    [controller setDefaultValues];
-    if (result != NSModalResponseOK) return;
-
-    MACoreDataManager *coreDataManager = [MACoreDataManager sharedManager];
-    NSString *problem = [coreDataManager problemWithNewCatalogTitle:title inManagedObjectContext:moc];
-    if (problem != nil) {
-        NSAlert *alert = [[NSAlert alloc] init];
-        alert.messageText = NSLocalizedString(@"Can't create the catalog", @"Package inspector new catalog error");
-        alert.informativeText = problem;
-        [alert runModal];
-        return;
-    }
-
-    CatalogMO *catalog = [coreDataManager createCatalogWithTitle:title inManagedObjectContext:moc];
-    [self applyToSelectedPackages:^BOOL(PackageMO *package) {
-        return [self setPackage:package inCatalog:catalog enabled:YES];
-    } actionName:NSLocalizedString(@"New Catalog", @"Undo action name")];
     [self refreshQuickEdit];
 }
 
