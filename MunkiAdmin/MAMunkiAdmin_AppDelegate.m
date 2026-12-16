@@ -1614,11 +1614,18 @@ DDLogLevel ddLogLevel;
 	// Display the dialog and act accordingly
     NSInteger result = [alert runModal];
     if (result == NSAlertFirstButtonReturn) {
-        
-        [[MACoreDataManager sharedManager] createCatalogWithTitle:[textField stringValue] inManagedObjectContext:self.managedObjectContext];
-		
-    } else if ( result == NSAlertSecondButtonReturn ) {
-        
+        MACoreDataManager *coreDataManager = [MACoreDataManager sharedManager];
+        NSString *title = [[textField stringValue] stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+        NSString *problem = [coreDataManager problemWithNewCatalogTitle:title inManagedObjectContext:self.managedObjectContext];
+        if (problem != nil) {
+            NSAlert *problemAlert = [[NSAlert alloc] init];
+            problemAlert.messageText = NSLocalizedString(@"Can't create the catalog", @"New catalog error");
+            problemAlert.informativeText = problem;
+            [problemAlert runModal];
+            return;
+        }
+        [coreDataManager createCatalogWithTitle:title inManagedObjectContext:self.managedObjectContext];
+        [self.managedObjectContext.undoManager setActionName:NSLocalizedString(@"New Catalog", @"Undo action name")];
     }
 }
 
@@ -2039,47 +2046,15 @@ DDLogLevel ddLogLevel;
         [[[self managedObjectContext] undoManager] beginUndoGrouping];
         [[[self managedObjectContext] undoManager] setActionName:[NSString stringWithFormat:@"Editing \"%@\"", [object titleWithVersion]]];
         
-        [advancedPackageEditor beginEditSessionWithObject:object delegate:self];
-        
+        /*
+         Buttons in the package inspector carry the identifier of the
+         editor tab to open. Everything else opens the first tab.
+         */
+        NSString *tabIdentifier = nil;
         if ([sender isKindOfClass:[NSButton class]]) {
-            switch ([(NSButton *)sender tag]) {
-                case 0: // Catalogs
-                    [[advancedPackageEditor mainTabView] selectTabViewItemAtIndex:0];
-                    break;
-                case 1: // Receipts
-                    [[advancedPackageEditor mainTabView] selectTabViewItemAtIndex:1];
-                    break;
-                case 2: // Installs
-                    [[advancedPackageEditor mainTabView] selectTabViewItemAtIndex:1];
-                    break;
-                case 3: // Items to copy
-                    [[advancedPackageEditor mainTabView] selectTabViewItemAtIndex:3];
-                    break;
-                case 4: // Requires
-                    [[advancedPackageEditor mainTabView] selectTabViewItemAtIndex:2];
-                    break;
-                case 5: // Update for
-                    [[advancedPackageEditor mainTabView] selectTabViewItemAtIndex:2];
-                    break;
-                case 6: // Installer Choices XML
-                    [[advancedPackageEditor mainTabView] selectTabViewItemAtIndex:3];
-                    break;
-                case 7: // Blocking Applications
-                    [[advancedPackageEditor mainTabView] selectTabViewItemAtIndex:3];
-                    break;
-                case 8: // Architectures
-                    [[advancedPackageEditor mainTabView] selectTabViewItemAtIndex:3];
-                    break;
-                case 99: // Generic -> select the first tab view item
-                    [[advancedPackageEditor mainTabView] selectTabViewItemAtIndex:0];
-                    break;
-                default:
-                    [[advancedPackageEditor mainTabView] selectTabViewItemAtIndex:0];
-                    break;
-            }
-        } else {
-            [[advancedPackageEditor mainTabView] selectTabViewItemAtIndex:0];
+            tabIdentifier = [(NSButton *)sender identifier];
         }
+        [advancedPackageEditor beginEditSessionWithObject:object delegate:self tabIdentifier:tabIdentifier];
     } else if (self.currentWholeView == [self.manifestsViewController view]) {
         [self.manifestsViewController openEditorForAllSelectedManifests];
     }
@@ -2598,6 +2573,10 @@ DDLogLevel ddLogLevel;
     [self stopObservingObjectsForChanges];
     [[self.managedObjectContext undoManager] disableUndoRegistration];
     [self disableAllBindings];
+
+    // Unsaved new catalogs live only in the context, which survives the
+    // store reset below
+    [[MAMunkiRepositoryManager sharedManager] discardNewCatalogs];
 
     /*
      This is much faster than deleting everything individually

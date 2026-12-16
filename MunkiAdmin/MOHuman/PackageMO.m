@@ -44,6 +44,13 @@
         keyPaths = [keyPaths setByAddingObjectsFromSet:affectingKeys];
     }
     
+    NSArray *architectureDescriptionKeys = @[@"supportedArchitecturesDescriptionString", @"supportedArchitecturesStrings"];
+    
+    if ([architectureDescriptionKeys containsObject:key]) {
+        NSSet *affectingKeys = [NSSet setWithObjects:@"supportedArchitectures", nil];
+        keyPaths = [keyPaths setByAddingObjectsFromSet:affectingKeys];
+    }
+    
     return keyPaths;
 }
 
@@ -188,11 +195,6 @@
     } else {
         return [catalogs sortedArrayUsingSelector:@selector(localizedStandardCompare:)];
     }
-}
-
-- (NSNumber *)numberOfKeys
-{
-    return [NSNumber numberWithUnsignedInteger:[self.pkgInfoDictionary count]];
 }
 
 - (NSDictionary *)pkgInfoDictionary

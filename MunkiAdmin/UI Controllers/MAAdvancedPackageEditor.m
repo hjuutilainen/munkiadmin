@@ -16,13 +16,61 @@
 #import "MACoreDataManager.h"
 #import "MARequestStringValueController.h"
 #import "MAIconEditor.h"
+#import "MAArchitecturesChecklist.h"
+#import "MAChecklistBox.h"
 #import "CocoaLumberjack.h"
+
+NSString * const MAPackageEditorTabBasicInfo = @"basicInfo";
+NSString * const MAPackageEditorTabContents = @"contents";
+NSString * const MAPackageEditorTabRequirements = @"requirements";
+NSString * const MAPackageEditorTabInstallation = @"installation";
+NSString * const MAPackageEditorTabBlockingApps = @"blockingApps";
+NSString * const MAPackageEditorTabUninstall = @"uninstall";
+NSString * const MAPackageEditorTabScripts = @"scripts";
+NSString * const MAPackageEditorTabAlerts = @"alerts";
+NSString * const MAPackageEditorTabAdvanced = @"advanced";
 
 DDLogLevel ddLogLevel;
 
 #define kMinSplitViewWidth      300.0f
 
+@interface MAAdvancedPackageEditor ()
+// Supported architectures as checkboxes, shared with the package inspector
+@property (strong) MAArchitecturesChecklist *architecturesChecklist;
+@end
+
 @implementation MAAdvancedPackageEditor
+
+/*
+ macOS versions offered for minimum_os_version and maximum_os_version,
+ newest first. Also used by the package inspector.
+ */
++ (NSArray *)knownOSVersions
+{
+    NSSortDescriptor *osVersionSorter = [NSSortDescriptor sortDescriptorWithKey:nil
+                                                                     ascending:NO 
+                                                                      selector:@selector(localizedStandardCompare:)];
+    
+    NSArray *versions = @[@"10.5", @"10.5.8",
+                          @"10.6", @"10.6.8",
+                          @"10.7", @"10.7.5",
+                          @"10.8", @"10.8.5",
+                          @"10.9", @"10.9.5",
+                          @"10.10", @"10.10.5",
+                          @"10.11", @"10.11.6",
+                          @"10.12", @"10.12.6",
+                          @"10.13", @"10.13.6",
+                          @"10.14", @"10.14.6",
+                          @"10.15", @"10.15.7",
+                          @"11.0", @"11.7.10",
+                          @"12.0", @"12.7.6",
+                          @"13.0", @"13.7.8",
+                          @"14.0", @"14.8.9",
+                          @"15.0", @"15.8.3",
+                          @"26.0", @"26.7.3",
+                          @"27.0", @"27.2.1"];
+    return [versions sortedArrayUsingDescriptors:@[osVersionSorter]];
+}
 
 NSString *installsPboardType = @"installsPboardType";
 NSString *itemsToCopyPboardType = @"itemsToCopyPboardType";
@@ -43,9 +91,28 @@ NSString *stringObjectPboardType = @"stringObjectPboardType";
 
 - (void)beginEditSessionWithObject:(PackageMO *)aPackage delegate:(id)modalDelegate
 {
+    [self beginEditSessionWithObject:aPackage delegate:modalDelegate tabIdentifier:nil];
+}
+
+- (void)beginEditSessionWithObject:(PackageMO *)aPackage delegate:(id)modalDelegate tabIdentifier:(NSString *)tabIdentifier
+{
     self.pkginfoToEdit = aPackage;
     self.delegate = modalDelegate;
-    [self.mainTabView selectTabViewItemAtIndex:0];
+    
+    /*
+     Load the window first: windowDidLoad selects the first tab, and the
+     modal session below blocks until the editor closes, so the tab has to
+     be picked here.
+     */
+    [self window];
+    NSInteger tabIndex = 0;
+    if (tabIdentifier != nil) {
+        NSInteger identifiedIndex = [self.mainTabView indexOfTabViewItemWithIdentifier:tabIdentifier];
+        if (identifiedIndex != NSNotFound) {
+            tabIndex = identifiedIndex;
+        }
+    }
+    [self.mainTabView selectTabViewItemAtIndex:tabIndex];
     
     [self updateDatePickerTimeZone];
     
@@ -685,13 +752,6 @@ NSString *stringObjectPboardType = @"stringObjectPboardType";
             newStringObject.typeString = @"package";
             [self.pkginfoToEdit addBlockingApplicationsObject:newStringObject];
         }
-    } else if (firstResponder == self.supportedArchitecturesTableView) {
-        for (NSString *item in [self getItemsOfTypeFromPasteboard:stringObjectPboardType]) {
-            StringObjectMO *newStringObject = [NSEntityDescription insertNewObjectForEntityForName:@"StringObject" inManagedObjectContext:mainMoc];
-            newStringObject.title = item;
-            newStringObject.typeString = @"package";
-            [self.pkginfoToEdit addSupportedArchitecturesObject:newStringObject];
-        }
     }
 }
 
@@ -715,9 +775,6 @@ NSString *stringObjectPboardType = @"stringObjectPboardType";
         [self copyItems:selectedObjects forType:installerChoicesXMLPboardType];
     } else if (firstResponder == self.blockingApplicationsTableView) {
         NSArray *selectedObjects = [[self.blockingApplicationsArrayController selectedObjects] valueForKeyPath:@"title"];
-        [self copyItems:selectedObjects forType:stringObjectPboardType];
-    } else if (firstResponder == self.supportedArchitecturesTableView) {
-        NSArray *selectedObjects = [[self.supportedArchitecturesArrayController selectedObjects] valueForKeyPath:@"title"];
         [self copyItems:selectedObjects forType:stringObjectPboardType];
     }
 }
@@ -762,13 +819,6 @@ NSString *stringObjectPboardType = @"stringObjectPboardType";
         [self copyItems:selectedObjectTitles forType:stringObjectPboardType];
         for (StringObjectMO *object in selectedObjects) {
             [self.pkginfoToEdit removeBlockingApplicationsObject:object];
-        }
-    } else if (firstResponder == self.supportedArchitecturesTableView) {        
-        NSArray *selectedObjects = [self.supportedArchitecturesArrayController selectedObjects];
-        NSArray *selectedObjectTitles = [[self.supportedArchitecturesArrayController selectedObjects] valueForKeyPath:@"title"];
-        [self copyItems:selectedObjectTitles forType:stringObjectPboardType];
-        for (StringObjectMO *architecture in selectedObjects) {
-            [self.pkginfoToEdit removeSupportedArchitecturesObject:architecture];
         }
     }
 }
@@ -895,9 +945,6 @@ NSString *stringObjectPboardType = @"stringObjectPboardType";
     
     [self.blockingApplicationsTableView setDelegate:self];
     [self.blockingApplicationsTableView setDataSource:self];
-    
-    [self.supportedArchitecturesTableView setDelegate:self];
-    [self.supportedArchitecturesTableView setDataSource:self];
 }
 
 - (void)controlTextDidChange:(NSNotification *)aNotification
@@ -915,11 +962,12 @@ NSString *stringObjectPboardType = @"stringObjectPboardType";
     
 }
 
-- (void)updateIconNameComboBoxAutoCompleteList
+/*
+ Icon names (paths relative to the repository's icons directory) of every
+ icon found in the repository, sorted. Also used by the package inspector.
+ */
++ (NSArray *)availableIconNames
 {
-    /*
-     Get all available icon names for the combo box autocomplete list
-     */
     MAMunkiAdmin_AppDelegate *appDelegate = (MAMunkiAdmin_AppDelegate *)[NSApp delegate];
     NSManagedObjectContext *moc = [appDelegate managedObjectContext];
     NSEntityDescription *entityDescription = [NSEntityDescription entityForName:@"IconImage" inManagedObjectContext:moc];
@@ -928,17 +976,27 @@ NSString *stringObjectPboardType = @"stringObjectPboardType";
     [fetchRequest setPredicate:[NSPredicate predicateWithFormat:@"originalURL != %@", [NSNull null]]];
     NSURL *mainIconsURL = [appDelegate iconsURL];
     NSArray *fetchResults = [moc executeFetchRequest:fetchRequest error:nil];
-    NSMutableArray *newIconNameSuggestions = [NSMutableArray new];
-    if (self.pkginfoToEdit.munki_icon_name) {
-        [newIconNameSuggestions addObject:self.pkginfoToEdit.munki_icon_name];
-    }
+    NSMutableArray *iconNames = [NSMutableArray new];
     for (IconImageMO *image in fetchResults) {
         NSString *relativePath = [[MAMunkiRepositoryManager sharedManager] relativePathToChildURL:image.originalURL parentURL:mainIconsURL];
-        if (![newIconNameSuggestions containsObject:relativePath]) {
-            [newIconNameSuggestions addObject:relativePath];
+        if (relativePath != nil && ![iconNames containsObject:relativePath]) {
+            [iconNames addObject:relativePath];
         }
     }
-    [newIconNameSuggestions sortUsingSelector:@selector(localizedStandardCompare:)];
+    [iconNames sortUsingSelector:@selector(localizedStandardCompare:)];
+    return iconNames;
+}
+
+- (void)updateIconNameComboBoxAutoCompleteList
+{
+    /*
+     Get all available icon names for the combo box autocomplete list
+     */
+    NSMutableArray *newIconNameSuggestions = [[[self class] availableIconNames] mutableCopy];
+    if (self.pkginfoToEdit.munki_icon_name && ![newIconNameSuggestions containsObject:self.pkginfoToEdit.munki_icon_name]) {
+        [newIconNameSuggestions addObject:self.pkginfoToEdit.munki_icon_name];
+        [newIconNameSuggestions sortUsingSelector:@selector(localizedStandardCompare:)];
+    }
     self.iconNameSuggestions = newIconNameSuggestions;
 }
 
@@ -965,6 +1023,7 @@ NSString *stringObjectPboardType = @"stringObjectPboardType";
     self.iconEditor = [[MAIconEditor alloc] initWithWindowNibName:@"MAIconEditor"];
     
     [self configureTableViews];
+    [self configureArchitecturesChecklist];
     
     /*
      Set a code-friendly font for the script views.
@@ -1026,32 +1085,11 @@ NSString *stringObjectPboardType = @"stringObjectPboardType";
 
     pkginfoSelector = [[MASelectPkginfoItemsWindow alloc] initWithWindowNibName:@"MASelectPkginfoItemsWindow"];
     
-    NSSortDescriptor *osVersionSorter = [NSSortDescriptor sortDescriptorWithKey:nil
-                                                                     ascending:NO 
-                                                                      selector:@selector(localizedStandardCompare:)];
     NSSortDescriptor *installerTypeSorter = [NSSortDescriptor sortDescriptorWithKey:nil
                                                                       ascending:YES
                                                                        selector:@selector(localizedStandardCompare:)];
     
-    NSArray *newOsVersions = @[@"10.5", @"10.5.8",
-                               @"10.6", @"10.6.8",
-                               @"10.7", @"10.7.5",
-                               @"10.8", @"10.8.5",
-                               @"10.9", @"10.9.5",
-                               @"10.10", @"10.10.5",
-                               @"10.11", @"10.11.6",
-                               @"10.12", @"10.12.6",
-                               @"10.13", @"10.13.6",
-                               @"10.14", @"10.14.6",
-                               @"10.15", @"10.15.7",
-                               @"11.0", @"11.7.10",
-                               @"12.0", @"12.7.6",
-                               @"13.0", @"13.7.8",
-                               @"14.0", @"14.8.9",
-                               @"15.0", @"15.8.3",
-                               @"26.0", @"26.7.3",
-                               @"27.0", @"27.2.1"];
-    self.osVersions = [newOsVersions sortedArrayUsingDescriptors:@[osVersionSorter]];
+    self.osVersions = [[self class] knownOSVersions];
     
     NSArray *newInstallerTypes = @[@"copy_from_dmg",
                                    @"apple_update_metadata",
@@ -1092,7 +1130,6 @@ NSString *stringObjectPboardType = @"stringObjectPboardType";
     [self.updateForArrayController setSortDescriptors:[NSArray arrayWithObject:sortStringObjectsByTitle]];
     [self.requiresArrayController setSortDescriptors:[NSArray arrayWithObject:sortStringObjectsByTitle]];
     [self.blockingApplicationsArrayController setSortDescriptors:[NSArray arrayWithObject:sortStringObjectsByTitle]];
-    [self.supportedArchitecturesArrayController setSortDescriptors:[NSArray arrayWithObject:sortStringObjectsByTitle]];
     
     [self.categoriesArrayController setSortDescriptors:@[sortStringObjectsByTitle]];
     [self.developersArrayController setSortDescriptors:@[sortStringObjectsByTitle]];
@@ -1112,10 +1149,44 @@ NSString *stringObjectPboardType = @"stringObjectPboardType";
     [self.launchArgumentsArrayController setSortDescriptors:@[sortByArgumentIndex]];
 }
 
+/*
+ Puts the shared architectures checklist, with a title, in the container
+ the xib reserves for it. The list fills the container.
+ */
+- (void)configureArchitecturesChecklist
+{
+    self.architecturesChecklist = [[MAArchitecturesChecklist alloc] initWithMaximumListHeight:0];
+    __weak typeof(self) weakSelf = self;
+    self.architecturesChecklist.packagesProvider = ^NSArray *{
+        PackageMO *package = weakSelf.pkginfoToEdit;
+        return (package != nil) ? @[package] : @[];
+    };
+
+    NSTextField *titleLabel = [NSTextField labelWithString:NSLocalizedString(@"Supported architectures", @"Package editor architectures title")];
+    titleLabel.translatesAutoresizingMaskIntoConstraints = NO;
+    titleLabel.font = [NSFont systemFontOfSize:[NSFont smallSystemFontSize]];
+
+    NSView *container = self.supportedArchitecturesContainer;
+    MAChecklistBox *box = self.architecturesChecklist.view;
+    [container addSubview:titleLabel];
+    [container addSubview:box];
+    [NSLayoutConstraint activateConstraints:@[
+        [titleLabel.topAnchor constraintEqualToAnchor:container.topAnchor],
+        [titleLabel.leadingAnchor constraintEqualToAnchor:container.leadingAnchor],
+        [box.topAnchor constraintEqualToAnchor:titleLabel.bottomAnchor constant:4.0],
+        [box.leadingAnchor constraintEqualToAnchor:container.leadingAnchor],
+        [box.trailingAnchor constraintEqualToAnchor:container.trailingAnchor],
+        [box.bottomAnchor constraintEqualToAnchor:container.bottomAnchor],
+    ]];
+}
+
 - (void)setDefaultValuesFromPackage:(PackageMO *)aPackage
 {
     // Mark the package as edited
     aPackage.hasUnstagedChangesValue = YES;
+    
+    // Also called when the editor moves to the next or previous package
+    [self.architecturesChecklist refresh];
     
     if (aPackage.munki_postinstall_script == nil) {
         self.temp_postinstall_script_enabled = NO;

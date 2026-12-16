@@ -40,8 +40,7 @@
                 <outlet property="receiptsArrayController" destination="494" id="526"/>
                 <outlet property="receiptsTableView" destination="1155" id="1671"/>
                 <outlet property="requiresArrayController" destination="548" id="589"/>
-                <outlet property="supportedArchitecturesArrayController" destination="1268" id="1403"/>
-                <outlet property="supportedArchitecturesTableView" destination="1333" id="1677"/>
+                                <outlet property="supportedArchitecturesContainer" destination="MAa-rc-Cnt" id="1677"/>
                 <outlet property="uninstallCheckScriptTabViewItem" destination="sDJ-pS-oOY" id="FZa-VJ-hhr"/>
                 <outlet property="uninstallCheckScriptTextView" destination="bpD-Wv-Z3K" id="DfA-BA-fm8"/>
                 <outlet property="uninstallScriptTabViewItem" destination="A5A-S2-8Ji" id="uOo-ud-2Yx"/>
@@ -69,7 +68,7 @@
                         <rect key="frame" x="13" y="51" width="808" height="533"/>
                         <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                         <tabViewItems>
-                            <tabViewItem label="Basic Info" identifier="1" id="5">
+                            <tabViewItem label="Basic Info" identifier="basicInfo" id="5">
                                 <view key="view" id="8">
                                     <rect key="frame" x="10" y="29" width="788" height="491"/>
                                     <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
@@ -596,7 +595,7 @@
                                     </subviews>
                                 </view>
                             </tabViewItem>
-                            <tabViewItem label="Contents" identifier="" id="279">
+                            <tabViewItem label="Contents" identifier="contents" id="279">
                                 <view key="view" id="280">
                                     <rect key="frame" x="10" y="25" width="788" height="495"/>
                                     <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
@@ -1044,7 +1043,7 @@
                                     </subviews>
                                 </view>
                             </tabViewItem>
-                            <tabViewItem label="Requirements" identifier="" id="273">
+                            <tabViewItem label="Requirements" identifier="requirements" id="273">
                                 <view key="view" id="274">
                                     <rect key="frame" x="10" y="25" width="788" height="495"/>
                                     <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
@@ -1445,7 +1444,7 @@
                                     </subviews>
                                 </view>
                             </tabViewItem>
-                            <tabViewItem label="Installation" identifier="" id="1187">
+                            <tabViewItem label="Installation" identifier="installation" id="1187">
                                 <view key="view" id="1188">
                                     <rect key="frame" x="10" y="25" width="788" height="495"/>
                                     <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
@@ -1733,82 +1732,9 @@
                                                                                     <rect key="frame" x="0.0" y="0.0" width="383" height="247"/>
                                                                                     <autoresizingMask key="autoresizingMask"/>
                                                                                     <subviews>
-                                                                                        <scrollView focusRingType="none" fixedFrame="YES" autohidesScrollers="YES" horizontalLineScroll="19" horizontalPageScroll="10" verticalLineScroll="19" verticalPageScroll="10" usesPredominantAxisScrolling="NO" translatesAutoresizingMaskIntoConstraints="NO" id="1331">
-                                                                                            <rect key="frame" x="20" y="44" width="343" height="183"/>
+                                                                                        <customView fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="MAa-rc-Cnt" userLabel="Supported architectures container">
+                                                                                            <rect key="frame" x="20" y="20" width="343" height="207"/>
                                                                                             <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
-                                                                                            <clipView key="contentView" id="S3V-pf-6HB">
-                                                                                                <rect key="frame" x="1" y="1" width="341" height="181"/>
-                                                                                                <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
-                                                                                                <subviews>
-                                                                                                    <tableView focusRingType="none" verticalHuggingPriority="750" allowsExpansionToolTips="YES" columnAutoresizingStyle="lastColumnOnly" autosaveColumns="NO" headerView="1332" id="1333">
-                                                                                                        <rect key="frame" x="0.0" y="0.0" width="341" height="164"/>
-                                                                                                        <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
-                                                                                                        <size key="intercellSpacing" width="3" height="2"/>
-                                                                                                        <color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
-                                                                                                        <color key="gridColor" name="gridColor" catalog="System" colorSpace="catalog"/>
-                                                                                                        <tableColumns>
-                                                                                                            <tableColumn width="329" minWidth="40" maxWidth="1000" id="1336">
-                                                                                                                <tableHeaderCell key="headerCell" lineBreakMode="truncatingTail" borderStyle="border" alignment="left" title="Supported architectures">
-                                                                                                                    <color key="textColor" name="headerTextColor" catalog="System" colorSpace="catalog"/>
-                                                                                                                    <color key="backgroundColor" white="0.33333298560000002" alpha="1" colorSpace="calibratedWhite"/>
-                                                                                                                </tableHeaderCell>
-                                                                                                                <textFieldCell key="dataCell" lineBreakMode="truncatingTail" selectable="YES" editable="YES" alignment="left" title="Text Cell" id="1337">
-                                                                                                                    <font key="font" metaFont="system"/>
-                                                                                                                    <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
-                                                                                                                    <color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
-                                                                                                                </textFieldCell>
-                                                                                                                <sortDescriptor key="sortDescriptorPrototype" selector="localizedStandardCompare:" sortKey="title"/>
-                                                                                                                <tableColumnResizingMask key="resizingMask" resizeWithTable="YES" userResizable="YES"/>
-                                                                                                                <connections>
-                                                                                                                    <binding destination="1268" name="value" keyPath="arrangedObjects.title" id="1345"/>
-                                                                                                                </connections>
-                                                                                                            </tableColumn>
-                                                                                                        </tableColumns>
-                                                                                                    </tableView>
-                                                                                                </subviews>
-                                                                                            </clipView>
-                                                                                            <scroller key="horizontalScroller" hidden="YES" wantsLayer="YES" verticalHuggingPriority="750" horizontal="YES" id="1334">
-                                                                                                <rect key="frame" x="1" y="119" width="223" height="15"/>
-                                                                                                <autoresizingMask key="autoresizingMask"/>
-                                                                                            </scroller>
-                                                                                            <scroller key="verticalScroller" hidden="YES" wantsLayer="YES" verticalHuggingPriority="750" horizontal="NO" id="1335">
-                                                                                                <rect key="frame" x="224" y="17" width="15" height="102"/>
-                                                                                                <autoresizingMask key="autoresizingMask"/>
-                                                                                            </scroller>
-                                                                                            <tableHeaderView key="headerView" id="1332">
-                                                                                                <rect key="frame" x="0.0" y="0.0" width="341" height="17"/>
-                                                                                                <autoresizingMask key="autoresizingMask"/>
-                                                                                            </tableHeaderView>
-                                                                                        </scrollView>
-                                                                                        <customView fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="1330">
-                                                                                            <rect key="frame" x="20" y="20" width="343" height="25"/>
-                                                                                            <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMaxY="YES"/>
-                                                                                            <subviews>
-                                                                                                <button fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="1339">
-                                                                                                    <rect key="frame" x="2" y="1" width="23" height="23"/>
-                                                                                                    <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
-                                                                                                    <buttonCell key="cell" type="smallSquare" title="Gradient Button" bezelStyle="smallSquare" image="NSAddTemplate" imagePosition="only" alignment="center" state="on" imageScaling="proportionallyDown" inset="2" id="1340">
-                                                                                                        <behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/>
-                                                                                                        <font key="font" metaFont="system"/>
-                                                                                                    </buttonCell>
-                                                                                                    <connections>
-                                                                                                        <action selector="add:" target="1268" id="1355"/>
-                                                                                                        <binding destination="1268" name="enabled" keyPath="canAdd" id="1361"/>
-                                                                                                    </connections>
-                                                                                                </button>
-                                                                                                <button fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="1338">
-                                                                                                    <rect key="frame" x="24" y="1" width="23" height="23"/>
-                                                                                                    <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
-                                                                                                    <buttonCell key="cell" type="smallSquare" title="Gradient Button" bezelStyle="smallSquare" image="NSRemoveTemplate" imagePosition="only" alignment="center" state="on" imageScaling="proportionallyDown" inset="2" id="1341">
-                                                                                                        <behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/>
-                                                                                                        <font key="font" metaFont="system"/>
-                                                                                                    </buttonCell>
-                                                                                                    <connections>
-                                                                                                        <action selector="remove:" target="1268" id="1356"/>
-                                                                                                        <binding destination="1268" name="enabled" keyPath="canRemove" id="1362"/>
-                                                                                                    </connections>
-                                                                                                </button>
-                                                                                            </subviews>
                                                                                         </customView>
                                                                                     </subviews>
                                                                                 </customView>
@@ -1959,7 +1885,7 @@
                                     </subviews>
                                 </view>
                             </tabViewItem>
-                            <tabViewItem label="Blocking Apps" identifier="" id="LaA-9t-T00">
+                            <tabViewItem label="Blocking Apps" identifier="blockingApps" id="LaA-9t-T00">
                                 <view key="view" id="LaA-9t-T01">
                                     <rect key="frame" x="10" y="25" width="788" height="495"/>
                                     <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
@@ -2145,7 +2071,7 @@
                                     </subviews>
                                 </view>
                             </tabViewItem>
-                            <tabViewItem label="Uninstall" identifier="" id="281">
+                            <tabViewItem label="Uninstall" identifier="uninstall" id="281">
                                 <view key="view" id="282">
                                     <rect key="frame" x="10" y="25" width="788" height="495"/>
                                     <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
@@ -2279,7 +2205,7 @@
                                     </subviews>
                                 </view>
                             </tabViewItem>
-                            <tabViewItem label="Scripts" identifier="" id="275">
+                            <tabViewItem label="Scripts" identifier="scripts" id="275">
                                 <view key="view" id="276">
                                     <rect key="frame" x="10" y="25" width="788" height="495"/>
                                     <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
@@ -2790,7 +2716,7 @@
                                     </subviews>
                                 </view>
                             </tabViewItem>
-                            <tabViewItem label="Alerts" identifier="" id="w9o-Ma-miz">
+                            <tabViewItem label="Alerts" identifier="alerts" id="w9o-Ma-miz">
                                 <view key="view" id="iPQ-nD-n28">
                                     <rect key="frame" x="10" y="25" width="788" height="495"/>
                                     <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
@@ -3288,7 +3214,7 @@
                                     </subviews>
                                 </view>
                             </tabViewItem>
-                            <tabViewItem label="Advanced" identifier="" id="bjN-Np-0gb">
+                            <tabViewItem label="Advanced" identifier="advanced" id="bjN-Np-0gb">
                                 <view key="view" id="59J-BS-QgR">
                                     <rect key="frame" x="10" y="25" width="788" height="495"/>
                                     <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
@@ -3665,12 +3591,6 @@ Gw
             <connections>
                 <binding destination="-3" name="managedObjectContext" keyPath="delegate.managedObjectContext" id="1265"/>
                 <binding destination="367" name="contentSet" keyPath="selection.blockingApplications" id="1267"/>
-            </connections>
-        </arrayController>
-        <arrayController mode="entity" entityName="StringObject" automaticallyPreparesContent="YES" avoidsEmptySelection="NO" automaticallyRearrangesObjects="YES" id="1268" userLabel="Supported architectures">
-            <connections>
-                <binding destination="-3" name="managedObjectContext" keyPath="delegate.managedObjectContext" id="1269"/>
-                <binding destination="367" name="contentSet" keyPath="selection.supportedArchitectures" id="1271"/>
             </connections>
         </arrayController>
         <arrayController mode="entity" entityName="InstallerChoicesItem" automaticallyPreparesContent="YES" avoidsEmptySelection="NO" automaticallyRearrangesObjects="YES" id="1385" userLabel="Installer Choices">

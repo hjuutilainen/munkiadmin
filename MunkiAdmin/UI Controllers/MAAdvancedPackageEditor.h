@@ -14,6 +14,17 @@
 @class MARequestStringValueController;
 @class MAIconEditor;
 
+// Identifiers of the main tab view items, set in MAAdvancedPackageEditor.xib
+extern NSString * const MAPackageEditorTabBasicInfo;
+extern NSString * const MAPackageEditorTabContents;
+extern NSString * const MAPackageEditorTabRequirements;
+extern NSString * const MAPackageEditorTabInstallation;
+extern NSString * const MAPackageEditorTabBlockingApps;
+extern NSString * const MAPackageEditorTabUninstall;
+extern NSString * const MAPackageEditorTabScripts;
+extern NSString * const MAPackageEditorTabAlerts;
+extern NSString * const MAPackageEditorTabAdvanced;
+
 @interface MAAdvancedPackageEditor : NSWindowController <NSTableViewDataSource, NSTableViewDelegate, NSMenuDelegate, NSComboBoxDelegate> {
      
     NSUndoManager *undoManager;
@@ -38,6 +49,8 @@
 - (void)commitChangesToCurrentPackage;
 - (void)setDefaultValuesFromPackage:(PackageMO *)aPackage;
 - (void)beginEditSessionWithObject:(PackageMO *)aPackage delegate:(id)modalDelegate;
+// Opens the editor on the tab with the given identifier (MAPackageEditorTab...)
+- (void)beginEditSessionWithObject:(PackageMO *)aPackage delegate:(id)modalDelegate tabIdentifier:(NSString *)tabIdentifier;
 
 @property (weak) id delegate;
 @property (weak) PackageMO *pkginfoToEdit;
@@ -53,7 +66,7 @@
 @property (weak) IBOutlet NSTableView *itemsToCopyTableView;
 @property (weak) IBOutlet NSTableView *installerChoicesXMLTableView;
 @property (weak) IBOutlet NSTableView *blockingApplicationsTableView;
-@property (weak) IBOutlet NSTableView *supportedArchitecturesTableView;
+@property (weak) IBOutlet NSView *supportedArchitecturesContainer;
 @property (assign) IBOutlet NSTabViewItem *preinstallScriptTabViewItem;
 @property (assign) IBOutlet NSTextView *preinstallScriptTextView;
 @property (assign) IBOutlet NSTabViewItem *postinstallScriptTabViewItem;
@@ -80,7 +93,6 @@
 @property (weak) IBOutlet NSArrayController *requiresArrayController;
 @property (weak) IBOutlet NSArrayController *updateForArrayController;
 @property (weak) IBOutlet NSArrayController *blockingApplicationsArrayController;
-@property (weak) IBOutlet NSArrayController *supportedArchitecturesArrayController;
 @property (weak) IBOutlet NSArrayController *installerChoicesArrayController;
 @property (weak) IBOutlet NSArrayController *catalogInfosArrayController;
 @property (weak) IBOutlet NSArrayController *installerEnvironmentVariablesArrayController;
@@ -119,4 +131,7 @@
 @property (strong) NSArray     *installerTypes;
 @property (strong) NSArray     *iconNameSuggestions;
 
+
++ (NSArray *)knownOSVersions;
++ (NSArray *)availableIconNames;
 @end

@@ -12,6 +12,9 @@
 @class MAIconEditor;
 @class MAIconChooser;
 @class MAIconBatchExtractor;
+@class MAPackageInspector;
+@class CategoryMO;
+@class DeveloperMO;
 
 @interface MAPackagesView : NSViewController <NSMenuDelegate, NSTableViewDataSource, NSTableViewDelegate, NSOutlineViewDelegate> {
     
@@ -45,8 +48,6 @@
 @property (weak) IBOutlet NSMenu *developersSubMenu;
 @property (weak) IBOutlet NSMenu *iconSubMenu;
 @property (weak) IBOutlet NSMenu *catalogsSubMenu;
-@property (weak) IBOutlet NSPathControl *packageInfoPathControl;
-@property (weak) IBOutlet NSPathControl *installerItemPathControl;
 @property (weak) IBOutlet NSSearchField *packagesSearchField;
 
 @property (strong) NSPredicate *packagesMainFilterPredicate;
@@ -58,7 +59,14 @@
 @property (strong) MAIconEditor *iconEditor;
 @property (strong) MAIconChooser *iconChooser;
 @property (strong) MAIconBatchExtractor *iconBatchExtractor;
+@property (strong) MAPackageInspector *packageInspector;
 
 - (void)batchExtractIcons;
+
+// Batch edits on the selected packages, shared with the package inspector
+- (void)addSelectedPackagesToCategory:(CategoryMO *)category;
+- (void)createNewCategoryAndAddSelectedPackages;
+- (void)assignSelectedPackagesToDeveloper:(DeveloperMO *)developer;
+- (void)createNewDeveloperAndAssignSelectedPackages;
 
 @end

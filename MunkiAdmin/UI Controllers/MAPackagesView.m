@@ -17,6 +17,7 @@
 #import "MAIconEditor.h"
 #import "MAIconChooser.h"
 #import "MAIconBatchExtractor.h"
+#import "MAPackageInspector.h"
 #import "CocoaLumberjack.h"
 
 DDLogLevel ddLogLevel;
@@ -185,6 +186,26 @@ DDLogLevel ddLogLevel;
 	[self.middlePlaceHolder setFrame:centerFrame];
     [self.rightPlaceHolder setFrame:rightFrame];
     
+    /*
+     Right-hand inspector. The table cell nibs are loaded with this
+     controller as their owner, so awakeFromNib runs more than once:
+     only build the inspector the first time.
+     */
+    if (self.packageInspector == nil) {
+        self.packageInspector = [[MAPackageInspector alloc] initWithPackagesArrayController:self.packagesArrayController];
+        self.packageInspector.packagesView = self;
+        NSView *inspectorView = self.packageInspector.view;
+        inspectorView.frame = self.rightPlaceHolder.bounds;
+        inspectorView.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
+        [self.rightPlaceHolder addSubview:inspectorView];
+        
+        // Registered here so it only happens once, see above
+        [[NSNotificationCenter defaultCenter] addObserver:self
+                                                 selector:@selector(managedObjectContextObjectsDidChange:)
+                                                     name:NSManagedObjectContextObjectsDidChangeNotification
+                                                   object:nil];
+    }
+    
     self.categoriesSubMenu.delegate = self;
     self.developersSubMenu.delegate = self;
     self.iconSubMenu.delegate = self;
@@ -224,14 +245,6 @@ DDLogLevel ddLogLevel;
     sourceListMenu.delegate = self;
     sourceListMenu.autoenablesItems = NO;
     self.directoriesOutlineView.menu = sourceListMenu;
-    
-    /*
-     Set the target and action for path controls (pkginfo and installer item)
-     */
-    [self.packageInfoPathControl setTarget:self];
-    [self.packageInfoPathControl setAction:@selector(didSelectPathControlItem:)];
-    [self.installerItemPathControl setTarget:self];
-    [self.installerItemPathControl setAction:@selector(didSelectPathControlItem:)];
 }
 
 - (IBAction)editIconAction:(id)sender
@@ -559,6 +572,32 @@ DDLogLevel ddLogLevel;
         
     }
     [self.createNewDeveloperController setDefaultValues];
+}
+
+/*
+ Undo and redo restore a package info's catalog flag without going through
+ -[PackageInfoMO setIsEnabledForCatalog:], so the owning package never
+ reports its catalogs as changed and the catalogs column and inspector go
+ stale. Announce the change for every package whose package infos changed.
+ */
+- (void)managedObjectContextObjectsDidChange:(NSNotification *)notification
+{
+    // Background contexts post this on their own threads
+    if (![NSThread isMainThread]) return;
+    NSManagedObjectContext *mainContext = [(MAMunkiAdmin_AppDelegate *)[NSApp delegate] managedObjectContext];
+    if (notification.object != mainContext) return;
+    
+    NSMutableSet *packages = [NSMutableSet set];
+    for (id object in notification.userInfo[NSUpdatedObjectsKey]) {
+        if ([object isKindOfClass:[PackageInfoMO class]]) {
+            PackageMO *package = [(PackageInfoMO *)object package];
+            if (package) [packages addObject:package];
+        }
+    }
+    for (PackageMO *package in packages) {
+        [package willChangeValueForKey:@"catalogs"];
+        [package didChangeValueForKey:@"catalogs"];
+    }
 }
 
 - (IBAction)createNewCategoryAction:(id)sender
@@ -1438,19 +1477,6 @@ DDLogLevel ddLogLevel;
 
 #pragma mark -
 #pragma mark NSPathControl methods
-
-- (void)didSelectPathControlItem:(id)sender
-{
-    /*
-     User selected a path component from one of the path controls, show it in Finder.
-     */
-    NSPathControlItem *clickedItem = [(NSPathControl *)sender clickedPathItem];
-    NSURL *clickedURL = [clickedItem URL];
-    if (clickedURL != nil) {
-        [[NSWorkspace sharedWorkspace] selectFile:[clickedURL relativePath] inFileViewerRootedAtPath:@""];
-    }
-}
-
 
 # pragma mark -
 # pragma mark NSTableView delegates

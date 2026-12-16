@@ -12,5 +12,6 @@
 - (NSArray *)catalogStrings;
 - (NSString *)catalogsDescriptionString;
 - (NSString *)supportedArchitecturesDescriptionString;
+- (NSArray *)supportedArchitecturesStrings;
 
 @end
