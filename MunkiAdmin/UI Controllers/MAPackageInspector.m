@@ -32,6 +32,7 @@ static const CGFloat kLeadingInset = 16.0;
 static const CGFloat kTrailingInset = 12.0;
 static const CGFloat kLabelColumnWidth = 75.0;
 static const CGFloat kSectionSpacing = 14.0;
+static const CGFloat kSectionTitleSpacing = 8.0; // between a section title and its content
 static const CGFloat kBottomBarHeight = 44.0;
 
 // Checkbox lists scroll past about ten rows
@@ -75,13 +76,14 @@ static const CGFloat kChecklistMaxHeight = 170.0;
 
 // Field configuration
 @property (strong) NSMutableDictionary *fieldRows;
-@property (strong) NSView *quickEditTitleContainer;
-@property (strong) NSView *quickEditContainer;
 @property (strong) NSPopUpButton *actionPopUp;
 @property (strong) NSMutableDictionary *sectionContainers; // section key -> title and content containers
+@property (strong) NSMutableDictionary *sectionSeparators; // section key -> line above its title
 
 // Contents and file sections
 @property (strong) NSArray *contentsButtons;
+@property (strong) NSArray *contentsCountFields;
+@property (strong) NSArray *contentsArrowButtons;
 @property (strong) NSPathControl *pkginfoPathControl;
 @property (strong) NSTextField *pkginfoCreatedField;
 @property (strong) NSTextField *pkginfoModifiedField;
@@ -210,16 +212,12 @@ static const CGFloat kChecklistMaxHeight = 170.0;
 
     // Sections
     [self addSection:[self headerSection]];
-    self.quickEditTitleContainer = [self addSection:[self sectionTitleRow:NSLocalizedString(@"Quick Edit", @"Package inspector section")]];
-    self.quickEditContainer = [self addSection:[self quickEditSection]];
     self.sectionContainers = [NSMutableDictionary dictionary];
-    self.sectionContainers[@"quickEdit"] = @[self.quickEditTitleContainer, self.quickEditContainer];
-    self.sectionContainers[@"contents"] = @[[self addSection:[self sectionTitleRow:NSLocalizedString(@"Contents", @"Package inspector section")]],
-                                            [self addSection:[self contentsSection]]];
-    self.sectionContainers[@"pkginfo"] = @[[self addSection:[self sectionTitleRow:NSLocalizedString(@"Pkginfo", @"Package inspector section")]],
-                                           [self addSection:[self pkginfoSection]]];
-    self.sectionContainers[@"installer"] = @[[self addSection:[self sectionTitleRow:NSLocalizedString(@"Installer", @"Package inspector section")]],
-                                             [self addSection:[self installerSection]]];
+    self.sectionSeparators = [NSMutableDictionary dictionary];
+    [self addSectionWithKey:@"quickEdit" title:NSLocalizedString(@"Quick Edit", @"Package inspector section") content:[self quickEditSection]];
+    [self addSectionWithKey:@"contents" title:NSLocalizedString(@"Contents", @"Package inspector section") content:[self contentsSection]];
+    [self addSectionWithKey:@"pkginfo" title:NSLocalizedString(@"Pkginfo", @"Package inspector section") content:[self pkginfoSection]];
+    [self addSectionWithKey:@"installer" title:NSLocalizedString(@"Installer", @"Package inspector section") content:[self installerSection]];
     [self applyFieldVisibility];
 
     self.view = rootView;
@@ -278,29 +276,32 @@ static const CGFloat kChecklistMaxHeight = 170.0;
 }
 
 /*
- Section title followed by a separator line, same look as the old panel
+ Adds a titled section: the title (with the line separating it from the
+ section above) and the content, which hide together.
  */
-- (NSView *)sectionTitleRow:(NSString *)title
+- (void)addSectionWithKey:(NSString *)key title:(NSString *)title content:(NSView *)content
 {
+    NSBox *separator = [[NSBox alloc] init];
+    separator.boxType = NSBoxSeparator;
+
+    // Bold and secondary, like the section titles in Xcode's inspector
     NSTextField *label = [NSTextField labelWithString:title];
-    label.font = [NSFont systemFontOfSize:[NSFont smallSystemFontSize]];
-    [label setContentHuggingPriority:NSLayoutPriorityDefaultHigh forOrientation:NSLayoutConstraintOrientationHorizontal];
+    label.font = [NSFont boldSystemFontOfSize:[NSFont systemFontSize]];
+    label.textColor = [NSColor secondaryLabelColor];
 
-    NSBox *line = [[NSBox alloc] init];
-    line.boxType = NSBoxSeparator;
-    [line setContentHuggingPriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationHorizontal];
+    NSStackView *titleView = [NSStackView stackViewWithViews:@[separator, label]];
+    titleView.orientation = NSUserInterfaceLayoutOrientationVertical;
+    titleView.alignment = NSLayoutAttributeLeading;
+    titleView.spacing = kSectionSpacing;
+    [separator.widthAnchor constraintEqualToAnchor:titleView.widthAnchor].active = YES;
 
-    NSStackView *row = [NSStackView stackViewWithViews:@[label, line]];
-    row.orientation = NSUserInterfaceLayoutOrientationHorizontal;
-    row.alignment = NSLayoutAttributeCenterY;
-    row.spacing = 5.0;
-    return row;
+    NSView *titleContainer = [self addSection:titleView];
+    NSView *contentContainer = [self addSection:content];
+    [self.stackView setCustomSpacing:kSectionTitleSpacing afterView:titleContainer];
+    self.sectionContainers[key] = @[titleContainer, contentContainer];
+    self.sectionSeparators[key] = separator;
 }
 
-/*
- Counts of the package's list-type keys. Each one opens the package editor
- on the tab that edits it. Only usable with a single package selected.
- */
 /*
  Rows of the contents section: label, key path counted on the package and
  the editor tab that edits it. Same order as the editor's tabs and tables.
@@ -331,28 +332,59 @@ static const CGFloat kChecklistMaxHeight = 170.0;
     grid.columnSpacing = 4.0;
     grid.rowAlignment = NSGridRowAlignmentFirstBaseline;
 
+    // The arrow and count go in the label column and the name in the value
+    // column, so the names line up with the controls in the sections above.
+    // The arrow and the name both open the editor on the row's tab.
     NSMutableArray *buttons = [NSMutableArray array];
+    NSMutableArray *arrowButtons = [NSMutableArray array];
+    NSMutableArray *countFields = [NSMutableArray array];
     for (NSArray *row in [[self class] contentsRows]) {
-        NSButton *button = [NSButton buttonWithTitle:MAInspectorPlaceholder target:nil action:@selector(getInfoAction:)];
+        NSString *toolTip = [NSString stringWithFormat:NSLocalizedString(@"Edit %@", @"Package inspector count button tooltip"), [row[0] lowercaseString]];
+
+        NSButton *arrowButton = [NSButton buttonWithImage:[NSImage imageNamed:NSImageNameFollowLinkFreestandingTemplate] target:nil action:@selector(getInfoAction:)];
+        arrowButton.bordered = NO;
+        arrowButton.imageScaling = NSImageScaleProportionallyDown;
+        arrowButton.identifier = row[2]; // getInfoAction: opens the editor on this tab
+        arrowButton.toolTip = toolTip;
+        [arrowButtons addObject:arrowButton];
+
+        // At least two digits wide so the arrows line up for counts below
+        // 100; a longer count widens only its own row
+        NSTextField *countField = [NSTextField labelWithString:MAInspectorPlaceholder];
+        countField.font = [NSFont monospacedDigitSystemFontOfSize:[NSFont smallSystemFontSize] weight:NSFontWeightRegular];
+        countField.alignment = NSTextAlignmentRight;
+        CGFloat twoDigitWidth = ceil([@"88" sizeWithAttributes:@{NSFontAttributeName: countField.font}].width) + 4.0; // + label padding
+        [countField.widthAnchor constraintGreaterThanOrEqualToConstant:twoDigitWidth].active = YES;
+        [countField setContentHuggingPriority:NSLayoutPriorityRequired forOrientation:NSLayoutConstraintOrientationHorizontal];
+        [countFields addObject:countField];
+
+        NSStackView *countStack = [NSStackView stackViewWithViews:@[arrowButton, countField]];
+        countStack.orientation = NSUserInterfaceLayoutOrientationHorizontal;
+        countStack.alignment = NSLayoutAttributeCenterY;
+        countStack.spacing = 0.0;
+
+        NSButton *button = [NSButton buttonWithTitle:row[0] target:nil action:@selector(getInfoAction:)];
         button.bordered = NO;
         button.controlSize = NSControlSizeRegular;
-        button.font = [NSFont monospacedDigitSystemFontOfSize:[NSFont smallSystemFontSize] weight:NSFontWeightRegular];
-        button.image = [NSImage imageNamed:NSImageNameFollowLinkFreestandingTemplate];
-        button.imagePosition = NSImageTrailing;
-        button.imageScaling = NSImageScaleProportionallyDown;
+        button.font = [NSFont systemFontOfSize:[NSFont smallSystemFontSize]];
         button.alignment = NSTextAlignmentLeft;
-        button.identifier = row[2]; // getInfoAction: opens the editor on this tab
-        button.toolTip = [NSString stringWithFormat:NSLocalizedString(@"Edit %@", @"Package inspector count button tooltip"), [row[0] lowercaseString]];
+        button.identifier = row[2];
+        button.toolTip = toolTip;
         [buttons addObject:button];
 
-        [grid addRowWithViews:@[[self quickEditLabel:row[0]], button]];
+        [grid addRowWithViews:@[countStack, button]];
     }
     self.contentsButtons = buttons;
+    self.contentsArrowButtons = arrowButtons;
+    self.contentsCountFields = countFields;
 
     NSGridColumn *labelColumn = [grid columnAtIndex:0];
     labelColumn.xPlacement = NSGridCellPlacementTrailing;
     labelColumn.width = kLabelColumnWidth - 2.0;
     [grid columnAtIndex:1].xPlacement = NSGridCellPlacementLeading;
+    // Centered rather than on the baseline: the arrow has no text
+    grid.rowAlignment = NSGridRowAlignmentNone;
+    grid.yPlacement = NSGridCellPlacementCenter;
 
     return grid;
 }
@@ -451,9 +483,20 @@ static const CGFloat kChecklistMaxHeight = 170.0;
 
     [[[self class] contentsRows] enumerateObjectsUsingBlock:^(NSArray *row, NSUInteger idx, BOOL *stop) {
         NSButton *button = self.contentsButtons[idx];
-        id count = [package valueForKeyPath:row[1]];
-        button.title = (count != nil) ? [count description] : MAInspectorPlaceholder;
+        NSTextField *countField = self.contentsCountFields[idx];
+        NSNumber *count = [package valueForKeyPath:row[1]];
+        countField.stringValue = (count != nil) ? [count description] : MAInspectorPlaceholder;
+        // Empty lists recede so the ones with items stand out
+        BOOL hasItems = (count.integerValue > 0);
+        countField.textColor = hasItems ? [NSColor labelColor] : [NSColor tertiaryLabelColor];
+        // A custom title color doesn't dim when the button is disabled
+        NSColor *titleColor = (package == nil) ? [NSColor disabledControlTextColor] : (hasItems ? [NSColor labelColor] : [NSColor secondaryLabelColor]);
+        button.attributedTitle = [[NSAttributedString alloc] initWithString:row[0] attributes:@{
+            NSFontAttributeName: button.font,
+            NSForegroundColorAttributeName: titleColor,
+        }];
         button.enabled = (package != nil);
+        [self.contentsArrowButtons[idx] setEnabled:(package != nil)];
     }];
 
     NSURL *pkginfoURL = package.packageInfoURL;
@@ -591,13 +634,13 @@ static const CGFloat kChecklistMaxHeight = 170.0;
     self.catalogsStack = [self checklistStack];
     self.addCatalogButton = [self checklistAddButtonWithAction:@selector(newCatalogAction:)];
     self.addCatalogButton.toolTip = NSLocalizedString(@"New catalog with the selected packages", @"Package inspector tooltip");
-    NSView *catalogsList = [self checklistWithTitle:NSLocalizedString(@"Catalogs", @"Package inspector row") stack:self.catalogsStack addButton:self.addCatalogButton];
+    NSView *catalogsList = [self checklistWithStack:self.catalogsStack addButton:self.addCatalogButton];
 
     self.architecturesStack = [self checklistStack];
     self.architecturesStack.toolTip = NSLocalizedString(@"With no architecture checked the package installs on any architecture", @"Package inspector tooltip");
     self.addArchitectureButton = [self checklistAddButtonWithAction:@selector(addArchitectureAction:)];
     self.addArchitectureButton.toolTip = NSLocalizedString(@"Add an architecture to the selected packages", @"Package inspector tooltip");
-    NSView *architecturesList = [self checklistWithTitle:NSLocalizedString(@"Architectures", @"Package inspector row") stack:self.architecturesStack addButton:self.addArchitectureButton];
+    NSView *architecturesList = [self checklistWithStack:self.architecturesStack addButton:self.addArchitectureButton];
 
     NSGridView *grid = [NSGridView gridViewWithNumberOfColumns:2 rows:0];
     grid.rowSpacing = 6.0;
@@ -605,11 +648,11 @@ static const CGFloat kChecklistMaxHeight = 170.0;
     grid.rowAlignment = NSGridRowAlignmentFirstBaseline;
 
     // Rows in the order of +fieldDefinitions
-    rowViews[@"catalogs"] = @[catalogsList, [NSGridCell emptyContentView]];
+    rowViews[@"catalogs"] = @[[self checklistLabel:NSLocalizedString(@"Catalogs", @"Package inspector row")], catalogsList];
     rowViews[@"category"] = @[[self quickEditLabel:NSLocalizedString(@"Category", @"Package inspector row")], self.categoryPopUp];
     rowViews[@"developer"] = @[[self quickEditLabel:NSLocalizedString(@"Developer", @"Package inspector row")], self.developerPopUp];
     rowViews[@"restartAction"] = @[[self quickEditLabel:NSLocalizedString(@"Restart action", @"Package inspector row")], self.restartActionPopUp];
-    rowViews[@"architectures"] = @[architecturesList, [NSGridCell emptyContentView]];
+    rowViews[@"architectures"] = @[[self checklistLabel:NSLocalizedString(@"Architectures", @"Package inspector row")], architecturesList];
     self.fieldRows = [NSMutableDictionary dictionary];
     for (NSArray *definition in [[self class] fieldDefinitions]) {
         NSString *fieldKey = definition[0];
@@ -624,15 +667,12 @@ static const CGFloat kChecklistMaxHeight = 170.0;
     for (NSButton *checkbox in self.boolCheckboxes.allValues) {
         [grid cellForView:checkbox].xPlacement = NSGridCellPlacementLeading;
     }
-    // The lists span both columns
+    // The lists line up with the other controls; their labels sit at the
+    // top, next to the first checkbox
     for (NSView *list in @[catalogsList, architecturesList]) {
         NSGridRow *row = [grid cellForView:list].row;
-        NSInteger rowIndex = [grid indexOfRow:row];
-        [grid mergeCellsInHorizontalRange:NSMakeRange(0, 2) verticalRange:NSMakeRange((NSUInteger)rowIndex, 1)];
-        NSGridCell *cell = [grid cellForView:list];
-        cell.xPlacement = NSGridCellPlacementFill;
-        cell.rowAlignment = NSGridRowAlignmentNone;
-        cell.yPlacement = NSGridCellPlacementTop;
+        row.rowAlignment = NSGridRowAlignmentNone;
+        row.yPlacement = NSGridCellPlacementTop;
     }
 
     return grid;
@@ -673,15 +713,31 @@ static const CGFloat kChecklistMaxHeight = 170.0;
 }
 
 /*
- A row title above a bordered box holding the checkboxes, with a bar
- for the "+" button along the bottom of the box
+ Row label for a checkbox list, lowered to line up with the first
+ checkbox inside the list's border and inset
  */
-- (NSView *)checklistWithTitle:(NSString *)title stack:(NSStackView *)stack addButton:(NSButton *)addButton
+- (NSView *)checklistLabel:(NSString *)title
 {
-    NSTextField *label = [NSTextField labelWithString:title];
+    NSTextField *label = [self quickEditLabel:title];
     label.translatesAutoresizingMaskIntoConstraints = NO;
-    label.font = [NSFont systemFontOfSize:[NSFont smallSystemFontSize]];
+    NSView *container = [[NSView alloc] init];
+    container.translatesAutoresizingMaskIntoConstraints = NO;
+    [container addSubview:label];
+    [NSLayoutConstraint activateConstraints:@[
+        [label.topAnchor constraintEqualToAnchor:container.topAnchor constant:7.0],
+        [label.leadingAnchor constraintGreaterThanOrEqualToAnchor:container.leadingAnchor],
+        [label.trailingAnchor constraintEqualToAnchor:container.trailingAnchor],
+        [label.bottomAnchor constraintEqualToAnchor:container.bottomAnchor],
+    ]];
+    return container;
+}
 
+/*
+ A bordered box holding the checkboxes, with a bar for the "+" button
+ along the bottom of the box
+ */
+- (NSView *)checklistWithStack:(NSStackView *)stack addButton:(NSButton *)addButton
+{
     NSBox *box = [[NSBox alloc] init];
     box.translatesAutoresizingMaskIntoConstraints = NO;
     box.boxType = NSBoxCustom;
@@ -720,20 +776,7 @@ static const CGFloat kChecklistMaxHeight = 170.0;
     [content addSubview:barLine];
     [content addSubview:addButton];
 
-    NSView *container = [[NSView alloc] init];
-    container.translatesAutoresizingMaskIntoConstraints = NO;
-    [container addSubview:label];
-    [container addSubview:box];
-
     [NSLayoutConstraint activateConstraints:@[
-        [label.topAnchor constraintEqualToAnchor:container.topAnchor],
-        [label.leadingAnchor constraintEqualToAnchor:container.leadingAnchor],
-        [label.trailingAnchor constraintLessThanOrEqualToAnchor:container.trailingAnchor],
-
-        [box.topAnchor constraintEqualToAnchor:label.bottomAnchor constant:4.0],
-        [box.leadingAnchor constraintEqualToAnchor:container.leadingAnchor],
-        [box.trailingAnchor constraintEqualToAnchor:container.trailingAnchor],
-        [box.bottomAnchor constraintEqualToAnchor:container.bottomAnchor],
 
         [scrollView.topAnchor constraintEqualToAnchor:content.topAnchor],
         [scrollView.leadingAnchor constraintEqualToAnchor:content.leadingAnchor],
@@ -760,7 +803,7 @@ static const CGFloat kChecklistMaxHeight = 170.0;
         [addButton.heightAnchor constraintEqualToConstant:18.0],
         [addButton.bottomAnchor constraintEqualToAnchor:content.bottomAnchor constant:-2.0],
     ]];
-    return container;
+    return box;
 }
 
 /*
@@ -1514,19 +1557,26 @@ static const CGFloat kChecklistMaxHeight = 170.0;
 
 /*
  Hides the sections the user turned off. Quick edit is also hidden, title
- included, when no fields are chosen.
+ included, when no fields are chosen. Lines go between visible sections
+ only, so the first visible one has none above it.
  */
 - (void)applySectionVisibility
 {
     NSArray *hiddenKeys = [self hiddenSectionKeys];
     BOOL noFields = ([self visibleFieldKeys].count == 0);
-    [self.sectionContainers enumerateKeysAndObjectsUsingBlock:^(NSString *key, NSArray *containers, BOOL *stop) {
+    BOOL isFirstVisible = YES;
+    for (NSArray *definition in [[self class] sectionDefinitions]) {
+        NSString *key = definition[0];
         BOOL hidden = [hiddenKeys containsObject:key];
         if ([key isEqualToString:@"quickEdit"] && noFields) hidden = YES;
-        for (NSView *container in containers) {
+        for (NSView *container in self.sectionContainers[key]) {
             container.hidden = hidden;
         }
-    }];
+        if (!hidden) {
+            [self.sectionSeparators[key] setHidden:isFirstVisible];
+            isFirstVisible = NO;
+        }
+    }
 }
 
 - (void)toggleSectionAction:(NSMenuItem *)sender
