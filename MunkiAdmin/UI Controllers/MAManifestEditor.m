@@ -640,12 +640,14 @@ NSString *MAConditionalItemType = @"ConditionalItemType";
 {
     DDLogVerbose(@"%@", NSStringFromSelector(_cmd));
     
-    [self.window beginSheet:[self.predicateEditor window] completionHandler:^(NSModalResponse returnCode) {
-        [self newPredicateSheetDidEnd:self.predicateEditor returnCode:returnCode object:nil];
-    }];
-    
+    // Load the window before touching its outlets
+    NSWindow *sheet = [self.predicateEditor window];
     self.predicateEditor.conditionToEdit = nil;
     [self.predicateEditor resetPredicateToDefault];
+    
+    [self.window beginSheet:sheet completionHandler:^(NSModalResponse returnCode) {
+        [self newPredicateSheetDidEnd:self.predicateEditor returnCode:returnCode object:nil];
+    }];
 }
 
 - (IBAction)editConditionalItemAction:(id)sender
@@ -653,34 +655,33 @@ NSString *MAConditionalItemType = @"ConditionalItemType";
     DDLogVerbose(@"%@", NSStringFromSelector(_cmd));
     
     ConditionalItemMO *selectedCondition = [[self.conditionsTreeController selectedObjects] lastObject];
+    if (selectedCondition == nil) return;
+    
+    /*
+     Set up the editor completely before showing the sheet, and show it
+     in exactly one place. Loading a condition the visual editor has no
+     row templates for throws, and showing the sheet before that left a
+     second sheet session open that nothing ever ended (issue #230).
+     */
+    NSWindow *sheet = [self.predicateEditor window];
+    self.predicateEditor.conditionToEdit = selectedCondition;
     
     @try {
         NSPredicate *predicateToEdit = [NSPredicate predicateWithFormat:selectedCondition.munki_condition];
-        if (predicateToEdit != nil) {
-            [self.window beginSheet:[self.predicateEditor window] completionHandler:^(NSModalResponse returnCode) {
-                [self editPredicateSheetDidEnd:self.predicateEditor returnCode:returnCode object:nil];
-            }];
-            
-            self.predicateEditor.conditionToEdit = selectedCondition;
-            self.predicateEditor.customPredicateString = selectedCondition.munki_condition;
-            self.predicateEditor.predicateEditor.objectValue = [NSPredicate predicateWithFormat:selectedCondition.munki_condition];
-        }
+        self.predicateEditor.predicateEditor.objectValue = predicateToEdit;
+        self.predicateEditor.customPredicateString = selectedCondition.munki_condition;
+        [self.predicateEditor.tabView selectTabViewItem:self.predicateEditor.predicateEditorTabViewItem];
     }
     @catch (NSException *exception) {
         DDLogError(@"Caught exception while trying to open predicate editor: %@ - %@. This usually means that the predicate is valid but the editor can not edit it. Showing the text field editor instead...", exception.name, exception.reason);
-        [self.window beginSheet:[self.predicateEditor window] completionHandler:^(NSModalResponse returnCode) {
-            [self editPredicateSheetDidEnd:self.predicateEditor returnCode:returnCode object:nil];
-        }];
-        
         [self.predicateEditor resetPredicateToDefault];
-        self.predicateEditor.conditionToEdit = selectedCondition;
         self.predicateEditor.customPredicateString = selectedCondition.munki_condition;
-        [self.predicateEditor.tabView selectTabViewItemAtIndex:1];
-    }
-    @finally {
-        
+        [self.predicateEditor.tabView selectTabViewItem:self.predicateEditor.customTabViewItem];
     }
     
+    [self.window beginSheet:sheet completionHandler:^(NSModalResponse returnCode) {
+        [self editPredicateSheetDidEnd:self.predicateEditor returnCode:returnCode object:nil];
+    }];
 }
 
 - (IBAction)removeConditionalItemAction:(id)sender
