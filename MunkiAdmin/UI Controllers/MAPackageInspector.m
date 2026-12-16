@@ -9,6 +9,7 @@
 #import "MAMunkiAdmin_AppDelegate.h"
 #import "MAPackagesView.h"
 #import "MAMunkiRepositoryManager.h"
+#import "MARequestStringValueController.h"
 
 static void *MAPackageInspectorSelectionContext = &MAPackageInspectorSelectionContext;
 static void *MAPackageInspectorQuickEditContext = &MAPackageInspectorQuickEditContext;
@@ -61,7 +62,9 @@ static const CGFloat kBottomBarHeight = 44.0;
 @property (strong) NSPopUpButton *restartActionPopUp;
 @property (strong) NSStackView *catalogsStack;
 @property (copy) NSArray *catalogObjects;
-@property (strong) NSArray *architectureCheckboxes;
+@property (strong) NSStackView *architecturesStack;
+@property (strong) MARequestStringValueController *requestArchitectureController;
+@property (strong) NSButton *addArchitectureButton;
 
 // Field configuration
 @property (strong) NSMutableDictionary *fieldRows;
@@ -546,15 +549,6 @@ static const CGFloat kBottomBarHeight = 44.0;
     return @[@"RequireLogout", @"RecommendRestart", @"RequireRestart", @"RequireShutdown"];
 }
 
-/*
- Architectures offered as checkboxes. Others a package lists are kept
- as they are.
- */
-+ (NSArray *)knownArchitectures
-{
-    return @[@"arm64", @"x86_64"];
-}
-
 - (NSView *)quickEditSection
 {
     NSFont *smallFont = [NSFont systemFontOfSize:[NSFont smallSystemFontSize]];
@@ -614,16 +608,24 @@ static const CGFloat kBottomBarHeight = 44.0;
     self.catalogsStack.alignment = NSLayoutAttributeLeading;
     self.catalogsStack.spacing = 2.0;
 
-    NSMutableArray *architectureCheckboxes = [NSMutableArray array];
-    for (NSString *architecture in [[self class] knownArchitectures]) {
-        NSButton *checkbox = [self quickEditCheckbox:architecture action:@selector(architectureAction:)];
-        [architectureCheckboxes addObject:checkbox];
-    }
-    self.architectureCheckboxes = architectureCheckboxes;
-    NSStackView *architecturesStack = [NSStackView stackViewWithViews:architectureCheckboxes];
-    architecturesStack.orientation = NSUserInterfaceLayoutOrientationHorizontal;
-    architecturesStack.spacing = 8.0;
-    architecturesStack.toolTip = NSLocalizedString(@"With no architecture checked the package installs on any architecture", @"Package inspector tooltip");
+    // One checkbox per architecture the repository uses, rebuilt when that
+    // set changes, followed by a button for adding a new one
+    self.architecturesStack = [[NSStackView alloc] init];
+    self.architecturesStack.orientation = NSUserInterfaceLayoutOrientationVertical;
+    self.architecturesStack.alignment = NSLayoutAttributeLeading;
+    self.architecturesStack.spacing = 2.0;
+    self.architecturesStack.toolTip = NSLocalizedString(@"With no architecture checked the package installs on any architecture", @"Package inspector tooltip");
+
+    NSButton *addArchitectureButton = [NSButton buttonWithTitle:NSLocalizedString(@"Add...", @"Package inspector button") target:self action:@selector(addArchitectureAction:)];
+    addArchitectureButton.controlSize = NSControlSizeSmall;
+    addArchitectureButton.font = [NSFont systemFontOfSize:[NSFont smallSystemFontSize]];
+    addArchitectureButton.toolTip = NSLocalizedString(@"Add an architecture to the selected packages", @"Package inspector tooltip");
+    self.addArchitectureButton = addArchitectureButton;
+
+    NSStackView *architecturesSection = [NSStackView stackViewWithViews:@[self.architecturesStack, addArchitectureButton]];
+    architecturesSection.orientation = NSUserInterfaceLayoutOrientationVertical;
+    architecturesSection.alignment = NSLayoutAttributeLeading;
+    architecturesSection.spacing = 4.0;
 
     NSGridView *grid = [NSGridView gridViewWithNumberOfColumns:2 rows:0];
     grid.rowSpacing = 6.0;
@@ -635,7 +637,7 @@ static const CGFloat kBottomBarHeight = 44.0;
     rowViews[@"category"] = @[[self quickEditLabel:NSLocalizedString(@"Category", @"Package inspector row")], self.categoryPopUp];
     rowViews[@"developer"] = @[[self quickEditLabel:NSLocalizedString(@"Developer", @"Package inspector row")], self.developerPopUp];
     rowViews[@"restartAction"] = @[[self quickEditLabel:NSLocalizedString(@"Restart action", @"Package inspector row")], self.restartActionPopUp];
-    rowViews[@"architectures"] = @[[self quickEditLabel:NSLocalizedString(@"Architectures", @"Package inspector row")], architecturesStack];
+    rowViews[@"architectures"] = @[[self quickEditLabel:NSLocalizedString(@"Architectures", @"Package inspector row")], architecturesSection];
     self.fieldRows = [NSMutableDictionary dictionary];
     for (NSArray *definition in [[self class] fieldDefinitions]) {
         NSString *fieldKey = definition[0];
@@ -651,7 +653,7 @@ static const CGFloat kBottomBarHeight = 44.0;
         [grid cellForView:checkbox].xPlacement = NSGridCellPlacementLeading;
     }
     [grid cellForView:self.catalogsStack].xPlacement = NSGridCellPlacementLeading;
-    [grid cellForView:architecturesStack].xPlacement = NSGridCellPlacementLeading;
+    [grid cellForView:architecturesSection].xPlacement = NSGridCellPlacementLeading;
 
     return grid;
 }
@@ -751,7 +753,9 @@ static const CGFloat kBottomBarHeight = 44.0;
     }];
 
     // Architectures
-    for (NSButton *checkbox in self.architectureCheckboxes) {
+    [self rebuildArchitectureCheckboxesIfNeeded];
+    self.addArchitectureButton.enabled = hasSelection;
+    for (NSButton *checkbox in self.architecturesStack.arrangedSubviews) {
         NSUInteger supportedCount = 0;
         for (PackageMO *package in selectedPackages) {
             if ([[package supportedArchitecturesStrings] containsObject:checkbox.title]) supportedCount++;
@@ -1062,6 +1066,56 @@ static const CGFloat kBottomBarHeight = 44.0;
 # pragma mark Architectures
 
 /*
+ Architectures always offered, whether or not a package lists them
+ */
++ (NSArray *)standardArchitectures
+{
+    return @[@"arm64", @"x86_64"];
+}
+
+/*
+ The standard architectures plus any other a package in the repository
+ lists, sorted. Matched by relationship, not typeString: the scanner,
+ the assimilator and the editor each tag these items differently. Items
+ the package editor removed but did not delete have no package and are
+ left out.
+ */
+- (NSArray *)repositoryArchitectures
+{
+    NSMutableSet *titles = [NSMutableSet setWithArray:[[self class] standardArchitectures]];
+    NSManagedObjectContext *moc = self.packagesArrayController.managedObjectContext;
+    if (moc) {
+        NSFetchRequest *fetchRequest = [NSFetchRequest fetchRequestWithEntityName:@"StringObject"];
+        fetchRequest.predicate = [NSPredicate predicateWithFormat:@"supportedArchitectureReference != nil"];
+        NSArray *results = [moc executeFetchRequest:fetchRequest error:nil];
+        for (StringObjectMO *item in results) {
+            if (item.title.length > 0) [titles addObject:item.title];
+        }
+    }
+    return [titles.allObjects sortedArrayUsingSelector:@selector(localizedStandardCompare:)];
+}
+
+/*
+ Recreates the architecture checkboxes when the set of architectures the
+ repository uses changed since the last refresh. Unchecking the last
+ package that lists a non-standard architecture removes its checkbox.
+ */
+- (void)rebuildArchitectureCheckboxesIfNeeded
+{
+    NSArray *architectures = [self repositoryArchitectures];
+    NSArray *currentTitles = [self.architecturesStack.arrangedSubviews valueForKey:@"title"];
+    if ([architectures isEqualToArray:currentTitles]) return;
+
+    for (NSView *view in [self.architecturesStack.arrangedSubviews copy]) {
+        [self.architecturesStack removeView:view];
+    }
+    for (NSString *architecture in architectures) {
+        NSButton *checkbox = [self quickEditCheckbox:architecture action:@selector(architectureAction:)];
+        [self.architecturesStack addArrangedSubview:checkbox];
+    }
+}
+
+/*
  Adds or removes an architecture from supported_architectures. Returns
  YES if the package changed.
  */
@@ -1105,6 +1159,39 @@ static const CGFloat kBottomBarHeight = 44.0;
     [self applyToSelectedPackages:^BOOL(PackageMO *package) {
         return [self setPackage:package architecture:architecture supported:supported];
     } actionName:NSLocalizedString(@"Set Architectures", @"Undo action name")];
+    [self refreshQuickEdit];
+}
+
+/*
+ Asks for an architecture name and adds it to every selected package
+ */
+- (void)addArchitectureAction:(id)sender
+{
+    if (self.packagesArrayController.selectedObjects.count == 0) return;
+    if (self.requestArchitectureController == nil) {
+        self.requestArchitectureController = [[MARequestStringValueController alloc] initWithWindowNibName:@"MARequestStringValueController"];
+    }
+    MARequestStringValueController *controller = self.requestArchitectureController;
+    [controller setDefaultValues];
+    controller.windowTitleText = NSLocalizedString(@"Add Architecture", @"Package inspector add architecture window title");
+    controller.titleText = NSLocalizedString(@"Add Architecture", @"Package inspector add architecture title");
+    controller.okButtonTitle = NSLocalizedString(@"Add", @"Package inspector add architecture button");
+    controller.labelText = NSLocalizedString(@"Name:", @"Package inspector add architecture label");
+    controller.descriptionText = NSLocalizedString(@"Enter an architecture to add to the supported architectures of the selected packages, for example arm64 or x86_64.", @"Package inspector add architecture description");
+    NSInteger result = [NSApp runModalForWindow:controller.window];
+    NSString *architecture = [controller.stringValue stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    [controller setDefaultValues];
+    if (result != NSModalResponseOK) return;
+
+    // Munki compares the name to the machine's architecture, so spaces
+    // inside it can never match
+    if (architecture.length == 0 || [architecture rangeOfCharacterFromSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]].location != NSNotFound) {
+        NSBeep();
+        return;
+    }
+    [self applyToSelectedPackages:^BOOL(PackageMO *package) {
+        return [self setPackage:package architecture:architecture supported:YES];
+    } actionName:NSLocalizedString(@"Add Architecture", @"Undo action name")];
     [self refreshQuickEdit];
 }
 
