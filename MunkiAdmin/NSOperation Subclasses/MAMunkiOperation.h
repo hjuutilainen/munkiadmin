@@ -22,6 +22,8 @@
 
 // YES once the delegate has been given the result. Set on the main thread.
 @property (readonly) BOOL didDeliverResult;
+// What makepkginfo reported, if it failed
+@property (readonly, copy) NSString *errorOutput;
 @property (strong) NSString *command;
 @property (strong) NSURL *targetURL;
 @property (strong) NSArray *arguments;
@@ -36,6 +38,7 @@
 
 // Returns NO if the pkginfo was not added to the repository
 - (BOOL)makepkginfoDidFinish:(NSDictionary *)pkginfoPlist;
+- (void)makepkginfoDidFail:(MAMunkiOperation *)operation;
 - (void)installsItemDidFinish:(NSDictionary *)pkginfoPlist;
 
 @end
