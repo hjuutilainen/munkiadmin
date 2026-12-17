@@ -2054,6 +2054,30 @@ DDLogLevel ddLogLevel;
     }
 }
 
+/*
+ The package editor writes to the package on every keystroke. Lists sorted
+ or filtered by the edited value would rearrange and rebuild their visible
+ rows each time, which makes typing lag. They are paused while the editor
+ is open and rearranged once when it closes.
+ */
+- (void)setPackageListsRearrangeAutomatically:(BOOL)rearrange
+{
+    NSArray *controllers = @[[self.packagesViewController packagesArrayController],
+                             self.allPackagesArrayController,
+                             self.packageInfosArrayController];
+    for (NSArrayController *controller in controllers) {
+        [controller setAutomaticallyRearrangesObjects:rearrange];
+        if (!rearrange) continue;
+        
+        // Turning it back on has rearranged the list in practice, but that
+        // isn't documented. Rebuilding is slow, so only do it if needed.
+        NSArray *rearrangedObjects = [controller arrangeObjects:[controller content]];
+        if (![rearrangedObjects isEqualToArray:[controller arrangedObjects]]) {
+            [controller rearrangeObjects];
+        }
+    }
+}
+
 - (IBAction)getInfoAction:(id)sender
 {
     DDLogVerbose(@"%@", NSStringFromSelector(_cmd));
@@ -2074,7 +2098,14 @@ DDLogLevel ddLogLevel;
         if ([sender isKindOfClass:[NSButton class]]) {
             tabIdentifier = [(NSButton *)sender identifier];
         }
-        [advancedPackageEditor beginEditSessionWithObject:object delegate:self tabIdentifier:tabIdentifier];
+        [self setPackageListsRearrangeAutomatically:NO];
+        @try {
+            // Returns when the editor is closed
+            [advancedPackageEditor beginEditSessionWithObject:object delegate:self tabIdentifier:tabIdentifier];
+        }
+        @finally {
+            [self setPackageListsRearrangeAutomatically:YES];
+        }
     } else if (self.currentWholeView == [self.manifestsViewController view]) {
         [self.manifestsViewController openEditorForAllSelectedManifests];
     }
