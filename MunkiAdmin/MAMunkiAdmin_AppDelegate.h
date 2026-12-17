@@ -79,6 +79,7 @@
 @property (strong) NSArray *defaultRepoContents;
 @property (strong) NSDate *repoScanStartTime;
 @property BOOL repoScanCancelled;
+@property BOOL importInProgress;
 @property (strong) NSOperationQueue *operationQueue;
 @property BOOL queueIsRunning;
 @property double subProgress;

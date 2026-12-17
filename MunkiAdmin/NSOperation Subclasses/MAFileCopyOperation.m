@@ -34,6 +34,11 @@ DDLogLevel ddLogLevel;
 
 
 -(void)main {
+	// The pkginfo for this file was not added to the repository
+	for (NSOperation *dependency in self.dependencies) {
+		if (dependency.isCancelled) return;
+	}
+	
 	@try {
 		@autoreleasepool {
             /*

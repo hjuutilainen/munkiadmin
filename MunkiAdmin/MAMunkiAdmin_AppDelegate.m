@@ -995,6 +995,8 @@ DDLogLevel ddLogLevel;
         return;
     }
     
+    [self beginImportWithoutUndo];
+    
     /*
      Rescan the main pkginfo dir for any newly created directories
      */
@@ -1017,6 +1019,7 @@ DDLogLevel ddLogLevel;
      Check if we successfully wrote everything
      */
     if (!wroteAll) {
+        [self endImportWithoutUndo];
         return;
     }
     
@@ -1029,7 +1032,7 @@ DDLogLevel ddLogLevel;
     
     // Create a block operation to re-enable bindings
     NSBlockOperation *enableBindingsOp = [NSBlockOperation blockOperationWithBlock:^{
-        [self performSelectorOnMainThread:@selector(enableAllBindings) withObject:nil waitUntilDone:YES];
+        [self performSelectorOnMainThread:@selector(finishImport) withObject:nil waitUntilDone:YES];
     }];
     [enableBindingsOp addDependency:packageRelationships];
     [self.operationQueue addOperation:enableBindingsOp];
@@ -1348,27 +1351,51 @@ DDLogLevel ddLogLevel;
 }
 
 /*
- Cancels running makepkginfo and copying installer items, but not the scans
- and bindings operations queued after them. Those link the packages already
- added and reconnect the lists.
+ Cancels running makepkginfo, but not the scans and bindings operations
+ queued after it. Those link the packages already added and reconnect the
+ lists. An installer item is copied only if its pkginfo has been written,
+ MAFileCopyOperation checks that itself.
  */
 - (void)cancelUnfinishedImports
 {
-    NSArray *operations = self.operationQueue.operations;
-    
-    for (NSOperation *operation in operations) {
+    for (NSOperation *operation in self.operationQueue.operations) {
         if ([operation isKindOfClass:[MAMunkiOperation class]] && ![(MAMunkiOperation *)operation didDeliverResult]) {
             [operation cancel];
         }
     }
+}
+
+# pragma mark - Undo registration during imports
+
+/*
+ Adding files to the repository can't be undone, so the objects created for
+ them must not end up in the undo history. Undoing an import would remove
+ the objects but leave the files on disk.
+ */
+- (void)beginImportWithoutUndo
+{
+    if (self.importInProgress) return;
     
-    // Once its pkginfo has been written, the installer item has to follow
-    for (NSOperation *operation in operations) {
-        if (![operation isKindOfClass:[MAFileCopyOperation class]]) continue;
-        for (NSOperation *dependency in operation.dependencies) {
-            if (dependency.isCancelled) [operation cancel];
-        }
-    }
+    // Register the changes made before the import
+    [self.managedObjectContext processPendingChanges];
+    [[self.managedObjectContext undoManager] disableUndoRegistration];
+    self.importInProgress = YES;
+}
+
+- (void)endImportWithoutUndo
+{
+    // Already ended if a repository scan was canceled meanwhile
+    if (!self.importInProgress) return;
+    
+    [self.managedObjectContext processPendingChanges];
+    [[self.managedObjectContext undoManager] enableUndoRegistration];
+    self.importInProgress = NO;
+}
+
+- (void)finishImport
+{
+    [self enableAllBindings];
+    [self endImportWithoutUndo];
 }
 
 # pragma mark - Modifying manifests
@@ -1446,6 +1473,8 @@ DDLogLevel ddLogLevel;
 
     if ([[NSFileManager defaultManager] copyItemAtURL:currentURL toURL:newURL error:nil]) {
         
+        [self beginImportWithoutUndo];
+        
         MARelationshipScanner *manifestRelationships = [MARelationshipScanner manifestScanner];
         manifestRelationships.delegate = self;
         
@@ -1454,6 +1483,12 @@ DDLogLevel ddLogLevel;
         [manifestRelationships addDependency:scanOp];
         [self.operationQueue addOperation:scanOp];
         [self.operationQueue addOperation:manifestRelationships];
+        
+        NSBlockOperation *endImportOp = [NSBlockOperation blockOperationWithBlock:^{
+            [self performSelectorOnMainThread:@selector(endImportWithoutUndo) withObject:nil waitUntilDone:YES];
+        }];
+        [endImportOp addDependency:manifestRelationships];
+        [self.operationQueue addOperation:endImportOp];
         
         [self showProgressPanel];
     } else {
@@ -1810,7 +1845,7 @@ DDLogLevel ddLogLevel;
     }
 }
 
-- (void)makepkginfoDidFinish:(NSDictionary *)pkginfoPlist
+- (BOOL)makepkginfoDidFinish:(NSDictionary *)pkginfoPlist
 {
     DDLogVerbose(@"%@", NSStringFromSelector(_cmd));
     
@@ -1829,7 +1864,7 @@ DDLogLevel ddLogLevel;
         NSURL *newPkginfoURL = [self showSavePanelForPkginfo:newPkginfoTitle];
         if (newPkginfoURL == nil) {
             DDLogDebug(@"User cancelled the pkginfo save panel");
-            return;
+            return NO;
         }
 
         // Write the pkginfo to disk and add it to our datastore
@@ -1875,7 +1910,8 @@ DDLogLevel ddLogLevel;
             else {
                 // Found multiple matches for a single URL
             }
-
+            
+            return YES;
 
         } else {
             DDLogError(@"Failed to write new pkginfo to %@", [newPkginfoURL path]);
@@ -1893,6 +1929,8 @@ DDLogLevel ddLogLevel;
         alert.showsSuppressionButton = NO;
         [alert runModal];
     }
+    
+    return NO;
 }
 
 
@@ -2191,6 +2229,7 @@ DDLogLevel ddLogLevel;
     DDLogVerbose(@"%@", NSStringFromSelector(_cmd));
     DDLogDebug(@"Adding %lu files to repository", (unsigned long)[filesToAdd count]);
     
+    [self beginImportWithoutUndo];
     [self disableAllBindings];
     
     MARelationshipScanner *packageRelationships = [MARelationshipScanner pkginfoScanner];
@@ -2246,7 +2285,7 @@ DDLogLevel ddLogLevel;
         [self.operationQueue addOperations:operationsToAdd waitUntilFinished:NO];
         [self.operationQueue addOperation:packageRelationships];
         NSBlockOperation *enableBindingsOp = [NSBlockOperation blockOperationWithBlock:^{
-            [self performSelectorOnMainThread:@selector(enableAllBindings) withObject:nil waitUntilDone:YES];
+            [self performSelectorOnMainThread:@selector(finishImport) withObject:nil waitUntilDone:YES];
         }];
         [enableBindingsOp addDependency:packageRelationships];
         [self.operationQueue addOperation:enableBindingsOp];
@@ -2254,7 +2293,7 @@ DDLogLevel ddLogLevel;
     } else {
         DDLogDebug(@"Re-enabling all bindings...");
         NSBlockOperation *enableBindingsOp = [NSBlockOperation blockOperationWithBlock:^{
-            [self performSelectorOnMainThread:@selector(enableAllBindings) withObject:nil waitUntilDone:YES];
+            [self performSelectorOnMainThread:@selector(finishImport) withObject:nil waitUntilDone:YES];
         }];
         [self.operationQueue addOperation:enableBindingsOp];
     }
@@ -2688,6 +2727,7 @@ DDLogLevel ddLogLevel;
     // before disabling it
     [undoManager removeAllActions];
     [undoManager disableUndoRegistration];
+    self.importInProgress = NO;
     
     [self.manifestsViewController closeManifestEditors];
     [self disableAllBindings];
@@ -2736,10 +2776,10 @@ DDLogLevel ddLogLevel;
     
     /*
      The menus still work while the progress sheet is open. The running
-     scan would add its objects to the new repository.
+     scan or import would add its objects to the new repository.
      */
-    if (self.repoScanStartTime != nil) {
-        DDLogError(@"Not opening %@, a repository scan is still running", [newURL path]);
+    if (self.repoScanStartTime != nil || self.importInProgress) {
+        DDLogError(@"Not opening %@, a repository scan or an import is still running", [newURL path]);
         NSBeep();
         return;
     }
