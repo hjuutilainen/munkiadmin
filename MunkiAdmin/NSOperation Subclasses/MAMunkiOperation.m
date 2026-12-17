@@ -211,7 +211,8 @@ DDLogLevel ddLogLevel;
     if (self.isCancelled) return;
     self.didDeliverResult = YES;
     if ([self.delegate respondsToSelector:@selector(makepkginfoDidFinish:)]) {
-        [self.delegate makepkginfoDidFinish:pkginfo];
+        // Without a pkginfo the installer item should not be copied either
+        if (![self.delegate makepkginfoDidFinish:pkginfo]) [self cancel];
     }
 }
 

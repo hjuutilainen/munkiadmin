@@ -34,7 +34,8 @@
 
 @interface NSObject (MunkiOperationDelegate)
 
-- (void)makepkginfoDidFinish:(NSDictionary *)pkginfoPlist;
+// Returns NO if the pkginfo was not added to the repository
+- (BOOL)makepkginfoDidFinish:(NSDictionary *)pkginfoPlist;
 - (void)installsItemDidFinish:(NSDictionary *)pkginfoPlist;
 
 @end

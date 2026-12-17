@@ -1351,25 +1351,16 @@ DDLogLevel ddLogLevel;
 }
 
 /*
- Cancels running makepkginfo and copying installer items, but not the scans
- and bindings operations queued after them. Those link the packages already
- added and reconnect the lists.
+ Cancels running makepkginfo, but not the scans and bindings operations
+ queued after it. Those link the packages already added and reconnect the
+ lists. An installer item is copied only if its pkginfo has been written,
+ MAFileCopyOperation checks that itself.
  */
 - (void)cancelUnfinishedImports
 {
-    NSArray *operations = self.operationQueue.operations;
-    
-    for (NSOperation *operation in operations) {
+    for (NSOperation *operation in self.operationQueue.operations) {
         if ([operation isKindOfClass:[MAMunkiOperation class]] && ![(MAMunkiOperation *)operation didDeliverResult]) {
             [operation cancel];
-        }
-    }
-    
-    // Once its pkginfo has been written, the installer item has to follow
-    for (NSOperation *operation in operations) {
-        if (![operation isKindOfClass:[MAFileCopyOperation class]]) continue;
-        for (NSOperation *dependency in operation.dependencies) {
-            if (dependency.isCancelled) [operation cancel];
         }
     }
 }
@@ -1854,7 +1845,7 @@ DDLogLevel ddLogLevel;
     }
 }
 
-- (void)makepkginfoDidFinish:(NSDictionary *)pkginfoPlist
+- (BOOL)makepkginfoDidFinish:(NSDictionary *)pkginfoPlist
 {
     DDLogVerbose(@"%@", NSStringFromSelector(_cmd));
     
@@ -1873,7 +1864,7 @@ DDLogLevel ddLogLevel;
         NSURL *newPkginfoURL = [self showSavePanelForPkginfo:newPkginfoTitle];
         if (newPkginfoURL == nil) {
             DDLogDebug(@"User cancelled the pkginfo save panel");
-            return;
+            return NO;
         }
 
         // Write the pkginfo to disk and add it to our datastore
@@ -1919,7 +1910,8 @@ DDLogLevel ddLogLevel;
             else {
                 // Found multiple matches for a single URL
             }
-
+            
+            return YES;
 
         } else {
             DDLogError(@"Failed to write new pkginfo to %@", [newPkginfoURL path]);
@@ -1937,6 +1929,8 @@ DDLogLevel ddLogLevel;
         alert.showsSuppressionButton = NO;
         [alert runModal];
     }
+    
+    return NO;
 }
 
 
