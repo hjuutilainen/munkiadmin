@@ -2524,32 +2524,40 @@ DDLogLevel ddLogLevel;
 {
 	DDLogVerbose(@"%@", NSStringFromSelector(_cmd));
     
-    BOOL hasUnstagedChanges = [[MAMunkiRepositoryManager sharedManager] repositoryHasUnstagedChanges];
-    if (hasUnstagedChanges) {
-        DDLogVerbose(@"Repository has unstaged changes. Should ask for confirmation.");
-        NSString *question = NSLocalizedString(@"Changes have not been saved yet. Reload anyway?", @"Reload without saves error question message");
-        NSString *info = NSLocalizedString(@"Reloading now will lose any changes you have made since the last successful save", @"Reload without saves error question info");
-        NSString *reloadButton = NSLocalizedString(@"Reload anyway", @"Reload anyway button title");
-        NSString *cancelButton = NSLocalizedString(@"Cancel", @"Cancel button title");
-        
-        NSAlert *alert = [[NSAlert alloc] init];
-        [alert setMessageText:question];
-        [alert setInformativeText:info];
-        [alert addButtonWithTitle:reloadButton];
-        [alert addButtonWithTitle:cancelButton];
-        
-        NSInteger answer = [alert runModal];
-        
-        if (answer == NSAlertFirstButtonReturn) {
-            DDLogVerbose(@"User chose to reload without saving.");
-            [self selectRepoAtURL:self.repoURL];
-        } else {
-            DDLogVerbose(@"User cancelled reloading.");
-        }
-    } else {
-        DDLogVerbose(@"Repository has no unstaged changes. Reloading...");
-        [self selectRepoAtURL:self.repoURL];
+    [self selectRepoAtURL:self.repoURL];
+}
+
+/*
+ Asks before unsaved changes are lost by opening or reloading a
+ repository. Returns YES if there are none or the user chose to go on.
+ */
+- (BOOL)shouldDiscardChangesAndOpenURL:(NSURL *)newURL
+{
+    if (![[MAMunkiRepositoryManager sharedManager] repositoryHasUnstagedChanges]) {
+        return YES;
     }
+    
+    NSString *question, *info, *continueButton;
+    NSString *newPath = [[newURL URLByResolvingSymlinksInPath] path];
+    if ([newPath isEqualToString:[self.repoURL path]]) {
+        question = NSLocalizedString(@"Changes have not been saved yet. Reload anyway?", @"Reload without saves error question message");
+        info = NSLocalizedString(@"Reloading now will lose any changes you have made since the last successful save", @"Reload without saves error question info");
+        continueButton = NSLocalizedString(@"Reload anyway", @"Reload anyway button title");
+    } else {
+        question = NSLocalizedString(@"Changes have not been saved yet. Open another repository anyway?", @"Open without saves error question message");
+        info = NSLocalizedString(@"Opening another repository now will lose any changes you have made since the last successful save", @"Open without saves error question info");
+        continueButton = NSLocalizedString(@"Open anyway", @"Open anyway button title");
+    }
+    
+    NSAlert *alert = [[NSAlert alloc] init];
+    [alert setMessageText:question];
+    [alert setInformativeText:info];
+    [alert addButtonWithTitle:continueButton];
+    [alert addButtonWithTitle:NSLocalizedString(@"Cancel", @"Cancel button title")];
+    
+    BOOL shouldContinue = ([alert runModal] == NSAlertFirstButtonReturn);
+    DDLogDebug(@"User chose to %@", shouldContinue ? @"discard unsaved changes" : @"keep unsaved changes");
+    return shouldContinue;
 }
 
 - (BOOL)resetPersistentStore
@@ -2690,6 +2698,10 @@ DDLogLevel ddLogLevel;
 		alert.alertStyle = NSAlertStyleInformational;
 		alert.showsSuppressionButton = NO;
 		[alert runModal];
+		return;
+	}
+	
+	if (![self shouldDiscardChangesAndOpenURL:newURL]) {
 		return;
 	}
 	
