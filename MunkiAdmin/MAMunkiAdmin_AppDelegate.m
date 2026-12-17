@@ -2592,7 +2592,7 @@ DDLogLevel ddLogLevel;
      unsaved ones would stay in the context and end up in the next
      repository.
      */
-    [[MAMunkiRepositoryManager sharedManager] forgetNewCatalogs];
+    [[MAMunkiRepositoryManager sharedManager] forgetCurrentRepository];
     [self.managedObjectContext reset];
     
     /*
