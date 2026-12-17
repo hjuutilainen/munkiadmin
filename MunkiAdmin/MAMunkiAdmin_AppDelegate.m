@@ -995,6 +995,8 @@ DDLogLevel ddLogLevel;
         return;
     }
     
+    [self beginImportWithoutUndo];
+    
     /*
      Rescan the main pkginfo dir for any newly created directories
      */
@@ -1017,6 +1019,7 @@ DDLogLevel ddLogLevel;
      Check if we successfully wrote everything
      */
     if (!wroteAll) {
+        [self endImportWithoutUndo];
         return;
     }
     
@@ -1029,7 +1032,7 @@ DDLogLevel ddLogLevel;
     
     // Create a block operation to re-enable bindings
     NSBlockOperation *enableBindingsOp = [NSBlockOperation blockOperationWithBlock:^{
-        [self performSelectorOnMainThread:@selector(enableAllBindings) withObject:nil waitUntilDone:YES];
+        [self performSelectorOnMainThread:@selector(finishImport) withObject:nil waitUntilDone:YES];
     }];
     [enableBindingsOp addDependency:packageRelationships];
     [self.operationQueue addOperation:enableBindingsOp];
@@ -1371,6 +1374,39 @@ DDLogLevel ddLogLevel;
     }
 }
 
+# pragma mark - Undo registration during imports
+
+/*
+ Adding files to the repository can't be undone, so the objects created for
+ them must not end up in the undo history. Undoing an import would remove
+ the objects but leave the files on disk.
+ */
+- (void)beginImportWithoutUndo
+{
+    if (self.importInProgress) return;
+    
+    // Register the changes made before the import
+    [self.managedObjectContext processPendingChanges];
+    [[self.managedObjectContext undoManager] disableUndoRegistration];
+    self.importInProgress = YES;
+}
+
+- (void)endImportWithoutUndo
+{
+    // Already ended if a repository scan was canceled meanwhile
+    if (!self.importInProgress) return;
+    
+    [self.managedObjectContext processPendingChanges];
+    [[self.managedObjectContext undoManager] enableUndoRegistration];
+    self.importInProgress = NO;
+}
+
+- (void)finishImport
+{
+    [self enableAllBindings];
+    [self endImportWithoutUndo];
+}
+
 # pragma mark - Modifying manifests
 
 - (void)renameSelectedManifest
@@ -1446,6 +1482,8 @@ DDLogLevel ddLogLevel;
 
     if ([[NSFileManager defaultManager] copyItemAtURL:currentURL toURL:newURL error:nil]) {
         
+        [self beginImportWithoutUndo];
+        
         MARelationshipScanner *manifestRelationships = [MARelationshipScanner manifestScanner];
         manifestRelationships.delegate = self;
         
@@ -1454,6 +1492,12 @@ DDLogLevel ddLogLevel;
         [manifestRelationships addDependency:scanOp];
         [self.operationQueue addOperation:scanOp];
         [self.operationQueue addOperation:manifestRelationships];
+        
+        NSBlockOperation *endImportOp = [NSBlockOperation blockOperationWithBlock:^{
+            [self performSelectorOnMainThread:@selector(endImportWithoutUndo) withObject:nil waitUntilDone:YES];
+        }];
+        [endImportOp addDependency:manifestRelationships];
+        [self.operationQueue addOperation:endImportOp];
         
         [self showProgressPanel];
     } else {
@@ -2191,6 +2235,7 @@ DDLogLevel ddLogLevel;
     DDLogVerbose(@"%@", NSStringFromSelector(_cmd));
     DDLogDebug(@"Adding %lu files to repository", (unsigned long)[filesToAdd count]);
     
+    [self beginImportWithoutUndo];
     [self disableAllBindings];
     
     MARelationshipScanner *packageRelationships = [MARelationshipScanner pkginfoScanner];
@@ -2246,7 +2291,7 @@ DDLogLevel ddLogLevel;
         [self.operationQueue addOperations:operationsToAdd waitUntilFinished:NO];
         [self.operationQueue addOperation:packageRelationships];
         NSBlockOperation *enableBindingsOp = [NSBlockOperation blockOperationWithBlock:^{
-            [self performSelectorOnMainThread:@selector(enableAllBindings) withObject:nil waitUntilDone:YES];
+            [self performSelectorOnMainThread:@selector(finishImport) withObject:nil waitUntilDone:YES];
         }];
         [enableBindingsOp addDependency:packageRelationships];
         [self.operationQueue addOperation:enableBindingsOp];
@@ -2254,7 +2299,7 @@ DDLogLevel ddLogLevel;
     } else {
         DDLogDebug(@"Re-enabling all bindings...");
         NSBlockOperation *enableBindingsOp = [NSBlockOperation blockOperationWithBlock:^{
-            [self performSelectorOnMainThread:@selector(enableAllBindings) withObject:nil waitUntilDone:YES];
+            [self performSelectorOnMainThread:@selector(finishImport) withObject:nil waitUntilDone:YES];
         }];
         [self.operationQueue addOperation:enableBindingsOp];
     }
@@ -2688,6 +2733,7 @@ DDLogLevel ddLogLevel;
     // before disabling it
     [undoManager removeAllActions];
     [undoManager disableUndoRegistration];
+    self.importInProgress = NO;
     
     [self.manifestsViewController closeManifestEditors];
     [self disableAllBindings];
@@ -2736,10 +2782,10 @@ DDLogLevel ddLogLevel;
     
     /*
      The menus still work while the progress sheet is open. The running
-     scan would add its objects to the new repository.
+     scan or import would add its objects to the new repository.
      */
-    if (self.repoScanStartTime != nil) {
-        DDLogError(@"Not opening %@, a repository scan is still running", [newURL path]);
+    if (self.repoScanStartTime != nil || self.importInProgress) {
+        DDLogError(@"Not opening %@, a repository scan or an import is still running", [newURL path]);
         NSBeep();
         return;
     }
