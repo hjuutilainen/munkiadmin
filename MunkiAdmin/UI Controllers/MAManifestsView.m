@@ -64,6 +64,43 @@ DDLogLevel ddLogLevel;
     }
 }
 
+/*
+ Closes everything that holds on to a manifest of the current repository
+ */
+- (void)closeManifestEditors
+{
+    for (MAManifestEditor *editor in self.openedManifestEditors.allValues) {
+        [editor closeAndReleaseManifest];
+    }
+    [self.openedManifestEditors removeAllObjects];
+    self.manifestImporter.templateManifest = nil;
+}
+
+/*
+ Empties the manifests list and the sidebar before the repository's
+ objects go away. Otherwise they redraw with objects that have lost their
+ values.
+ */
+- (void)detachFromManagedObjectContext
+{
+    [self.manifestsArrayController setManagedObjectContext:nil];
+    [self.manifestSourceListTreeController setManagedObjectContext:nil];
+}
+
+- (void)attachToManagedObjectContext:(NSManagedObjectContext *)moc
+{
+    // The controllers come with the view, which loads when first shown
+    if (!self.isViewLoaded) return;
+    
+    for (NSObjectController *controller in @[self.manifestsArrayController, self.manifestSourceListTreeController]) {
+        [controller setManagedObjectContext:moc];
+        NSError *fetchError = nil;
+        if (![controller fetchWithRequest:nil merge:NO error:&fetchError]) {
+            DDLogError(@"Failed to fetch %@ objects: %@", controller.entityName, fetchError);
+        }
+    }
+}
+
 - (void)openEditorForManifest:(ManifestMO *)manifest
 {
     MAManifestEditor *editor = [self editorForManifest:manifest];

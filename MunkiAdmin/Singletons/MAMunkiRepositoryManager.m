@@ -2143,6 +2143,21 @@ static dispatch_queue_t serialQueue;
     return [[self applicationFilesDirectory] URLByAppendingPathComponent:@"scripts"];
 }
 
+/*
+ Directories to look for scripts in. The first one is left out when no
+ repository is open.
+ */
+- (NSArray *)scriptDirectories
+{
+    NSMutableArray *directories = [NSMutableArray new];
+    NSURL *repositoryScriptsDirectory = [self repositoryScriptsDirectory];
+    if (repositoryScriptsDirectory != nil) {
+        [directories addObject:repositoryScriptsDirectory];
+    }
+    [directories addObject:[self applicationScriptsDirectory]];
+    return directories;
+}
+
 - (NSURL *)scriptURLForName:(NSString *)name
 {
     NSFileManager *fm = [NSFileManager defaultManager];
@@ -2161,8 +2176,7 @@ static dispatch_queue_t serialQueue;
      */
     NSArray *propertiesToGet = @[NSURLIsRegularFileKey, NSURLIsExecutableKey, NSURLNameKey];
     
-    NSArray *supportDirectories = @[[self repositoryScriptsDirectory], [self applicationScriptsDirectory]];
-    for (NSURL *supportDir in supportDirectories) {
+    for (NSURL *supportDir in [self scriptDirectories]) {
         NSArray *dirContents = [fm contentsOfDirectoryAtURL:supportDir
                                  includingPropertiesForKeys:propertiesToGet
                                                     options:NSDirectoryEnumerationSkipsHiddenFiles
@@ -2205,8 +2219,8 @@ static dispatch_queue_t serialQueue;
      */
     NSArray *propertiesToGet = @[NSURLIsRegularFileKey, NSURLIsExecutableKey, NSURLNameKey];
     
-    NSArray *supportDirectories = @[[self repositoryCustomManifestScriptsDirectory]];
-    for (NSURL *supportDir in supportDirectories) {
+    NSURL *supportDir = [self repositoryCustomManifestScriptsDirectory];
+    if (supportDir != nil) {
         NSArray *dirContents = [fm contentsOfDirectoryAtURL:supportDir
                                  includingPropertiesForKeys:propertiesToGet
                                                     options:NSDirectoryEnumerationSkipsHiddenFiles
@@ -2248,8 +2262,7 @@ static dispatch_queue_t serialQueue;
      */
     NSArray *propertiesToGet = @[NSURLIsRegularFileKey, NSURLIsExecutableKey, NSURLNameKey];
     
-    NSArray *supportDirectories = @[[self repositoryScriptsDirectory], [self applicationScriptsDirectory]];
-    for (NSURL *supportDir in supportDirectories) {
+    for (NSURL *supportDir in [self scriptDirectories]) {
         NSArray *dirContents = [fm contentsOfDirectoryAtURL:supportDir
                                  includingPropertiesForKeys:propertiesToGet
                                                     options:NSDirectoryEnumerationSkipsHiddenFiles
@@ -2715,24 +2728,14 @@ static dispatch_queue_t serialQueue;
 }
 
 /*
- Opening a repository swaps the persistent store but keeps the context,
- so unsaved new catalogs would otherwise stay in it and be written to
- the next repository saved. Deletes them, with the package and catalog
- infos created along with them, and forgets them.
+ Called when the repository is closed, so unsaved new catalogs are not
+ written to the next one and its scripts are not run for the next one.
+ The caller resets the context the catalogs live in.
  */
-- (void)discardNewCatalogs
+- (void)forgetCurrentRepository
 {
-    for (CatalogMO *catalog in [self pendingNewCatalogs]) {
-        NSManagedObjectContext *moc = catalog.managedObjectContext;
-        for (NSManagedObject *info in catalog.packageInfos.allObjects) {
-            [moc deleteObject:info];
-        }
-        for (NSManagedObject *info in catalog.catalogInfos.allObjects) {
-            [moc deleteObject:info];
-        }
-        [moc deleteObject:catalog];
-    }
     [self.catalogsCreatedSinceLastSave removeAllObjects];
+    self.repositoryURL = nil;
 }
 
 - (BOOL)repositoryHasUnstagedChanges

@@ -79,5 +79,6 @@ typedef NS_ENUM(NSInteger, MAEditorSectionTag) {
 
 
 - (void)selectSectionWithTag:(MAEditorSectionTag)tag;
+- (void)closeAndReleaseManifest;
 
 @end
