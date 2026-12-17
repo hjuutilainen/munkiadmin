@@ -64,6 +64,25 @@
     return [[NSWorkspace sharedWorkspace] iconForFile:[self.packageURL relativePath]];
 }
 
+/*
+ Reads the dates of the installer item from disk. Does nothing if the
+ package has no installer item or the file does not exist.
+ */
+- (void)readInstallerItemDates
+{
+    if (self.packageURL == nil) return;
+    
+    // URLs cache their resource values, possibly from before the file existed
+    NSURL *installerURL = [self.packageURL copy];
+    [installerURL removeAllCachedResourceValues];
+    NSDictionary *values = [installerURL resourceValuesForKeys:@[NSURLCreationDateKey, NSURLContentAccessDateKey, NSURLContentModificationDateKey] error:nil];
+    if (values == nil) return;
+    
+    self.packageDateCreated = values[NSURLCreationDateKey];
+    self.packageDateLastOpened = values[NSURLContentAccessDateKey];
+    self.packageDateModified = values[NSURLContentModificationDateKey];
+}
+
 - (NSURL *)parentURL
 {
     return [self.packageInfoURL URLByDeletingLastPathComponent];

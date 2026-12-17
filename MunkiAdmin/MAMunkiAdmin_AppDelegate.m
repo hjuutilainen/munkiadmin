@@ -1793,6 +1793,23 @@ DDLogLevel ddLogLevel;
 
 # pragma mark - Callbacks
 
+/*
+ The package was added before its installer item was copied, so the dates of
+ the installer item could not be read then.
+ */
+- (void)fileCopyDidFinish:(NSURL *)targetURL
+{
+    DDLogVerbose(@"%@", NSStringFromSelector(_cmd));
+    
+    NSString *location = [[MAMunkiRepositoryManager sharedManager] relativePathToChildURL:targetURL parentURL:self.pkgsURL];
+    NSFetchRequest *fetchForPackages = [[NSFetchRequest alloc] init];
+    [fetchForPackages setEntity:[NSEntityDescription entityForName:@"Package" inManagedObjectContext:self.managedObjectContext]];
+    [fetchForPackages setPredicate:[NSPredicate predicateWithFormat:@"munki_installer_item_location == %@", location]];
+    for (PackageMO *package in [self.managedObjectContext executeFetchRequest:fetchForPackages error:nil]) {
+        [package readInstallerItemDates];
+    }
+}
+
 - (void)makepkginfoDidFinish:(NSDictionary *)pkginfoPlist
 {
     DDLogVerbose(@"%@", NSStringFromSelector(_cmd));

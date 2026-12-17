@@ -13,5 +13,6 @@
 - (NSString *)catalogsDescriptionString;
 - (NSString *)supportedArchitecturesDescriptionString;
 - (NSArray *)supportedArchitecturesStrings;
+- (void)readInstallerItemDates;
 
 @end

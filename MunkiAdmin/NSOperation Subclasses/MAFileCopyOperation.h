@@ -22,3 +22,8 @@
 
 
 @end
+
+@interface NSObject (MAFileCopyOperationDelegate)
+// Called on the main thread after the file has been copied
+- (void)fileCopyDidFinish:(NSURL *)targetURL;
+@end
