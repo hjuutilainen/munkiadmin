@@ -1273,6 +1273,9 @@ DDLogLevel ddLogLevel;
                 }
                 
                 // Running item is MunkiOperation
+                else if ([firstOpItem isKindOfClass:[MAMunkiOperation class]] && [firstOpItem isCancelled]) {
+                    self.jobDescription = @"Canceling...";
+                }
                 else if ([firstOpItem isKindOfClass:[MAMunkiOperation class]]) {
                     NSString *munkiCommand = [firstOpItem command];
                     if ([munkiCommand isEqualToString:@"makecatalogs"]) {
@@ -1337,7 +1340,35 @@ DDLogLevel ddLogLevel;
 	// What was read so far is dropped in -checkOperations: when the queue
 	// is empty
 	self.repoScanCancelled = (self.repoScanStartTime != nil);
-	[self.operationQueue cancelAllOperations];
+	if (self.repoScanCancelled) {
+		[self.operationQueue cancelAllOperations];
+	} else {
+		[self cancelUnfinishedImports];
+	}
+}
+
+/*
+ Cancels running makepkginfo and copying installer items, but not the scans
+ and bindings operations queued after them. Those link the packages already
+ added and reconnect the lists.
+ */
+- (void)cancelUnfinishedImports
+{
+    NSArray *operations = self.operationQueue.operations;
+    
+    for (NSOperation *operation in operations) {
+        if ([operation isKindOfClass:[MAMunkiOperation class]] && ![(MAMunkiOperation *)operation didDeliverResult]) {
+            [operation cancel];
+        }
+    }
+    
+    // Once its pkginfo has been written, the installer item has to follow
+    for (NSOperation *operation in operations) {
+        if (![operation isKindOfClass:[MAFileCopyOperation class]]) continue;
+        for (NSOperation *dependency in operation.dependencies) {
+            if (dependency.isCancelled) [operation cancel];
+        }
+    }
 }
 
 # pragma mark - Modifying manifests
