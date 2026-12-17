@@ -239,22 +239,7 @@ DDLogLevel ddLogLevel;
                 /*
                  Get the installer item properties if this pkginfo has one.
                  */
-                if (aNewPackage.packageURL != nil) {
-                    NSFileManager *fm = [NSFileManager defaultManager];
-                    if ([fm fileExistsAtPath:[aNewPackage.packageURL relativePath]]) {
-                        NSDate *packageDateCreated;
-                        [aNewPackage.packageURL getResourceValue:&packageDateCreated forKey:NSURLCreationDateKey error:nil];
-                        aNewPackage.packageDateCreated = packageDateCreated;
-                        
-                        NSDate *packageDateLastOpened;
-                        [aNewPackage.packageURL getResourceValue:&packageDateLastOpened forKey:NSURLContentAccessDateKey error:nil];
-                        aNewPackage.packageDateLastOpened = packageDateLastOpened;
-                        
-                        NSDate *packageDateModified;
-                        [aNewPackage.packageURL getResourceValue:&packageDateModified forKey:NSURLContentModificationDateKey error:nil];
-                        aNewPackage.packageDateModified = packageDateModified;
-                    }
-                }
+                [aNewPackage readInstallerItemDates];
 				
                 /*
                  Get the "receipts" items

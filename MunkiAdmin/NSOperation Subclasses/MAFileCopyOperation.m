@@ -66,6 +66,12 @@ DDLogLevel ddLogLevel;
                         }
                     }
                 }
+                
+                if ([self.delegate respondsToSelector:@selector(fileCopyDidFinish:)]) {
+                    [self.delegate performSelectorOnMainThread:@selector(fileCopyDidFinish:)
+                                                    withObject:self.targetURL
+                                                 waitUntilDone:YES];
+                }
             } else {
                 DDLogError(@"%@: Copy failed with error: %@", filename, [copyError description]);
             }

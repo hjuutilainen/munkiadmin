@@ -10,6 +10,10 @@
 
 DDLogLevel ddLogLevel;
 
+@interface MAMunkiOperation ()
+@property (readwrite) BOOL didDeliverResult;
+@end
+
 @implementation MAMunkiOperation
 
 
@@ -197,6 +201,30 @@ DDLogLevel ddLogLevel;
 }
 
 
+/*
+ The task can't be interrupted, makepkginfo may have a disk image mounted.
+ Check for cancellation here instead, on the main thread where canceling
+ happens, so that a canceled operation never asks where to save.
+ */
+- (void)deliverPkginfo:(NSDictionary *)pkginfo
+{
+    if (self.isCancelled) return;
+    self.didDeliverResult = YES;
+    if ([self.delegate respondsToSelector:@selector(makepkginfoDidFinish:)]) {
+        [self.delegate makepkginfoDidFinish:pkginfo];
+    }
+}
+
+- (void)deliverInstallsItem:(NSDictionary *)pkginfo
+{
+    if (self.isCancelled) return;
+    self.didDeliverResult = YES;
+    if ([self.delegate respondsToSelector:@selector(installsItemDidFinish:)]) {
+        [self.delegate installsItemDidFinish:pkginfo];
+    }
+}
+
+
 -(void)main {
 	@try {
 		@autoreleasepool {
@@ -216,22 +244,18 @@ DDLogLevel ddLogLevel;
                     [newPkginfo addEntriesFromDictionary:self.pkginfoAdditions];
                 }
 				DDLogVerbose(@"MunkiOperation:makepkginfo:results: %@", pkginfo);
-				if ([self.delegate respondsToSelector:@selector(makepkginfoDidFinish:)]) {
-					[self.delegate performSelectorOnMainThread:@selector(makepkginfoDidFinish:)
-													withObject:[NSDictionary dictionaryWithDictionary:newPkginfo]
-												 waitUntilDone:YES];
-				}
+				[self performSelectorOnMainThread:@selector(deliverPkginfo:)
+									   withObject:[NSDictionary dictionaryWithDictionary:newPkginfo]
+									waitUntilDone:YES];
 			}
 			
 			else if ([self.command isEqualToString:@"installsitem"]) {
                 DDLogDebug(@"MunkiOperation:installsitem");
 				NSDictionary *pkginfo = [self makepkginfo];
 				DDLogVerbose(@"MunkiOperation:makepkginfo:results: %@", pkginfo);
-				if ([self.delegate respondsToSelector:@selector(installsItemDidFinish:)]) {
-					[self.delegate performSelectorOnMainThread:@selector(installsItemDidFinish:)
-													withObject:pkginfo
-												 waitUntilDone:YES];
-				}
+				[self performSelectorOnMainThread:@selector(deliverInstallsItem:)
+									   withObject:pkginfo
+									waitUntilDone:YES];
 			}
 			
 			else {

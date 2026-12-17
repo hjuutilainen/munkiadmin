@@ -20,6 +20,8 @@
 - (id)initWithCommand:(NSString *)cmd targetURL:(NSURL *)target arguments:(NSArray *)args munkitoolsVersion:(NSString *)version;
 - (NSUserDefaults *)defaults;
 
+// YES once the delegate has been given the result. Set on the main thread.
+@property (readonly) BOOL didDeliverResult;
 @property (strong) NSString *command;
 @property (strong) NSURL *targetURL;
 @property (strong) NSArray *arguments;
