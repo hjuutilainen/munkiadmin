@@ -1916,21 +1916,38 @@ DDLogLevel ddLogLevel;
         } else {
             DDLogError(@"Failed to write new pkginfo to %@", [newPkginfoURL path]);
         }
-    } else {
-        DDLogError(@"makepkginfo failed!");
-        
-        NSAlert *alert = [[NSAlert alloc] init];
-        [alert addButtonWithTitle:NSLocalizedString(@"OK", @"")];
-        NSString *messageText = NSLocalizedString(@"Invalid pkginfo", @"");
-        alert.messageText = messageText;
-        NSString *informativeText = NSLocalizedString(@"Failed to create a pkginfo.", @"");
-        alert.informativeText = informativeText;
-        alert.alertStyle = NSAlertStyleInformational;
-        alert.showsSuppressionButton = NO;
-        [alert runModal];
     }
     
     return NO;
+}
+
+- (void)makepkginfoDidFail:(MAMunkiOperation *)operation
+{
+    NSString *fileName = [operation.targetURL lastPathComponent];
+    DDLogError(@"%@: makepkginfo failed", fileName);
+    
+    NSString *informativeText = [NSString stringWithFormat:NSLocalizedString(@"Failed to create a pkginfo for \"%@\". It was not added to the repository.", @""), fileName];
+    
+    // Leave out the warnings before the actual error, the log has everything
+    NSString *details = [operation.errorOutput stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    NSRange errorRange = [details rangeOfString:@"ERROR: "];
+    if (details != nil && errorRange.location != NSNotFound) {
+        details = [details substringFromIndex:NSMaxRange(errorRange)];
+    }
+    if ([details length] > 500) {
+        details = [[details substringToIndex:500] stringByAppendingString:@"..."];
+    }
+    if ([details length] > 0) {
+        informativeText = [informativeText stringByAppendingFormat:@"\n\n%@", details];
+    }
+    
+    NSAlert *alert = [[NSAlert alloc] init];
+    [alert addButtonWithTitle:NSLocalizedString(@"OK", @"")];
+    alert.messageText = NSLocalizedString(@"Invalid pkginfo", @"");
+    alert.informativeText = informativeText;
+    alert.alertStyle = NSAlertStyleInformational;
+    alert.showsSuppressionButton = NO;
+    [alert runModal];
 }
 
 

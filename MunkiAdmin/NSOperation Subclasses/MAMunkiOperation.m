@@ -12,6 +12,7 @@ DDLogLevel ddLogLevel;
 
 @interface MAMunkiOperation ()
 @property (readwrite) BOOL didDeliverResult;
+@property (readwrite, copy) NSString *errorOutput;
 @end
 
 @implementation MAMunkiOperation
@@ -165,7 +166,12 @@ DDLogLevel ddLogLevel;
     makepkginfoTask.environment = defaultEnv;
     
     DDLogDebug(@"Running %@ with arguments: %@", makepkginfoTask.launchPath, makepkginfoTask.arguments);
-	[makepkginfoTask launch];
+    NSError *launchError = nil;
+    if (![makepkginfoTask launchAndReturnError:&launchError]) {
+        DDLogError(@"Failed to run %@: %@", launchPath, launchError);
+        self.errorOutput = [launchError localizedDescription];
+        return nil;
+    }
 	
 	NSData *makepkginfoTaskData = [filehandle readDataToEndOfFile];
     
@@ -175,8 +181,18 @@ DDLogLevel ddLogLevel;
     NSData *makepkginfoTaskErrorData = [errorfilehandle readDataToEndOfFile];
     NSString *errorString;
     errorString = [[NSString alloc] initWithData:makepkginfoTaskErrorData encoding:NSUTF8StringEncoding];
-    if (![errorString isEqualToString:@""]) {
+    if ([errorString length] > 0) {
         DDLogError(@"makepkginfo reported error:\n%@", errorString);
+    }
+    
+    /*
+     Warnings are written to standard error too, so only the exit code tells
+     if makepkginfo failed
+     */
+    [makepkginfoTask waitUntilExit];
+    if (makepkginfoTask.terminationStatus != 0) {
+        DDLogError(@"makepkginfo exited with code %i", makepkginfoTask.terminationStatus);
+        self.errorOutput = errorString;
         return nil;
     }
     
@@ -194,9 +210,12 @@ DDLogLevel ddLogLevel;
 		return nil;
 	}
 	
-	else {
-		return (NSDictionary *)plist;
+	if (![plist isKindOfClass:[NSDictionary class]]) {
+        DDLogError(@"makepkginfo did not return a dictionary");
+		return nil;
 	}
+	
+	return (NSDictionary *)plist;
 	
 }
 
@@ -210,6 +229,13 @@ DDLogLevel ddLogLevel;
 {
     if (self.isCancelled) return;
     self.didDeliverResult = YES;
+    if (pkginfo == nil) {
+        if ([self.delegate respondsToSelector:@selector(makepkginfoDidFail:)]) {
+            [self.delegate makepkginfoDidFail:self];
+        }
+        [self cancel];
+        return;
+    }
     if ([self.delegate respondsToSelector:@selector(makepkginfoDidFinish:)]) {
         // Without a pkginfo the installer item should not be copied either
         if (![self.delegate makepkginfoDidFinish:pkginfo]) [self cancel];
@@ -239,14 +265,16 @@ DDLogLevel ddLogLevel;
 			else if ([self.command isEqualToString:@"makepkginfo"]) {
                 DDLogDebug(@"MunkiOperation:makepkginfo");
 				NSDictionary *pkginfo = [self makepkginfo];
-                NSMutableDictionary *newPkginfo = [NSMutableDictionary new];
-                newPkginfo = [NSMutableDictionary dictionaryWithDictionary:pkginfo];
-                if (self.pkginfoAdditions) {
-                    [newPkginfo addEntriesFromDictionary:self.pkginfoAdditions];
+                NSMutableDictionary *newPkginfo = nil;
+                if ([pkginfo[@"name"] isKindOfClass:[NSString class]]) {
+                    newPkginfo = [NSMutableDictionary dictionaryWithDictionary:pkginfo];
+                    if (self.pkginfoAdditions) {
+                        [newPkginfo addEntriesFromDictionary:self.pkginfoAdditions];
+                    }
                 }
 				DDLogVerbose(@"MunkiOperation:makepkginfo:results: %@", pkginfo);
 				[self performSelectorOnMainThread:@selector(deliverPkginfo:)
-									   withObject:[NSDictionary dictionaryWithDictionary:newPkginfo]
+									   withObject:[newPkginfo copy]
 									waitUntilDone:YES];
 			}
 			
