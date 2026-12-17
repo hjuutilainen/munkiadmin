@@ -78,6 +78,7 @@
 @property (strong) NSURL *iconsURL;
 @property (strong) NSArray *defaultRepoContents;
 @property (strong) NSDate *repoScanStartTime;
+@property BOOL repoScanCancelled;
 @property (strong) NSOperationQueue *operationQueue;
 @property BOOL queueIsRunning;
 @property double subProgress;

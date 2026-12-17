@@ -1212,6 +1212,13 @@ DDLogLevel ddLogLevel;
 		[NSApp endSheet:self.progressPanel];
 		[self.progressPanel close];
 		[self.progressIndicator stopAnimation:self];
+        
+        if (self.repoScanCancelled) {
+            [self closePartiallyScannedRepository];
+            self.repoScanCancelled = NO;
+            self.repoScanStartTime = nil;
+        }
+        
         [self postStatusUpdateReadyToReceive:YES];
 
         /*
@@ -1229,6 +1236,11 @@ DDLogLevel ddLogLevel;
             DDLogInfo(@"Repository scan completed in %.2f s: %lu packages (%lu unique names), %lu manifests, %lu catalogs", scanDuration, (unsigned long)packageCount, (unsigned long)applicationCount, (unsigned long)manifestCount, (unsigned long)catalogCount);
             self.repoScanStartTime = nil;
         }
+	}
+	
+	else if (self.repoScanCancelled) {
+		// The running operation can't be interrupted, wait for it to finish
+		self.jobDescription = @"Canceling...";
 	}
 	
 	else {
@@ -1321,6 +1333,10 @@ DDLogLevel ddLogLevel;
 	self.queueIsRunning = NO;
 	self.currentStatusDescription = @"Canceling all operations";
 	DDLogDebug(@"%@", self.currentStatusDescription);
+	
+	// What was read so far is dropped in -checkOperations: when the queue
+	// is empty
+	self.repoScanCancelled = (self.repoScanStartTime != nil);
 	[self.operationQueue cancelAllOperations];
 }
 
@@ -1863,7 +1879,9 @@ DDLogLevel ddLogLevel;
     }
     
     [self.manifestsViewController attachToManagedObjectContext:[self managedObjectContext]];
-    [self.manifestsViewController updateSourceListData];
+    if (self.repoURL != nil) {
+        [self.manifestsViewController updateSourceListData];
+    }
     
     [self.packageInfosArrayController setManagedObjectContext:[self managedObjectContext]];
     [self.packageInfosArrayController setEntityName:@"PackageInfo"];
@@ -2601,9 +2619,43 @@ DDLogLevel ddLogLevel;
     return [self resetPersistentStore];
 }
 
+/*
+ Canceling a scan leaves out some packages, manifests or the links between
+ them, along with the operations that finish the load. Nothing read so far
+ can be trusted, so go back to having no repository open.
+ */
+- (void)closePartiallyScannedRepository
+{
+    DDLogInfo(@"Repository scan was canceled, closing %@", [self.repoURL path]);
+    
+    BOOL didUnload = [self unloadCurrentRepository];
+    
+    self.repoURL = nil;
+    self.pkgsURL = nil;
+    self.pkgsInfoURL = nil;
+    self.catalogsURL = nil;
+    self.manifestsURL = nil;
+    self.iconsURL = nil;
+    
+    if (didUnload) {
+        [self enableAllBindings];
+    }
+    [[self.managedObjectContext undoManager] enableUndoRegistration];
+}
+
 - (void)selectRepoAtURL:(NSURL *)newURL
 {
     DDLogVerbose(@"%@", NSStringFromSelector(_cmd));
+    
+    /*
+     The menus still work while the progress sheet is open. The running
+     scan would add its objects to the new repository.
+     */
+    if (self.repoScanStartTime != nil) {
+        DDLogError(@"Not opening %@, a repository scan is still running", [newURL path]);
+        NSBeep();
+        return;
+    }
 	DDLogInfo(@"Opening repository at %@", [newURL path]);
 
     NSDate *repoLoadStartTime = [NSDate date];
