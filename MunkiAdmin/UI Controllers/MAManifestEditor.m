@@ -171,6 +171,29 @@ NSString *MAConditionalItemType = @"ConditionalItemType";
     [selectedManifest invalidateCountCaches];
 }
 
+/*
+ Closes the window for good, when the manifest is about to go away with
+ its repository. Clearing the manifest empties everything bound to it.
+ */
+- (void)closeAndReleaseManifest
+{
+    if (self.isWindowLoaded) {
+        for (NSWindow *sheet in [self.window.sheets copy]) {
+            [self.window endSheet:sheet returnCode:NSModalResponseCancel];
+            [sheet orderOut:nil];
+        }
+        [self close];
+    }
+    self.predicateEditor.conditionToEdit = nil;
+    self.manifestToEdit = nil;
+    
+    // Bound in code, so not unbound along with the nib's own bindings
+    if (self.isWindowLoaded) [self.window unbind:@"title"];
+    for (MAManifestEditorSection *section in self.sourceListItems) {
+        [section unbind:@"subtitle"];
+    }
+}
+
 - (void)includedManifestDoubleClick:(id)sender
 {
     DDLogVerbose(@"%@", NSStringFromSelector(_cmd));

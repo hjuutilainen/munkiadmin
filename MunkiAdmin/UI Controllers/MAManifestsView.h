@@ -48,6 +48,9 @@
 - (void)showFindViewWithPredicate:(NSPredicate *)predicate;
 - (MAManifestEditor *)editorForManifest:(ManifestMO *)manifest;
 - (void)openEditorForAllSelectedManifests;
+- (void)closeManifestEditors;
+- (void)detachFromManagedObjectContext;
+- (void)attachToManagedObjectContext:(NSManagedObjectContext *)moc;
 
 - (void)importManifestsFromFile;
 - (IBAction)importManifestsFromFileAction:(id)sender;

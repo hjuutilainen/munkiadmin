@@ -2715,23 +2715,11 @@ static dispatch_queue_t serialQueue;
 }
 
 /*
- Opening a repository swaps the persistent store but keeps the context,
- so unsaved new catalogs would otherwise stay in it and be written to
- the next repository saved. Deletes them, with the package and catalog
- infos created along with them, and forgets them.
+ Called when the repository is closed, so unsaved new catalogs are not
+ written to the next one. The caller resets the context they live in.
  */
-- (void)discardNewCatalogs
+- (void)forgetNewCatalogs
 {
-    for (CatalogMO *catalog in [self pendingNewCatalogs]) {
-        NSManagedObjectContext *moc = catalog.managedObjectContext;
-        for (NSManagedObject *info in catalog.packageInfos.allObjects) {
-            [moc deleteObject:info];
-        }
-        for (NSManagedObject *info in catalog.catalogInfos.allObjects) {
-            [moc deleteObject:info];
-        }
-        [moc deleteObject:catalog];
-    }
     [self.catalogsCreatedSinceLastSave removeAllObjects];
 }
 

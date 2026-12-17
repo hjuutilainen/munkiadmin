@@ -1862,6 +1862,7 @@ DDLogLevel ddLogLevel;
         [[self.packagesViewController directoriesTreeController] setSelectionIndexPath:[NSIndexPath indexPathWithIndexes:defaultIndexes length:2]];
     }
     
+    [self.manifestsViewController attachToManagedObjectContext:[self managedObjectContext]];
     [self.manifestsViewController updateSourceListData];
     
     [self.packageInfosArrayController setManagedObjectContext:[self managedObjectContext]];
@@ -1901,6 +1902,7 @@ DDLogLevel ddLogLevel;
     [[self.packagesViewController packagesArrayController] setManagedObjectContext:nil];
     [[self.packagesViewController directoriesTreeController] setManagedObjectContext:nil];
     [self.manifestsArrayController setManagedObjectContext:nil];
+    [self.manifestsViewController detachFromManagedObjectContext];
 }
 
 - (void)relationshipScannerDidFinish:(NSString *)mode
@@ -2563,6 +2565,42 @@ DDLogLevel ddLogLevel;
     return YES;
 }
 
+/*
+ Drops everything that belongs to the repository being closed: undo
+ history, open manifest editors, every object in the main context and the
+ store behind them. Undo registration is left disabled, the scan enables
+ it again when it finishes.
+ */
+- (BOOL)unloadCurrentRepository
+{
+    DDLogVerbose(@"%@", NSStringFromSelector(_cmd));
+    
+    NSUndoManager *undoManager = [self.managedObjectContext undoManager];
+    
+    [self stopObservingObjectsForChanges];
+    
+    // -removeAllActions also enables undo registration, so it has to come
+    // before disabling it
+    [undoManager removeAllActions];
+    [undoManager disableUndoRegistration];
+    
+    [self.manifestsViewController closeManifestEditors];
+    [self disableAllBindings];
+    
+    /*
+     Replacing the store only drops saved objects. Without the reset,
+     unsaved ones would stay in the context and end up in the next
+     repository.
+     */
+    [[MAMunkiRepositoryManager sharedManager] forgetNewCatalogs];
+    [self.managedObjectContext reset];
+    
+    /*
+     This is much faster than deleting everything individually
+     */
+    return [self resetPersistentStore];
+}
+
 - (void)selectRepoAtURL:(NSURL *)newURL
 {
     DDLogVerbose(@"%@", NSStringFromSelector(_cmd));
@@ -2570,22 +2608,10 @@ DDLogLevel ddLogLevel;
 
     NSDate *repoLoadStartTime = [NSDate date];
 
-    [self stopObservingObjectsForChanges];
-    [[self.managedObjectContext undoManager] disableUndoRegistration];
-    [self disableAllBindings];
-
-    // Unsaved new catalogs live only in the context, which survives the
-    // store reset below
-    [[MAMunkiRepositoryManager sharedManager] discardNewCatalogs];
-
     /*
-     This is much faster than deleting everything individually
+     Check the new repository first, so the current one stays open and
+     usable if it can't be opened
      */
-    if (![self resetPersistentStore]) {
-        return;
-    }
-
-
     NSError *dirReadError = nil;
 	NSArray *selectedDirContents = [[NSFileManager defaultManager] contentsOfDirectoryAtPath:[newURL relativePath] error:&dirReadError];
 
@@ -2593,48 +2619,53 @@ DDLogLevel ddLogLevel;
 		DDLogError(@"Could not read contents of %@: %@", [newURL path], [dirReadError localizedDescription]);
 		NSAlert *theAlert = [NSAlert alertWithError:dirReadError];
 		[theAlert runModal];
-	} else {
-		NSMutableArray *missingRepoContents = [NSMutableArray array];
-		for (NSString *repoItem in self.defaultRepoContents) {
-			if (![selectedDirContents containsObject:repoItem]) {
-				[missingRepoContents addObject:repoItem];
-			}
-		}
-		BOOL isRepo = ([missingRepoContents count] == 0);
-		if (isRepo) {
-			self.repoURL = [newURL URLByResolvingSymlinksInPath];
-			self.pkgsURL = [[self.repoURL URLByAppendingPathComponent:@"pkgs"] URLByResolvingSymlinksInPath];
-			self.pkgsInfoURL = [[self.repoURL URLByAppendingPathComponent:@"pkgsinfo"] URLByResolvingSymlinksInPath];
-			self.catalogsURL = [[self.repoURL URLByAppendingPathComponent:@"catalogs"] URLByResolvingSymlinksInPath];
-			self.manifestsURL = [[self.repoURL URLByAppendingPathComponent:@"manifests"] URLByResolvingSymlinksInPath];
-            self.iconsURL = [[self.repoURL URLByAppendingPathComponent:@"icons"] URLByResolvingSymlinksInPath];
-
-            [self.defaults setURL:self.repoURL forKey:@"selectedRepositoryPath"];
-            [self addURLToRecentRepositories:self.repoURL];
-            // Also for Open Recent, so the open panel starts at the repository in use
-            [self.defaults setURL:self.repoURL forKey:@"openRepositoryLastDir"];
-
-        NSTimeInterval setupTime = [[NSDate date] timeIntervalSinceDate:repoLoadStartTime];
-            DDLogDebug(@"Repository setup completed in %.2f ms", setupTime * 1000.0);
-
-            self.repoScanStartTime = repoLoadStartTime;
-			[self scanCurrentRepoForCatalogFiles];
-            [self scanCurrentRepoForPackages];
-			[self scanCurrentRepoForManifests];
-
-            [self showProgressPanel];
-		} else {
-			DDLogError(@"Not a repo: %@ is missing required subdirectories: %@", [newURL path], [missingRepoContents componentsJoinedByString:@", "]);
-
-            NSAlert *alert = [[NSAlert alloc] init];
-            [alert addButtonWithTitle:NSLocalizedString(@"OK", @"")];
-            alert.messageText = NSLocalizedString(@"Invalid repository", @"");
-            alert.informativeText = NSLocalizedString(@"Munki repositories usually contain subdirectories for catalogs, manifests and pkginfo files.", @"");
-            alert.alertStyle = NSAlertStyleInformational;
-            alert.showsSuppressionButton = NO;
-            [alert runModal];
+		return;
+	}
+	
+	NSMutableArray *missingRepoContents = [NSMutableArray array];
+	for (NSString *repoItem in self.defaultRepoContents) {
+		if (![selectedDirContents containsObject:repoItem]) {
+			[missingRepoContents addObject:repoItem];
 		}
 	}
+	if ([missingRepoContents count] > 0) {
+		DDLogError(@"Not a repo: %@ is missing required subdirectories: %@", [newURL path], [missingRepoContents componentsJoinedByString:@", "]);
+
+		NSAlert *alert = [[NSAlert alloc] init];
+		[alert addButtonWithTitle:NSLocalizedString(@"OK", @"")];
+		alert.messageText = NSLocalizedString(@"Invalid repository", @"");
+		alert.informativeText = NSLocalizedString(@"Munki repositories usually contain subdirectories for catalogs, manifests and pkginfo files.", @"");
+		alert.alertStyle = NSAlertStyleInformational;
+		alert.showsSuppressionButton = NO;
+		[alert runModal];
+		return;
+	}
+	
+	if (![self unloadCurrentRepository]) {
+		return;
+	}
+	
+	self.repoURL = [newURL URLByResolvingSymlinksInPath];
+	self.pkgsURL = [[self.repoURL URLByAppendingPathComponent:@"pkgs"] URLByResolvingSymlinksInPath];
+	self.pkgsInfoURL = [[self.repoURL URLByAppendingPathComponent:@"pkgsinfo"] URLByResolvingSymlinksInPath];
+	self.catalogsURL = [[self.repoURL URLByAppendingPathComponent:@"catalogs"] URLByResolvingSymlinksInPath];
+	self.manifestsURL = [[self.repoURL URLByAppendingPathComponent:@"manifests"] URLByResolvingSymlinksInPath];
+	self.iconsURL = [[self.repoURL URLByAppendingPathComponent:@"icons"] URLByResolvingSymlinksInPath];
+
+	[self.defaults setURL:self.repoURL forKey:@"selectedRepositoryPath"];
+	[self addURLToRecentRepositories:self.repoURL];
+	// Also for Open Recent, so the open panel starts at the repository in use
+	[self.defaults setURL:self.repoURL forKey:@"openRepositoryLastDir"];
+
+	NSTimeInterval setupTime = [[NSDate date] timeIntervalSinceDate:repoLoadStartTime];
+	DDLogDebug(@"Repository setup completed in %.2f ms", setupTime * 1000.0);
+
+	self.repoScanStartTime = repoLoadStartTime;
+	[self scanCurrentRepoForCatalogFiles];
+	[self scanCurrentRepoForPackages];
+	[self scanCurrentRepoForManifests];
+
+	[self showProgressPanel];
 }
 
 
