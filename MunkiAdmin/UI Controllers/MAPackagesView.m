@@ -40,9 +40,11 @@ static const CGFloat kPackagesStatusBarHorizontalInset = 12.0;
 @property (strong) NSTextField *packagesStatusBarTextField;
 @property (strong) MAFileSizeFormatter *packagesStatusSizeFormatter;
 @property (strong) NSNumberFormatter *packagesStatusCountFormatter;
+@property (strong) NSArrayController *packagesStatusObservedController;
 @property (assign) BOOL packagesStatusBarObserving;
 
 - (void)installPackagesStatusBarIfNeeded;
+- (void)ensurePackagesStatusBarLayout;
 - (void)schedulePackagesStatusBarUpdate;
 - (void)updatePackagesStatusBar;
 - (NSString *)packagesStatusBarString;
@@ -66,15 +68,16 @@ static const CGFloat kPackagesStatusBarHorizontalInset = 12.0;
 {
     [NSObject cancelPreviousPerformRequestsWithTarget:self];
     [[NSNotificationCenter defaultCenter] removeObserver:self];
-    if (self.packagesStatusBarObserving && self.packagesArrayController != nil) {
-        [self.packagesArrayController removeObserver:self
-                                          forKeyPath:@"arrangedObjects"
-                                             context:MAPackagesViewArrangedObjectsContext];
-        [self.packagesArrayController removeObserver:self
-                                          forKeyPath:@"selectionIndexes"
-                                             context:MAPackagesViewSelectionIndexesContext];
+    if (self.packagesStatusBarObserving && self.packagesStatusObservedController != nil) {
+        [self.packagesStatusObservedController removeObserver:self
+                                                   forKeyPath:@"arrangedObjects"
+                                                      context:MAPackagesViewArrangedObjectsContext];
+        [self.packagesStatusObservedController removeObserver:self
+                                                   forKeyPath:@"selectionIndexes"
+                                                      context:MAPackagesViewSelectionIndexesContext];
         self.packagesStatusBarObserving = NO;
     }
+    self.packagesStatusObservedController = nil;
 }
 
 
@@ -240,6 +243,9 @@ static const CGFloat kPackagesStatusBarHorizontalInset = 12.0;
     
     if (self.packagesStatusBarView == nil) {
         [self installPackagesStatusBarIfNeeded];
+    } else {
+        // awakeFromNib can re-enter and reset placeholder frames over the bar
+        [self ensurePackagesStatusBarLayout];
     }
     
     self.categoriesSubMenu.delegate = self;
@@ -634,13 +640,33 @@ static const CGFloat kPackagesStatusBarHorizontalInset = 12.0;
 
 #pragma mark - Packages status bar
 
+- (void)ensurePackagesStatusBarLayout
+{
+    NSScrollView *scrollView = self.packagesTableView.enclosingScrollView;
+    if (self.packagesStatusBarView == nil || scrollView == nil || self.middlePlaceHolder == nil) {
+        return;
+    }
+    
+    CGFloat barWidth = NSWidth(self.middlePlaceHolder.bounds);
+    self.packagesStatusBarView.frame = NSMakeRect(0.0, 0.0, barWidth, kPackagesStatusBarHeight);
+    
+    NSRect scrollFrame = scrollView.frame;
+    if (scrollFrame.origin.y < kPackagesStatusBarHeight - 0.5) {
+        CGFloat delta = kPackagesStatusBarHeight - scrollFrame.origin.y;
+        scrollFrame.origin.y += delta;
+        scrollFrame.size.height -= delta;
+        scrollView.frame = scrollFrame;
+    }
+}
+
 - (void)installPackagesStatusBarIfNeeded
 {
     if (self.packagesStatusBarView != nil) {
+        [self ensurePackagesStatusBarLayout];
         return;
     }
     NSScrollView *scrollView = self.packagesTableView.enclosingScrollView;
-    if (scrollView == nil || self.middlePlaceHolder == nil) {
+    if (scrollView == nil || self.middlePlaceHolder == nil || self.packagesArrayController == nil) {
         return;
     }
     
@@ -656,13 +682,16 @@ static const CGFloat kPackagesStatusBarHorizontalInset = 12.0;
     self.packagesStatusCountFormatter.usesGroupingSeparator = YES;
     
     CGFloat barWidth = NSWidth(self.middlePlaceHolder.bounds);
-    NSView *bar = [[NSView alloc] initWithFrame:NSMakeRect(0.0, 0.0, barWidth, kPackagesStatusBarHeight)];
-    bar.translatesAutoresizingMaskIntoConstraints = NO;
+    NSVisualEffectView *bar = [[NSVisualEffectView alloc] initWithFrame:NSMakeRect(0.0, 0.0, barWidth, kPackagesStatusBarHeight)];
+    // Default TAMIC=YES — springs/struts only, matching the inspector pattern
+    // Unflipped placeholder: MaxYMargin keeps the bar pinned to y=0 (bottom)
     bar.autoresizingMask = NSViewWidthSizable | NSViewMaxYMargin;
+    bar.material = NSVisualEffectMaterialContentBackground;
+    bar.blendingMode = NSVisualEffectBlendingModeWithinWindow;
+    bar.state = NSVisualEffectStateFollowsWindowActiveState;
     
     NSBox *separator = [[NSBox alloc] initWithFrame:NSMakeRect(0.0, kPackagesStatusBarHeight - 1.0, barWidth, 1.0)];
     separator.boxType = NSBoxSeparator;
-    separator.translatesAutoresizingMaskIntoConstraints = NO;
     separator.autoresizingMask = NSViewWidthSizable | NSViewMinYMargin;
     [bar addSubview:separator];
     
@@ -670,7 +699,6 @@ static const CGFloat kPackagesStatusBarHorizontalInset = 12.0;
                                                                        3.0,
                                                                        barWidth - (kPackagesStatusBarHorizontalInset * 2.0),
                                                                        16.0)];
-    label.translatesAutoresizingMaskIntoConstraints = NO;
     label.autoresizingMask = NSViewWidthSizable | NSViewMinYMargin | NSViewMaxYMargin;
     label.font = [NSFont systemFontOfSize:[NSFont smallSystemFontSize]];
     label.textColor = [NSColor secondaryLabelColor];
@@ -689,14 +717,15 @@ static const CGFloat kPackagesStatusBarHorizontalInset = 12.0;
     [self.middlePlaceHolder addSubview:bar];
     self.packagesStatusBarView = bar;
     
-    [self.packagesArrayController addObserver:self
-                                   forKeyPath:@"arrangedObjects"
-                                      options:0
-                                      context:MAPackagesViewArrangedObjectsContext];
-    [self.packagesArrayController addObserver:self
-                                   forKeyPath:@"selectionIndexes"
-                                      options:0
-                                      context:MAPackagesViewSelectionIndexesContext];
+    self.packagesStatusObservedController = self.packagesArrayController;
+    [self.packagesStatusObservedController addObserver:self
+                                            forKeyPath:@"arrangedObjects"
+                                               options:0
+                                               context:MAPackagesViewArrangedObjectsContext];
+    [self.packagesStatusObservedController addObserver:self
+                                            forKeyPath:@"selectionIndexes"
+                                               options:0
+                                               context:MAPackagesViewSelectionIndexesContext];
     self.packagesStatusBarObserving = YES;
     
     [self updatePackagesStatusBar];
@@ -754,22 +783,23 @@ static const CGFloat kPackagesStatusBarHorizontalInset = 12.0;
     
     NSString *pkgCountString = [self.packagesStatusCountFormatter stringFromNumber:@(pkgCount)] ?: [@(pkgCount) stringValue];
     NSString *nameCountString = [self.packagesStatusCountFormatter stringFromNumber:@(nameCount)] ?: [@(nameCount) stringValue];
-    NSString *packageWord = (pkgCount == 1)
-        ? NSLocalizedString(@"package", @"Packages status bar singular package")
-        : NSLocalizedString(@"packages", @"Packages status bar plural packages");
-    NSString *nameWord = (nameCount == 1)
-        ? NSLocalizedString(@"name", @"Packages status bar singular name")
-        : NSLocalizedString(@"names", @"Packages status bar plural names");
     
     NSMutableArray *clauses = [NSMutableArray array];
     if (selectedCount > 0) {
         NSString *selectedCountString = [self.packagesStatusCountFormatter stringFromNumber:@(selectedCount)] ?: [@(selectedCount) stringValue];
         [clauses addObject:[NSString stringWithFormat:NSLocalizedString(@"%@ of %@ selected", @"Packages status bar selection clause"),
                             selectedCountString, pkgCountString]];
-        [clauses addObject:[NSString stringWithFormat:@"%@ %@", nameCountString, nameWord]];
     } else {
-        [clauses addObject:[NSString stringWithFormat:@"%@ %@", pkgCountString, packageWord]];
-        [clauses addObject:[NSString stringWithFormat:@"%@ %@", nameCountString, nameWord]];
+        NSString *packagesClause = (pkgCount == 1)
+            ? [NSString stringWithFormat:NSLocalizedString(@"%@ package", @"Packages status bar singular package count"), pkgCountString]
+            : [NSString stringWithFormat:NSLocalizedString(@"%@ packages", @"Packages status bar plural package count"), pkgCountString];
+        [clauses addObject:packagesClause];
+    }
+    if (nameCount > 0) {
+        NSString *namesClause = (nameCount == 1)
+            ? [NSString stringWithFormat:NSLocalizedString(@"%@ name", @"Packages status bar singular name count"), nameCountString]
+            : [NSString stringWithFormat:NSLocalizedString(@"%@ names", @"Packages status bar plural name count"), nameCountString];
+        [clauses addObject:namesClause];
     }
     
     if (anySize) {
