@@ -79,7 +79,16 @@
 @property (strong) NSArray *defaultRepoContents;
 @property (strong) NSDate *repoScanStartTime;
 @property BOOL repoScanCancelled;
+@property BOOL repoOpeningInProgress;
+@property BOOL repoOpenCancelled;
 @property BOOL importInProgress;
+@property (strong) NSString *loadedRepoFingerprint;
+@property (strong) NSString *pendingScanFingerprint;
+@property NSUInteger fingerprintRefreshGeneration;
+@property BOOL forceFullRescan;
+@property BOOL repoScanContextSaveSucceeded;
+@property (strong) NSLock *repositoryScanMergeLock;
+@property (strong) NSOperation *pendingPackageRelationshipsOperation;
 @property (strong) NSOperationQueue *operationQueue;
 @property BOOL queueIsRunning;
 @property double subProgress;

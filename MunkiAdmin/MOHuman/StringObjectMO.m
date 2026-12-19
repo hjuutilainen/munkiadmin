@@ -379,7 +379,31 @@
         /*
          Get package proxy objects from catalog objects
          */
-        NSPredicate *packagePredicate = [NSPredicate predicateWithFormat:@"(package.munki_name == %@ OR package.titleWithVersion == %@) AND isEnabledForCatalog == TRUE", self.title, self.title];
+        // Match name, titleWithVersion (name-version), and munki name--version
+        // without splitting on "--" (name or version may contain "--").
+        NSString *itemTitle = self.title ?: @"";
+        NSPredicate *packagePredicate = [NSPredicate predicateWithBlock:^BOOL(id evaluatedObject, NSDictionary *bindings) {
+            if (![[evaluatedObject valueForKey:@"isEnabledForCatalog"] boolValue]) {
+                return NO;
+            }
+            id package = [evaluatedObject valueForKey:@"package"];
+            if (package == nil) {
+                return NO;
+            }
+            if ([[package valueForKey:@"munki_name"] isEqualToString:itemTitle]) {
+                return YES;
+            }
+            if ([[package titleWithVersion] isEqualToString:itemTitle]) {
+                return YES;
+            }
+            NSString *name = [package valueForKey:@"munki_name"];
+            NSString *version = [package valueForKey:@"munki_version"];
+            if (name.length == 0 || version.length == 0) {
+                return NO;
+            }
+            NSString *munkiForm = [NSString stringWithFormat:@"%@--%@", name, version];
+            return [munkiForm isEqualToString:itemTitle];
+        }];
         NSMutableSet *mutableSet = [NSMutableSet setWithCapacity:[catalogs count]];
         for (CatalogMO *catalog in catalogs) {
             NSSet *enabledPackageInfos = [catalog.packageInfos filteredSetUsingPredicate:packagePredicate];
@@ -503,6 +527,47 @@
     return [NSImage imageNamed:@"manifestIcon_32x32"];
 }
 
+
+- (NSArray *)packagesWithSameTitle
+{
+    NSManagedObjectContext *moc = self.managedObjectContext;
+    if (moc == nil) {
+        return @[];
+    }
+    NSString *itemTitle = self.title ?: @"";
+    // Do not query titleWithVersion — PackageMO computes it in ObjC and never
+    // persists the attribute, so SQLite cold-open fetches miss name-version
+    // itemspecs. Match munki_name plus every "--" and "-" split against columns
+    // (versions may themselves contain hyphens, so last-only split is wrong).
+    NSMutableArray *parts = [NSMutableArray arrayWithObject:
+                             [NSPredicate predicateWithFormat:@"munki_name == %@", itemTitle]];
+    void (^addSplits)(NSString *) = ^(NSString *separator) {
+        NSRange search = NSMakeRange(0, itemTitle.length);
+        while (search.length >= separator.length) {
+            NSRange sep = [itemTitle rangeOfString:separator options:0 range:search];
+            if (sep.location == NSNotFound) {
+                break;
+            }
+            if (sep.location > 0 && NSMaxRange(sep) < itemTitle.length) {
+                NSString *name = [itemTitle substringToIndex:sep.location];
+                NSString *version = [itemTitle substringFromIndex:NSMaxRange(sep)];
+                [parts addObject:[NSPredicate predicateWithFormat:@"munki_name == %@ AND munki_version == %@", name, version]];
+            }
+            NSUInteger next = sep.location + 1;
+            if (next >= itemTitle.length) {
+                break;
+            }
+            search = NSMakeRange(next, itemTitle.length - next);
+        }
+    };
+    addSplits(@"--");
+    addSplits(@"-");
+    NSFetchRequest *request = [[NSFetchRequest alloc] init];
+    [request setEntity:[NSEntityDescription entityForName:@"Package" inManagedObjectContext:moc]];
+    [request setPredicate:[NSCompoundPredicate orPredicateWithSubpredicates:parts]];
+    NSArray *results = [moc executeFetchRequest:request error:nil];
+    return results ?: @[];
+}
 
 - (NSImage *)image
 {

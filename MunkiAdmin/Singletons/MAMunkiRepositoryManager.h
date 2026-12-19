@@ -107,6 +107,14 @@
 - (void)updateMunkiVersions;
 - (BOOL)canImportURL:(NSURL *)fileURL error:(NSError **)error;
 - (NSString *)relativePathToChildURL:(NSURL *)childURL parentURL:(NSURL *)parentURL;
+
+/*
+ Match a manifest itemspec (name, name-version, or munki name--version) to an
+ ApplicationMO or PackageMO in the provided arrays.
+ */
++ (id)applicationOrPackageMatchingItemString:(NSString *)itemString
+                               applications:(NSArray *)applications
+                                   packages:(NSArray *)packages;
 - (BOOL)setPermissions:(NSString *)octalAsString forURL:(NSURL *)url;
 - (void)updateUniqueCatalogStringLength;
 - (void)updateRepositoryScriptStatus;

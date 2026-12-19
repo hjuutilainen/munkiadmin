@@ -63,14 +63,14 @@
         <relationship name="developerReference" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="Developer" inverseName="developerSourceListReference" inverseEntity="Developer" syncable="YES"/>
     </entity>
     <entity name="Directory" representedClassName="DirectoryMO" parentEntity="PackageSourceListItem" syncable="YES">
-        <attribute name="originalURL" optional="YES" attributeType="Transformable" valueTransformerName="NSSecureUnarchiveFromData" syncable="YES"/>
+        <attribute name="originalURL" optional="YES" attributeType="Transformable" valueTransformerName="MASecureUnarchiveFromDataTransformer" syncable="YES"/>
         <fetchedProperty name="childPackages" optional="YES" transient="YES" syncable="YES">
             <fetchRequest name="fetchedPropertyFetchRequest" entity="Package" predicateString="parentURL == $FETCH_SOURCE.originalURL"/>
         </fetchedProperty>
     </entity>
     <entity name="IconImage" representedClassName="IconImageMO" syncable="YES">
-        <attribute name="imageRepresentation" optional="YES" attributeType="Transformable" valueTransformerName="NSSecureUnarchiveFromData" syncable="YES"/>
-        <attribute name="originalURL" optional="YES" attributeType="Transformable" valueTransformerName="NSSecureUnarchiveFromData" syncable="YES"/>
+        <attribute name="imageRepresentation" optional="YES" attributeType="Transformable" valueTransformerName="MASecureUnarchiveFromDataTransformer" syncable="YES"/>
+        <attribute name="originalURL" optional="YES" attributeType="Transformable" valueTransformerName="MASecureUnarchiveFromDataTransformer" syncable="YES"/>
         <relationship name="packages" optional="YES" toMany="YES" deletionRule="Nullify" destinationEntity="Package" inverseName="iconImage" inverseEntity="Package" syncable="YES"/>
     </entity>
     <entity name="InstallerChoicesItem" representedClassName="InstallerChoicesItemMO" syncable="YES">
@@ -99,7 +99,7 @@
         <attribute name="munki_version_comparison_key" optional="YES" attributeType="String" syncable="YES"/>
         <attribute name="munki_version_comparison_key_value" optional="YES" attributeType="String" syncable="YES"/>
         <attribute name="originalIndex" optional="YES" attributeType="Integer 32" defaultValueString="0" usesScalarValueType="NO" syncable="YES"/>
-        <attribute name="originalInstallsItem" optional="YES" attributeType="Transformable" valueTransformerName="NSSecureUnarchiveFromData" syncable="YES"/>
+        <attribute name="originalInstallsItem" optional="YES" attributeType="Transformable" valueTransformerName="MASecureUnarchiveFromDataTransformer" syncable="YES"/>
         <relationship name="customKeys" optional="YES" toMany="YES" deletionRule="Nullify" destinationEntity="InstallsItemCustomKey" inverseName="installsItem" inverseEntity="InstallsItemCustomKey" indexed="YES" syncable="YES"/>
         <relationship name="packages" optional="YES" toMany="YES" deletionRule="Nullify" destinationEntity="Package" inverseName="installsItems" inverseEntity="Package" indexed="YES" syncable="YES"/>
     </entity>
@@ -139,10 +139,10 @@
         <attribute name="manifestDateLastOpened" optional="YES" attributeType="Date" usesScalarValueType="NO" syncable="YES"/>
         <attribute name="manifestDateModified" optional="YES" attributeType="Date" usesScalarValueType="NO" syncable="YES"/>
         <attribute name="manifestDisplayName" optional="YES" attributeType="String" syncable="YES"/>
-        <attribute name="manifestParentDirectoryURL" optional="YES" attributeType="Transformable" valueTransformerName="NSSecureUnarchiveFromData" syncable="YES"/>
-        <attribute name="manifestURL" attributeType="Transformable" valueTransformerName="NSSecureUnarchiveFromData" syncable="YES"/>
+        <attribute name="manifestParentDirectoryURL" optional="YES" attributeType="Transformable" valueTransformerName="MASecureUnarchiveFromDataTransformer" syncable="YES"/>
+        <attribute name="manifestURL" attributeType="Transformable" valueTransformerName="MASecureUnarchiveFromDataTransformer" syncable="YES"/>
         <attribute name="manifestUserName" optional="YES" attributeType="String" syncable="YES"/>
-        <attribute name="originalManifest" optional="YES" attributeType="Transformable" valueTransformerName="NSSecureUnarchiveFromData" syncable="YES"/>
+        <attribute name="originalManifest" optional="YES" attributeType="Transformable" valueTransformerName="MASecureUnarchiveFromDataTransformer" syncable="YES"/>
         <attribute name="title" optional="YES" attributeType="String" syncable="YES"/>
         <relationship name="applications" optional="YES" toMany="YES" deletionRule="Nullify" destinationEntity="Application" inverseName="manifests" inverseEntity="Application" indexed="YES" syncable="YES"/>
         <relationship name="catalogInfos" optional="YES" toMany="YES" deletionRule="Nullify" destinationEntity="CatalogInfo" inverseName="manifest" inverseEntity="CatalogInfo" indexed="YES" syncable="YES"/>
@@ -207,12 +207,12 @@
         <relationship name="parentManifest" optional="YES" minCount="1" maxCount="1" deletionRule="Nullify" destinationEntity="Manifest" inverseName="manifestInfos" inverseEntity="Manifest" indexed="YES" syncable="YES"/>
     </entity>
     <entity name="ManifestSourceListItem" representedClassName="ManifestSourceListItemMO" syncable="YES">
-        <attribute name="filterPredicate" optional="YES" attributeType="Transformable" valueTransformerName="NSSecureUnarchiveFromData" syncable="YES"/>
-        <attribute name="icon" optional="YES" attributeType="Transformable" valueTransformerName="NSSecureUnarchiveFromData" syncable="YES"/>
+        <attribute name="filterPredicate" optional="YES" attributeType="Transformable" valueTransformerName="MASecureUnarchiveFromDataTransformer" syncable="YES"/>
+        <attribute name="icon" optional="YES" attributeType="Transformable" valueTransformerName="MASecureUnarchiveFromDataTransformer" syncable="YES"/>
         <attribute name="isGroupItem" attributeType="Boolean" defaultValueString="NO" usesScalarValueType="NO" syncable="YES"/>
         <attribute name="itemType" optional="YES" attributeType="String" syncable="YES"/>
         <attribute name="originalIndex" optional="YES" attributeType="Integer 32" defaultValueString="0" usesScalarValueType="NO" syncable="YES"/>
-        <attribute name="sortDescriptors" optional="YES" attributeType="Transformable" valueTransformerName="NSSecureUnarchiveFromData" syncable="YES"/>
+        <attribute name="sortDescriptors" optional="YES" attributeType="Transformable" valueTransformerName="MASecureUnarchiveFromDataTransformer" syncable="YES"/>
         <attribute name="title" optional="YES" attributeType="String" syncable="YES"/>
         <relationship name="children" optional="YES" toMany="YES" deletionRule="Nullify" destinationEntity="ManifestSourceListItem" inverseName="parent" inverseEntity="ManifestSourceListItem" indexed="YES" syncable="YES"/>
         <relationship name="parent" optional="YES" minCount="1" maxCount="1" deletionRule="Nullify" destinationEntity="ManifestSourceListItem" inverseName="children" inverseEntity="ManifestSourceListItem" indexed="YES" syncable="YES"/>
@@ -289,18 +289,18 @@
         <attribute name="munki_uninstaller_item_location" optional="YES" attributeType="String" syncable="YES"/>
         <attribute name="munki_version" optional="YES" attributeType="String" syncable="YES"/>
         <attribute name="munki_version_script" optional="YES" attributeType="String" syncable="YES"/>
-        <attribute name="originalPkginfo" optional="YES" attributeType="Transformable" valueTransformerName="NSSecureUnarchiveFromData" syncable="YES"/>
+        <attribute name="originalPkginfo" optional="YES" attributeType="Transformable" valueTransformerName="MASecureUnarchiveFromDataTransformer" syncable="YES"/>
         <attribute name="packageDateCreated" optional="YES" attributeType="Date" usesScalarValueType="NO" syncable="YES"/>
         <attribute name="packageDateLastOpened" optional="YES" attributeType="Date" usesScalarValueType="NO" syncable="YES"/>
         <attribute name="packageDateModified" optional="YES" attributeType="Date" usesScalarValueType="NO" syncable="YES"/>
         <attribute name="packageInfoDateCreated" optional="YES" attributeType="Date" usesScalarValueType="NO" syncable="YES"/>
         <attribute name="packageInfoDateLastOpened" optional="YES" attributeType="Date" usesScalarValueType="NO" syncable="YES"/>
         <attribute name="packageInfoDateModified" optional="YES" attributeType="Date" usesScalarValueType="NO" syncable="YES"/>
-        <attribute name="packageInfoParentDirectoryURL" optional="YES" attributeType="Transformable" valueTransformerName="NSSecureUnarchiveFromData" syncable="YES"/>
-        <attribute name="packageInfoURL" optional="YES" attributeType="Transformable" valueTransformerName="NSSecureUnarchiveFromData" syncable="YES"/>
-        <attribute name="packageURL" optional="YES" attributeType="Transformable" valueTransformerName="NSSecureUnarchiveFromData" syncable="YES"/>
+        <attribute name="packageInfoParentDirectoryURL" optional="YES" attributeType="Transformable" valueTransformerName="MASecureUnarchiveFromDataTransformer" syncable="YES"/>
+        <attribute name="packageInfoURL" optional="YES" attributeType="Transformable" valueTransformerName="MASecureUnarchiveFromDataTransformer" syncable="YES"/>
+        <attribute name="packageURL" optional="YES" attributeType="Transformable" valueTransformerName="MASecureUnarchiveFromDataTransformer" syncable="YES"/>
         <attribute name="titleWithVersion" optional="YES" attributeType="String" syncable="YES"/>
-        <attribute name="uninstallerItemURL" optional="YES" attributeType="Transformable" valueTransformerName="NSSecureUnarchiveFromData" syncable="YES"/>
+        <attribute name="uninstallerItemURL" optional="YES" attributeType="Transformable" valueTransformerName="MASecureUnarchiveFromDataTransformer" syncable="YES"/>
         <relationship name="blockingApplications" optional="YES" toMany="YES" deletionRule="Cascade" destinationEntity="StringObject" inverseName="blockingApplicationReference" inverseEntity="StringObject" indexed="YES" syncable="YES"/>
         <relationship name="catalogInfos" optional="YES" toMany="YES" deletionRule="Cascade" destinationEntity="CatalogInfo" inverseName="package" inverseEntity="CatalogInfo" indexed="YES" syncable="YES"/>
         <relationship name="catalogs" optional="YES" toMany="YES" deletionRule="Nullify" destinationEntity="Catalog" inverseName="packages" inverseEntity="Catalog" indexed="YES" syncable="YES"/>
@@ -328,12 +328,12 @@
         <relationship name="package" optional="YES" minCount="1" maxCount="1" deletionRule="Nullify" destinationEntity="Package" inverseName="packageInfos" inverseEntity="Package" indexed="YES" syncable="YES"/>
     </entity>
     <entity name="PackageSourceListItem" representedClassName="PackageSourceListItemMO" syncable="YES">
-        <attribute name="filterPredicate" optional="YES" attributeType="Transformable" valueTransformerName="NSSecureUnarchiveFromData" syncable="YES"/>
-        <attribute name="icon" optional="YES" attributeType="Transformable" valueTransformerName="NSSecureUnarchiveFromData" syncable="YES"/>
+        <attribute name="filterPredicate" optional="YES" attributeType="Transformable" valueTransformerName="MASecureUnarchiveFromDataTransformer" syncable="YES"/>
+        <attribute name="icon" optional="YES" attributeType="Transformable" valueTransformerName="MASecureUnarchiveFromDataTransformer" syncable="YES"/>
         <attribute name="isGroupItem" attributeType="Boolean" defaultValueString="NO" usesScalarValueType="NO" syncable="YES"/>
         <attribute name="itemType" optional="YES" attributeType="String" syncable="YES"/>
         <attribute name="originalIndex" optional="YES" attributeType="Integer 32" defaultValueString="0" usesScalarValueType="NO" syncable="YES"/>
-        <attribute name="sortDescriptors" optional="YES" attributeType="Transformable" valueTransformerName="NSSecureUnarchiveFromData" syncable="YES"/>
+        <attribute name="sortDescriptors" optional="YES" attributeType="Transformable" valueTransformerName="MASecureUnarchiveFromDataTransformer" syncable="YES"/>
         <attribute name="title" optional="YES" attributeType="String" syncable="YES"/>
         <relationship name="children" optional="YES" toMany="YES" deletionRule="Nullify" destinationEntity="PackageSourceListItem" inverseName="parent" inverseEntity="PackageSourceListItem" indexed="YES" syncable="YES"/>
         <relationship name="parent" optional="YES" minCount="1" maxCount="1" deletionRule="Nullify" destinationEntity="PackageSourceListItem" inverseName="children" inverseEntity="PackageSourceListItem" indexed="YES" syncable="YES"/>
