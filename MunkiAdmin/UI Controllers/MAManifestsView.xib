@@ -163,7 +163,7 @@
                 <binding destination="2cT-x8-gJ1" name="sortDescriptors" keyPath="values.manifestsSortDescriptors" previousBinding="8bE-4V-UDT" id="y0E-de-fja">
                     <dictionary key="options">
                         <bool key="NSValidatesImmediately" value="YES"/>
-                        <string key="NSValueTransformerName">NSUnarchiveFromData</string>
+                        <string key="NSValueTransformerName">MASortDescriptorsTransformer</string>
                     </dictionary>
                 </binding>
             </connections>
