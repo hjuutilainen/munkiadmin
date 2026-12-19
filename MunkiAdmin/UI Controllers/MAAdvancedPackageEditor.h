@@ -45,9 +45,11 @@ extern NSString * const MAPackageEditorTabAdvanced;
 - (IBAction)moveLaunchArgumentUpAction:(id)sender;
 - (IBAction)moveLaunchArgumentDownAction:(id)sender;
 - (IBAction)cancelAction:(id)sender;
+- (IBAction)editScriptInExternalEditorAction:(id)sender;
 - (void)endEditingInWindow;
 - (void)commitChangesToCurrentPackage;
 - (void)setDefaultValuesFromPackage:(PackageMO *)aPackage;
+- (void)stopAllExternalScriptSessions;
 - (void)beginEditSessionWithObject:(PackageMO *)aPackage delegate:(id)modalDelegate;
 // Opens the editor on the tab with the given identifier (MAPackageEditorTab...)
 - (void)beginEditSessionWithObject:(PackageMO *)aPackage delegate:(id)modalDelegate tabIdentifier:(NSString *)tabIdentifier;
