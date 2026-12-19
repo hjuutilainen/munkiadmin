@@ -343,14 +343,14 @@ NSString *stringObjectPboardType = @"stringObjectPboardType";
 
 /*
  Show the launch arguments of the selected blocking application in a sheet.
- The arguments are edited directly, like the other editor fields, so the
- changes are kept or discarded together with the rest of the pkginfo
- changes.
+ The arguments are edited directly, inside an undo group of their own:
+ OK keeps the changes, to be saved or discarded together with the rest of
+ the pkginfo, and Cancel undoes the group.
 
- The application name is edited through a copy and applied when the sheet
- is closed. Binding the field straight to the selected application does
- not work: the list is sorted by name and re-sorts on every change, which
- resets the field while typing.
+ The application name is edited through a copy and applied on OK.
+ Binding the field straight to the selected application does not work:
+ the list is sorted by name and re-sorts on every change, which resets
+ the field while typing.
  */
 - (IBAction)editLaunchArgumentsAction:(id)sender
 {
@@ -360,19 +360,41 @@ NSString *stringObjectPboardType = @"stringObjectPboardType";
         return;
     }
     self.temp_launch_args_application_name = application.title;
+    NSManagedObjectContext *moc = application.managedObjectContext;
+    [moc processPendingChanges];
+    [[moc undoManager] beginUndoGrouping];
     [self.window beginSheet:self.launchArgumentsSheet completionHandler:nil];
 }
 
-- (IBAction)closeLaunchArgumentsSheetAction:(id)sender
+- (void)endLaunchArgumentsSheetKeepingChanges:(BOOL)keepChanges
 {
+    // Commit an argument still being typed
     [self.launchArgumentsSheet makeFirstResponder:nil];
     StringObjectMO *application = [self blockingApplicationForLaunchArguments];
-    NSString *newName = self.temp_launch_args_application_name;
-    if ([newName length] > 0 && ![newName isEqualToString:application.title]) {
-        application.title = newName;
+    NSManagedObjectContext *moc = [(MAMunkiAdmin_AppDelegate *)[NSApp delegate] managedObjectContext];
+    [moc processPendingChanges];
+    [[moc undoManager] endUndoGrouping];
+    if (keepChanges) {
+        NSString *newName = self.temp_launch_args_application_name;
+        if ([newName length] > 0 && ![newName isEqualToString:application.title]) {
+            application.title = newName;
+        }
+    } else {
+        [[moc undoManager] undoNestedGroup];
+        [self.launchArgumentsArrayController rearrangeObjects];
     }
     [application launchArgumentsDidChange];
     [self.window endSheet:self.launchArgumentsSheet];
+}
+
+- (IBAction)okLaunchArgumentsSheetAction:(id)sender
+{
+    [self endLaunchArgumentsSheetKeepingChanges:YES];
+}
+
+- (IBAction)cancelLaunchArgumentsSheetAction:(id)sender
+{
+    [self endLaunchArgumentsSheetKeepingChanges:NO];
 }
 
 - (void)selectAndEditLaunchArgument:(LaunchArgumentMO *)argument editing:(BOOL)beginEditing
@@ -394,6 +416,11 @@ NSString *stringObjectPboardType = @"stringObjectPboardType";
  */
 - (IBAction)addLaunchArgumentAction:(id)sender
 {
+    /*
+     Commit an argument still being typed. Selecting the new row would
+     otherwise end the edit and drop the text.
+     */
+    [self.launchArgumentsSheet makeFirstResponder:nil];
     StringObjectMO *application = [self blockingApplicationForLaunchArguments];
     if (!application) {
         return;
