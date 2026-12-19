@@ -184,7 +184,7 @@
     controller.okButtonTitle = NSLocalizedString(@"Create", @"New catalog button");
     controller.labelText = NSLocalizedString(@"Name:", @"New catalog label");
     controller.descriptionText = NSLocalizedString(@"Enter a name for the new catalog. The packages you are editing are added to it. The catalog is created in the repository when you save.", @"New catalog description");
-    NSInteger result = [NSApp runModalForWindow:controller.window];
+    NSInteger result = [controller runModalSheetForWindow:self.view.window];
     NSString *title = [controller.stringValue stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
     [controller setDefaultValues];
     if (result != NSModalResponseOK) return;

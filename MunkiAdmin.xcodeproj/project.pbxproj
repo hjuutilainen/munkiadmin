@@ -61,8 +61,6 @@
 		F50AC6E412BA04360069EB00 /* MAManifestItemTableView.m in Sources */ = {isa = PBXBuildFile; fileRef = F50AC6E312BA04360069EB00 /* MAManifestItemTableView.m */; };
 		F514A714193DA44000C9027C /* MAImageBrowserItem.m in Sources */ = {isa = PBXBuildFile; fileRef = F514A713193DA44000C9027C /* MAImageBrowserItem.m */; };
 		F514A717193DCBBA00C9027C /* MAPackageExtractOperation.m in Sources */ = {isa = PBXBuildFile; fileRef = F514A716193DCBBA00C9027C /* MAPackageExtractOperation.m */; };
-		F525FB96165E14B300DFF1B2 /* MunkiAdminIcon_32x32@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = F525FB94165E14B300DFF1B2 /* MunkiAdminIcon_32x32@2x.png */; };
-		F525FB99165E165000DFF1B2 /* MunkiAdminIcon_32x32.png in Resources */ = {isa = PBXBuildFile; fileRef = F525FB98165E165000DFF1B2 /* MunkiAdminIcon_32x32.png */; };
 		F527FE5810FC766E000B29B6 /* CatalogsArrayController.m in Sources */ = {isa = PBXBuildFile; fileRef = F527FE5710FC766E000B29B6 /* CatalogsArrayController.m */; };
 		F527FF1F10FC871B000B29B6 /* CatalogInfosArrayController.m in Sources */ = {isa = PBXBuildFile; fileRef = F527FF1E10FC871B000B29B6 /* CatalogInfosArrayController.m */; };
 		F5292073190665B600F02C00 /* CategoryMO.m in Sources */ = {isa = PBXBuildFile; fileRef = F5292072190665B600F02C00 /* CategoryMO.m */; };
@@ -107,6 +105,7 @@
 		F594407E10FF58E700E350E7 /* UserDefaults.plist in Resources */ = {isa = PBXBuildFile; fileRef = F594407D10FF58E700E350E7 /* UserDefaults.plist */; };
 		F59B724813698044008229E8 /* MAGradientButtonBarView.m in Sources */ = {isa = PBXBuildFile; fileRef = F59B724713698044008229E8 /* MAGradientButtonBarView.m */; };
 		A1B2C3D4E5F6071829305003 /* MAChecklistBox.m in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6071829305002 /* MAChecklistBox.m */; };
+		A1B2C3D4E5F6071829306003 /* MATableBox.m in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6071829306002 /* MATableBox.m */; };
 		F59C888F1CE30A8D00C995E8 /* MAMunkiDateRowTemplate.m in Sources */ = {isa = PBXBuildFile; fileRef = F59C888E1CE30A8D00C995E8 /* MAMunkiDateRowTemplate.m */; };
 		F59D94221BD958AF004A9870 /* MATableHeaderView.m in Sources */ = {isa = PBXBuildFile; fileRef = F59D94211BD958AF004A9870 /* MATableHeaderView.m */; };
 		F5B0A0581A77A530006243E3 /* MAScriptRunner.m in Sources */ = {isa = PBXBuildFile; fileRef = F5B0A0571A77A530006243E3 /* MAScriptRunner.m */; };
@@ -181,7 +180,6 @@
 		FEC30F2214516392006747F6 /* MASelectManifestItemsWindow.xib in Resources */ = {isa = PBXBuildFile; fileRef = FEC30F2114516392006747F6 /* MASelectManifestItemsWindow.xib */; };
 		FEDAA473144D50B1005C8B6F /* MAManifestDetailView.m in Sources */ = {isa = PBXBuildFile; fileRef = FEDAA471144D50B1005C8B6F /* MAManifestDetailView.m */; };
 		FEDAA474144D50B1005C8B6F /* MAManifestDetailView.xib in Resources */ = {isa = PBXBuildFile; fileRef = FEDAA472144D50B1005C8B6F /* MAManifestDetailView.xib */; };
-		FEE1A82F147BB82A00FA6E1E /* MunkiAdmin.icns in Resources */ = {isa = PBXBuildFile; fileRef = FEE1A82E147BB82A00FA6E1E /* MunkiAdmin.icns */; };
 		FEEBE375145FC5750004791A /* MARelationshipScanner.m in Sources */ = {isa = PBXBuildFile; fileRef = FEEBE374145FC5750004791A /* MARelationshipScanner.m */; };
 		FEED6894149F3A44006ABA1E /* MAAdvancedPackageEditor.m in Sources */ = {isa = PBXBuildFile; fileRef = FEED6893149F3A44006ABA1E /* MAAdvancedPackageEditor.m */; };
 		FEED6897149F3A7E006ABA1E /* MAAdvancedPackageEditor.xib in Resources */ = {isa = PBXBuildFile; fileRef = FEED6896149F3A7E006ABA1E /* MAAdvancedPackageEditor.xib */; };
@@ -280,8 +278,6 @@
 		F514A713193DA44000C9027C /* MAImageBrowserItem.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = MAImageBrowserItem.m; sourceTree = "<group>"; };
 		F514A715193DCBBA00C9027C /* MAPackageExtractOperation.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = MAPackageExtractOperation.h; sourceTree = "<group>"; };
 		F514A716193DCBBA00C9027C /* MAPackageExtractOperation.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = MAPackageExtractOperation.m; sourceTree = "<group>"; };
-		F525FB94165E14B300DFF1B2 /* MunkiAdminIcon_32x32@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "MunkiAdminIcon_32x32@2x.png"; path = "MunkiAdmin/Graphics/MunkiAdminIcon_32x32@2x.png"; sourceTree = "<group>"; };
-		F525FB98165E165000DFF1B2 /* MunkiAdminIcon_32x32.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = MunkiAdminIcon_32x32.png; path = MunkiAdmin/Graphics/MunkiAdminIcon_32x32.png; sourceTree = "<group>"; };
 		F527FE5610FC766E000B29B6 /* CatalogsArrayController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = CatalogsArrayController.h; sourceTree = "<group>"; };
 		F527FE5710FC766E000B29B6 /* CatalogsArrayController.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = CatalogsArrayController.m; sourceTree = "<group>"; };
 		F527FF1D10FC871B000B29B6 /* CatalogInfosArrayController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = CatalogInfosArrayController.h; sourceTree = "<group>"; };
@@ -358,6 +354,8 @@
 		F59B724713698044008229E8 /* MAGradientButtonBarView.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = MAGradientButtonBarView.m; sourceTree = "<group>"; };
 		A1B2C3D4E5F6071829305001 /* MAChecklistBox.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = MAChecklistBox.h; sourceTree = "<group>"; };
 		A1B2C3D4E5F6071829305002 /* MAChecklistBox.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = MAChecklistBox.m; sourceTree = "<group>"; };
+		A1B2C3D4E5F6071829306001 /* MATableBox.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = MATableBox.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F6071829306002 /* MATableBox.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = MATableBox.m; sourceTree = "<group>"; };
 		F59C888D1CE30A8D00C995E8 /* MAMunkiDateRowTemplate.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = MAMunkiDateRowTemplate.h; path = MunkiAdmin/MAMunkiDateRowTemplate.h; sourceTree = "<group>"; };
 		F59C888E1CE30A8D00C995E8 /* MAMunkiDateRowTemplate.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = MAMunkiDateRowTemplate.m; path = MunkiAdmin/MAMunkiDateRowTemplate.m; sourceTree = "<group>"; };
 		F59D94201BD958AF004A9870 /* MATableHeaderView.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = MATableHeaderView.h; sourceTree = "<group>"; };
@@ -492,7 +490,6 @@
 		FEDAA470144D50B1005C8B6F /* MAManifestDetailView.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = MAManifestDetailView.h; sourceTree = "<group>"; };
 		FEDAA471144D50B1005C8B6F /* MAManifestDetailView.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = MAManifestDetailView.m; sourceTree = "<group>"; };
 		FEDAA472144D50B1005C8B6F /* MAManifestDetailView.xib */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.xib; path = MAManifestDetailView.xib; sourceTree = "<group>"; };
-		FEE1A82E147BB82A00FA6E1E /* MunkiAdmin.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; name = MunkiAdmin.icns; path = MunkiAdmin/Graphics/MunkiAdmin.icns; sourceTree = "<group>"; };
 		FEEBE373145FC5750004791A /* MARelationshipScanner.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = MARelationshipScanner.h; sourceTree = "<group>"; };
 		FEEBE374145FC5750004791A /* MARelationshipScanner.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = MARelationshipScanner.m; sourceTree = "<group>"; };
 		FEED6892149F3A44006ABA1E /* MAAdvancedPackageEditor.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = MAAdvancedPackageEditor.h; sourceTree = "<group>"; };
@@ -651,6 +648,8 @@
 				F59B724713698044008229E8 /* MAGradientButtonBarView.m */,
 				A1B2C3D4E5F6071829305001 /* MAChecklistBox.h */,
 				A1B2C3D4E5F6071829305002 /* MAChecklistBox.m */,
+				A1B2C3D4E5F6071829306001 /* MATableBox.h */,
+				A1B2C3D4E5F6071829306002 /* MATableBox.m */,
 				F50AC6E212BA04360069EB00 /* MAManifestItemTableView.h */,
 				F50AC6E312BA04360069EB00 /* MAManifestItemTableView.m */,
 				F5E333AC1AC52CC90078CAA6 /* MASolidBackgroundView.h */,
@@ -724,9 +723,6 @@
 				F5529A8115EB41BD0077481C /* manifestIcon_32x32@2x.png */,
 				F5F6337F111824CC007CC030 /* manifestIcon2.png */,
 				8D1107310486CEB800E47090 /* MunkiAdmin-Info.plist */,
-				FEE1A82E147BB82A00FA6E1E /* MunkiAdmin.icns */,
-				F525FB98165E165000DFF1B2 /* MunkiAdminIcon_32x32.png */,
-				F525FB94165E14B300DFF1B2 /* MunkiAdminIcon_32x32@2x.png */,
 				F5B2996D15E7959B008BE0EF /* packageGroupIcon_32x32.png */,
 				F5B2996E15E7959B008BE0EF /* packageGroupIcon_32x32@2x.png */,
 				F5B2996015E78704008BE0EF /* packageIcon_32x32.png */,
@@ -1064,7 +1060,6 @@
 				F5EA6ABB190F7ED100362FEE /* MAIconEditor.xib in Resources */,
 				FEC30F2214516392006747F6 /* MASelectManifestItemsWindow.xib in Resources */,
 				FE1C6B7B145A7A0300BC815F /* MAPackageNameEditor.xib in Resources */,
-				FEE1A82F147BB82A00FA6E1E /* MunkiAdmin.icns in Resources */,
 				FEED6897149F3A7E006ABA1E /* MAAdvancedPackageEditor.xib in Resources */,
 				FEAC7C2214E3F66E00487016 /* MAPredicateEditor.xib in Resources */,
 				FE0F4E6614FB564F0081AEFF /* MAPackagesView.xib in Resources */,
@@ -1082,8 +1077,6 @@
 				F5529A8515EB41BD0077481C /* manifestIcon_32x32@2x.png in Resources */,
 				F535E99E1AA98F47009842B5 /* MAManifestsView.xib in Resources */,
 				F562D4F8191DF18C000F136C /* MAIconChooser.xib in Resources */,
-				F525FB96165E14B300DFF1B2 /* MunkiAdminIcon_32x32@2x.png in Resources */,
-				F525FB99165E165000DFF1B2 /* MunkiAdminIcon_32x32.png in Resources */,
 				F5836987166C9147003E1442 /* MAPkginfoAssimilator.xib in Resources */,
 				F506342D172FA43C00EF7728 /* MAInstallsItemEditor.xib in Resources */,
 				DA8879FA56E5D3AF32A19376 /* MAPackagesTableCellView-Icon.xib in Resources */,
@@ -1198,6 +1191,7 @@
 				F5E333AE1AC52CC90078CAA6 /* MASolidBackgroundView.m in Sources */,
 				F59B724813698044008229E8 /* MAGradientButtonBarView.m in Sources */,
 				A1B2C3D4E5F6071829305003 /* MAChecklistBox.m in Sources */,
+				A1B2C3D4E5F6071829306003 /* MATableBox.m in Sources */,
 				FE781BA3144C0CCE0089E941 /* _InstallerChoicesItemMO.m in Sources */,
 				FE781BA4144C0CCE0089E941 /* InstallerChoicesItemMO.m in Sources */,
 				FEDAA473144D50B1005C8B6F /* MAManifestDetailView.m in Sources */,

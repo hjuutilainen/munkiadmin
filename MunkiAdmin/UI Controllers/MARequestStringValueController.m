@@ -39,16 +39,40 @@
     [super windowDidLoad];
 }
 
+- (NSModalResponse)runModalSheetForWindow:(NSWindow *)parentWindow
+{
+    NSWindow *window = [self window];
+    if (parentWindow == nil || parentWindow.attachedSheet != nil) {
+        [window center];
+        return [NSApp runModalForWindow:window];
+    }
+    /*
+     The modal session keeps the caller's synchronous flow: it returns
+     when okAction: or cancelAction: stops it.
+     */
+    [parentWindow beginSheet:window completionHandler:nil];
+    return [NSApp runModalForWindow:window];
+}
+
+- (void)endWithResponse:(NSModalResponse)response
+{
+    NSWindow *window = [self window];
+    if (window.sheetParent != nil) {
+        [window.sheetParent endSheet:window returnCode:response];
+    } else {
+        [window orderOut:nil];
+    }
+    [NSApp stopModalWithCode:response];
+}
+
 - (IBAction)okAction:(id)sender
 {
-    [[self window] orderOut:sender];
-    [NSApp stopModalWithCode:NSModalResponseOK];
+    [self endWithResponse:NSModalResponseOK];
 }
 
 - (IBAction)cancelAction:(id)sender
 {
-    [[self window] orderOut:sender];
-    [NSApp stopModalWithCode:NSModalResponseCancel];
+    [self endWithResponse:NSModalResponseCancel];
 }
 
 @end

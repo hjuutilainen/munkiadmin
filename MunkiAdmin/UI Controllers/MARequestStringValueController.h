@@ -19,6 +19,15 @@
 @property (strong) NSString *cancelButtonTitle;
 
 - (void)setDefaultValues;
+
+/*
+ Shows the panel as a sheet on parentWindow and returns NSModalResponseOK
+ or NSModalResponseCancel once it is closed, like runModalForWindow:.
+ Without a parent window, or when it already has a sheet, the panel is a
+ centered modal window instead.
+ */
+- (NSModalResponse)runModalSheetForWindow:(NSWindow *)parentWindow;
+
 - (IBAction)okAction:(id)sender;
 - (IBAction)cancelAction:(id)sender;
 

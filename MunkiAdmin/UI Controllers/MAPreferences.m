@@ -33,7 +33,7 @@
     [munkiItem setPaletteLabel:NSLocalizedString(@"Munki", @"")];
     [munkiItem setLabel:NSLocalizedString(@"Munki", @"")];
     [munkiItem setToolTip:NSLocalizedString(@"Munki preference options.", @"")];
-    [munkiItem setImage:[NSImage imageNamed:@"MunkiAdminIcon_32x32"]];
+    [munkiItem setImage:[NSApp applicationIconImage]];
     [munkiItem setTarget:self];
     [munkiItem setAction:@selector(switchViews:)];
     [self.items setObject:munkiItem forKey:@"Munki"];
