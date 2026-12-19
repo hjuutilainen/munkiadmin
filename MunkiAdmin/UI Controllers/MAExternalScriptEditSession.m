@@ -6,6 +6,8 @@
 #import "MAExternalScriptEditSession.h"
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 #import <sys/fcntl.h>
+#import <signal.h>
+#import <errno.h>
 #import "CocoaLumberjack.h"
 
 NSErrorDomain const MAExternalScriptEditErrorDomain = @"com.hjuutilainen.MunkiAdmin.ExternalScriptEdit";
@@ -108,8 +110,13 @@ static const NSTimeInterval kMAExternalScriptDebounceSeconds = 0.20;
 }
 
 + (NSString *)filenameExtensionForScriptContents:(NSString *)contents
+                        preferredApplicationURL:(NSURL *)preferredApplicationURL
 {
     NSString *ext = [self rawExtensionForScriptContents:contents];
+    // Preferred editor is always an editor — skip Terminal/PythonLauncher fallback.
+    if (preferredApplicationURL != nil) {
+        return ext;
+    }
     UTType *type = [UTType typeWithFilenameExtension:ext];
     if (!type) {
         return ext;
@@ -144,9 +151,21 @@ static const NSTimeInterval kMAExternalScriptDebounceSeconds = 0.20;
                                                         error:nil];
     NSString *selfPID = [NSString stringWithFormat:@"%d", [[NSProcessInfo processInfo] processIdentifier]];
     for (NSURL *child in children) {
-        if (![[child lastPathComponent] isEqualToString:selfPID]) {
-            [fm removeItemAtURL:child error:nil];
+        NSString *name = [child lastPathComponent];
+        if ([name isEqualToString:selfPID]) {
+            continue;
         }
+        // Only remove dirs for PIDs that are gone (avoid wiping another live MunkiAdmin).
+        int otherPID = (int)name.integerValue;
+        if (otherPID > 0) {
+            if (kill(otherPID, 0) == 0) {
+                continue;
+            }
+            if (errno == EPERM) {
+                continue;
+            }
+        }
+        [fm removeItemAtURL:child error:nil];
     }
 }
 
@@ -154,6 +173,7 @@ static const NSTimeInterval kMAExternalScriptDebounceSeconds = 0.20;
                                   contents:(NSString *)contents
                                packageName:(NSString *)packageName
                             packageVersion:(NSString *)packageVersion
+                   preferredApplicationURL:(NSURL *)preferredApplicationURL
                                      error:(NSError * _Nullable __autoreleasing *)error
 {
     self = [super init];
@@ -192,10 +212,11 @@ static const NSTimeInterval kMAExternalScriptDebounceSeconds = 0.20;
     }
     NSString *uuidHex = [[[NSUUID UUID] UUIDString] stringByReplacingOccurrencesOfString:@"-" withString:@""];
     NSString *suffix = [[uuidHex substringToIndex:MIN((NSUInteger)8, uuidHex.length)] uppercaseString];
-    NSString *ext = [[self class] filenameExtensionForScriptContents:contents];
+    NSString *ext = [[self class] filenameExtensionForScriptContents:contents
+                                            preferredApplicationURL:preferredApplicationURL];
     
     // Executor fallback may have chosen .txt — verify .txt itself isn't an executor.
-    if ([ext isEqualToString:@"txt"]) {
+    if (preferredApplicationURL == nil && [ext isEqualToString:@"txt"]) {
         UTType *txtType = [UTType typeWithFilenameExtension:@"txt"];
         NSURL *txtApp = txtType ? [[NSWorkspace sharedWorkspace] URLForApplicationToOpenContentType:txtType] : nil;
         NSString *txtBundle = txtApp ? [[NSBundle bundleWithURL:txtApp] bundleIdentifier] : nil;
@@ -207,6 +228,13 @@ static const NSTimeInterval kMAExternalScriptDebounceSeconds = 0.20;
             }
             return nil;
         }
+    }
+    
+    if (preferredApplicationURL) {
+        NSBundle *preferredBundle = [NSBundle bundleWithURL:preferredApplicationURL];
+        _editorDisplayName = [preferredBundle objectForInfoDictionaryKey:@"CFBundleDisplayName"]
+                          ?: [preferredBundle objectForInfoDictionaryKey:@"CFBundleName"]
+                          ?: [preferredApplicationURL lastPathComponent];
     }
     
     NSString *filename = [NSString stringWithFormat:@"%@-%@__%@__%@.%@", namePart, versionPart, scriptKey, suffix, ext];
@@ -226,13 +254,15 @@ static const NSTimeInterval kMAExternalScriptDebounceSeconds = 0.20;
                                             error:nil];
     _lastAppliedContents = [contents copy];
     
-    UTType *openedType = [UTType typeWithFilenameExtension:ext];
-    NSURL *appURL = openedType ? [[NSWorkspace sharedWorkspace] URLForApplicationToOpenContentType:openedType] : nil;
-    if (appURL) {
-        NSBundle *bundle = [NSBundle bundleWithURL:appURL];
-        _editorDisplayName = [bundle objectForInfoDictionaryKey:@"CFBundleDisplayName"]
-                          ?: [bundle objectForInfoDictionaryKey:@"CFBundleName"]
-                          ?: [appURL lastPathComponent];
+    if (_editorDisplayName.length == 0) {
+        UTType *openedType = [UTType typeWithFilenameExtension:ext];
+        NSURL *appURL = openedType ? [[NSWorkspace sharedWorkspace] URLForApplicationToOpenContentType:openedType] : nil;
+        if (appURL) {
+            NSBundle *bundle = [NSBundle bundleWithURL:appURL];
+            _editorDisplayName = [bundle objectForInfoDictionaryKey:@"CFBundleDisplayName"]
+                              ?: [bundle objectForInfoDictionaryKey:@"CFBundleName"]
+                              ?: [appURL lastPathComponent];
+        }
     }
     
     return self;
@@ -245,13 +275,15 @@ static const NSTimeInterval kMAExternalScriptDebounceSeconds = 0.20;
 
 - (BOOL)armWatchOnSessionQueue:(NSError * _Nullable __autoreleasing *)error
 {
-    if (self.watchFD >= 0) {
-        close(self.watchFD);
-        self.watchFD = -1;
-    }
+    // Cancel handler closes the FD captured at source creation — never close
+    // self.watchFD here or a late cancel can close a newly opened FD after re-arm.
     if (self.vnodeSource) {
+        self.watchFD = -1;
         dispatch_source_cancel(self.vnodeSource);
         self.vnodeSource = nil;
+    } else if (self.watchFD >= 0) {
+        close(self.watchFD);
+        self.watchFD = -1;
     }
     
     int fd = open(self.fileURL.fileSystemRepresentation, O_EVTONLY | O_CLOEXEC | O_NOFOLLOW);
@@ -262,6 +294,7 @@ static const NSTimeInterval kMAExternalScriptDebounceSeconds = 0.20;
         return NO;
     }
     self.watchFD = fd;
+    int fdToClose = fd;
     
     unsigned long mask = DISPATCH_VNODE_DELETE | DISPATCH_VNODE_RENAME | DISPATCH_VNODE_REVOKE
                        | DISPATCH_VNODE_WRITE | DISPATCH_VNODE_EXTEND;
@@ -271,11 +304,7 @@ static const NSTimeInterval kMAExternalScriptDebounceSeconds = 0.20;
         [weakSelf handleVnodeEvent:dispatch_source_get_data(source)];
     });
     dispatch_source_set_cancel_handler(source, ^{
-        __strong typeof(weakSelf) strongSelf = weakSelf;
-        if (strongSelf && strongSelf.watchFD >= 0) {
-            close(strongSelf.watchFD);
-            strongSelf.watchFD = -1;
-        }
+        close(fdToClose);
     });
     self.vnodeSource = source;
     dispatch_resume(source);
@@ -292,6 +321,7 @@ static const NSTimeInterval kMAExternalScriptDebounceSeconds = 0.20;
     
     if (gone) {
         if (self.vnodeSource) {
+            self.watchFD = -1;
             dispatch_source_cancel(self.vnodeSource);
             self.vnodeSource = nil;
         }
@@ -350,56 +380,63 @@ static const NSTimeInterval kMAExternalScriptDebounceSeconds = 0.20;
     });
 }
 
-- (void)performReadAndNotify
+/// Must run on sessionQueue. On success returns text (possibly equal to lastApplied).
+/// On failure returns nil and optionally sets *outError for async notify.
+- (NSString *)readFileContentsOnSessionQueueOrError:(NSError * _Nullable __autoreleasing *)outError
 {
     NSData *data = [NSData dataWithContentsOfURL:self.fileURL options:NSDataReadingUncached error:nil];
     if (!data) {
-        NSError *ioError = [NSError errorWithDomain:MAExternalScriptEditErrorDomain
-                                               code:MAExternalScriptEditErrorIO
-                                           userInfo:@{NSLocalizedDescriptionKey: @"Could not read the external script file."}];
-        dispatch_async(dispatch_get_main_queue(), ^{
-            if (!self.invalidated) {
-                [self.delegate externalScriptEditSession:self didFailToReadWithError:ioError];
-            }
-        });
-        return;
+        if (outError) {
+            *outError = [NSError errorWithDomain:MAExternalScriptEditErrorDomain
+                                            code:MAExternalScriptEditErrorIO
+                                        userInfo:@{NSLocalizedDescriptionKey: @"Could not read the external script file."}];
+        }
+        return nil;
     }
     if (data.length > kMAExternalScriptMaxImportBytes) {
-        NSError *large = [NSError errorWithDomain:MAExternalScriptEditErrorDomain
-                                             code:MAExternalScriptEditErrorTooLarge
-                                         userInfo:@{NSLocalizedDescriptionKey: @"File is too large to import (over 10 MB)."}];
-        dispatch_async(dispatch_get_main_queue(), ^{
-            if (!self.invalidated) {
-                [self.delegate externalScriptEditSession:self didFailToReadWithError:large];
-            }
-        });
-        return;
+        if (outError) {
+            *outError = [NSError errorWithDomain:MAExternalScriptEditErrorDomain
+                                            code:MAExternalScriptEditErrorTooLarge
+                                        userInfo:@{NSLocalizedDescriptionKey: @"File is too large to import (over 10 MB)."}];
+        }
+        return nil;
     }
     NSUInteger probeLen = MIN((NSUInteger)8192, data.length);
     const uint8_t *bytes = data.bytes;
     for (NSUInteger i = 0; i < probeLen; i++) {
         if (bytes[i] == 0) {
-            NSError *bin = [NSError errorWithDomain:MAExternalScriptEditErrorDomain
-                                               code:MAExternalScriptEditErrorNotUTF8
-                                           userInfo:@{NSLocalizedDescriptionKey: @"Could not read file (not UTF-8). Last in-app text kept."}];
-            dispatch_async(dispatch_get_main_queue(), ^{
-                if (!self.invalidated) {
-                    [self.delegate externalScriptEditSession:self didFailToReadWithError:bin];
-                }
-            });
-            return;
+            if (outError) {
+                *outError = [NSError errorWithDomain:MAExternalScriptEditErrorDomain
+                                                code:MAExternalScriptEditErrorNotUTF8
+                                            userInfo:@{NSLocalizedDescriptionKey: @"Could not read file (not UTF-8). Last in-app text kept."}];
+            }
+            return nil;
         }
     }
     NSString *text = [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding];
     if (!text) {
-        NSError *utf = [NSError errorWithDomain:MAExternalScriptEditErrorDomain
-                                           code:MAExternalScriptEditErrorNotUTF8
-                                       userInfo:@{NSLocalizedDescriptionKey: @"Could not read file (not UTF-8). Last in-app text kept."}];
-        dispatch_async(dispatch_get_main_queue(), ^{
-            if (!self.invalidated) {
-                [self.delegate externalScriptEditSession:self didFailToReadWithError:utf];
-            }
-        });
+        if (outError) {
+            *outError = [NSError errorWithDomain:MAExternalScriptEditErrorDomain
+                                            code:MAExternalScriptEditErrorNotUTF8
+                                        userInfo:@{NSLocalizedDescriptionKey: @"Could not read file (not UTF-8). Last in-app text kept."}];
+        }
+        return nil;
+    }
+    return text;
+}
+
+- (void)performReadAndNotify
+{
+    NSError *readError = nil;
+    NSString *text = [self readFileContentsOnSessionQueueOrError:&readError];
+    if (!text) {
+        if (readError) {
+            dispatch_async(dispatch_get_main_queue(), ^{
+                if (!self.invalidated) {
+                    [self.delegate externalScriptEditSession:self didFailToReadWithError:readError];
+                }
+            });
+        }
         return;
     }
     if ([text isEqualToString:self.lastAppliedContents]) {
@@ -449,10 +486,7 @@ static const NSTimeInterval kMAExternalScriptDebounceSeconds = 0.20;
     NSWorkspaceOpenConfiguration *config = [NSWorkspaceOpenConfiguration configuration];
     config.activates = YES;
     __weak typeof(self) weakSelf = self;
-    [[NSWorkspace sharedWorkspace] openURLs:@[self.fileURL]
-                       withApplicationAtURL:preferredApplicationURL
-                              configuration:config
-                          completionHandler:^(NSRunningApplication * _Nullable app, NSError * _Nullable openError) {
+    void (^completion)(NSRunningApplication *, NSError *) = ^(NSRunningApplication *app, NSError *openError) {
         dispatch_async(dispatch_get_main_queue(), ^{
             __strong typeof(weakSelf) strongSelf = weakSelf;
             if (!strongSelf || strongSelf.invalidated) {
@@ -465,7 +499,18 @@ static const NSTimeInterval kMAExternalScriptDebounceSeconds = 0.20;
             }
             [strongSelf updateEditorDisplayNameFromApplicationURL:preferredApplicationURL runningApp:app];
         });
-    }];
+    };
+    // Never pass nil as applicationURL — that API expects a concrete app.
+    if (preferredApplicationURL) {
+        [[NSWorkspace sharedWorkspace] openURLs:@[self.fileURL]
+                           withApplicationAtURL:preferredApplicationURL
+                                  configuration:config
+                              completionHandler:completion];
+    } else {
+        [[NSWorkspace sharedWorkspace] openURL:self.fileURL
+                                 configuration:config
+                             completionHandler:completion];
+    }
     return YES;
 }
 
@@ -479,24 +524,40 @@ static const NSTimeInterval kMAExternalScriptDebounceSeconds = 0.20;
     }
     NSWorkspaceOpenConfiguration *config = [NSWorkspaceOpenConfiguration configuration];
     config.activates = YES;
-    [[NSWorkspace sharedWorkspace] openURLs:@[self.fileURL]
-                       withApplicationAtURL:preferredApplicationURL
-                              configuration:config
-                          completionHandler:^(NSRunningApplication * _Nullable app, NSError * _Nullable openError) {
-        (void)app;
-        (void)openError;
-    }];
+    if (preferredApplicationURL) {
+        [[NSWorkspace sharedWorkspace] openURLs:@[self.fileURL]
+                           withApplicationAtURL:preferredApplicationURL
+                                  configuration:config
+                              completionHandler:^(NSRunningApplication *app, NSError *openError) {
+            (void)app;
+            (void)openError;
+        }];
+    } else {
+        [[NSWorkspace sharedWorkspace] openURL:self.fileURL
+                                 configuration:config
+                             completionHandler:^(NSRunningApplication *app, NSError *openError) {
+            (void)app;
+            (void)openError;
+        }];
+    }
 }
 
-- (void)readNowAndNotify
+- (NSString *)readContentsNow
 {
     if (self.invalidated) {
-        return;
+        return nil;
     }
+    __block NSString *text = nil;
     dispatch_sync(self.sessionQueue, ^{
         self.readGeneration++;
-        [self performReadAndNotify];
+        NSError *readError = nil;
+        text = [self readFileContentsOnSessionQueueOrError:&readError];
+        if (text) {
+            self.lastAppliedContents = text;
+        }
+        (void)readError;
     });
+    return text;
 }
 
 - (void)invalidate
@@ -507,6 +568,7 @@ static const NSTimeInterval kMAExternalScriptDebounceSeconds = 0.20;
     self.invalidated = YES;
     dispatch_block_t tearDown = ^{
         if (self.vnodeSource) {
+            self.watchFD = -1;
             dispatch_source_cancel(self.vnodeSource);
             self.vnodeSource = nil;
         } else if (self.watchFD >= 0) {

@@ -612,8 +612,9 @@ NSString *stringObjectPboardType = @"stringObjectPboardType";
     NSRect hostBounds = host.bounds;
     NSRect scrollFrame = scrollView.frame;
     // Shrink scroll view slightly so chrome fits above it without overlapping.
-    if (NSHeight(scrollFrame) > 30) {
-        scrollFrame.size.height -= 8.0;
+    // Make room for the button row (~25pt) without overlapping the text view.
+    if (NSHeight(scrollFrame) > 50) {
+        scrollFrame.size.height -= 26.0;
         scrollView.frame = scrollFrame;
     }
     
@@ -721,6 +722,15 @@ NSString *stringObjectPboardType = @"stringObjectPboardType";
     }
 }
 
+- (void)applyExternalScriptContents:(NSString *)contents forKey:(NSString *)key
+{
+    MAPackageScriptSlot *slot = self.scriptSlotsByKey[key];
+    if (!slot || !contents) {
+        return;
+    }
+    [self setValue:contents forKey:slot.tempProperty];
+}
+
 - (void)stopExternalScriptSessionForKey:(NSString *)key flush:(BOOL)flush
 {
     MAExternalScriptEditSession *session = self.externalScriptSessions[key];
@@ -728,7 +738,8 @@ NSString *stringObjectPboardType = @"stringObjectPboardType";
         return;
     }
     if (flush) {
-        [session readNowAndNotify];
+        NSString *contents = [session readContentsNow];
+        [self applyExternalScriptContents:contents forKey:key];
     }
     MAPackageScriptSlot *slot = self.scriptSlotsByKey[key];
     [session invalidate];
@@ -750,8 +761,23 @@ NSString *stringObjectPboardType = @"stringObjectPboardType";
 - (void)flushExternalScriptSessionsToTempProperties
 {
     for (MAExternalScriptEditSession *session in self.externalScriptSessions.allValues) {
-        [session readNowAndNotify];
+        NSString *contents = [session readContentsNow];
+        [self applyExternalScriptContents:contents forKey:session.scriptKey];
     }
+}
+
+- (BOOL)confirmProceedWithActiveExternalScriptSessions
+{
+    if (self.externalScriptSessions.count == 0) {
+        return YES;
+    }
+    [self flushExternalScriptSessionsToTempProperties];
+    NSAlert *alert = [[NSAlert alloc] init];
+    alert.messageText = NSLocalizedString(@"Scripts are open in an external editor", @"");
+    alert.informativeText = NSLocalizedString(@"Unsaved buffers in the external editor are not included. Only what has already been saved to disk will be kept.", @"");
+    [alert addButtonWithTitle:NSLocalizedString(@"Continue", @"")];
+    [alert addButtonWithTitle:NSLocalizedString(@"Go Back", @"")];
+    return ([alert runModal] == NSAlertFirstButtonReturn);
 }
 
 - (void)editScriptInExternalEditorAction:(id)sender
@@ -797,6 +823,7 @@ NSString *stringObjectPboardType = @"stringObjectPboardType";
                                                       contents:body
                                                    packageName:self.pkginfoToEdit.munki_name
                                                 packageVersion:self.pkginfoToEdit.munki_version
+                                       preferredApplicationURL:preferredEditor
                                                          error:&createError];
     if (!session) {
         NSAlert *alert = [[NSAlert alloc] init];
@@ -1081,16 +1108,8 @@ NSString *stringObjectPboardType = @"stringObjectPboardType";
 {
     DDLogVerbose(@"%@", NSStringFromSelector(_cmd));
     
-    if (self.externalScriptSessions.count > 0) {
-        [self flushExternalScriptSessionsToTempProperties];
-        NSAlert *alert = [[NSAlert alloc] init];
-        alert.messageText = NSLocalizedString(@"Scripts are open in an external editor", @"");
-        alert.informativeText = NSLocalizedString(@"Unsaved buffers in the external editor are not included. Only what has already been saved to disk will be kept.", @"");
-        [alert addButtonWithTitle:NSLocalizedString(@"Save Anyway", @"")];
-        [alert addButtonWithTitle:NSLocalizedString(@"Go Back", @"")];
-        if ([alert runModal] != NSAlertFirstButtonReturn) {
-            return;
-        }
+    if (![self confirmProceedWithActiveExternalScriptSessions]) {
+        return;
     }
     
     [self endEditingInWindow];
