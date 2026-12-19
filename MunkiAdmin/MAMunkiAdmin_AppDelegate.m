@@ -2326,10 +2326,6 @@ static const NSInteger kMARepoCacheSchemaVersion = 2;
 {
     DDLogVerbose(@"%@", NSStringFromSelector(_cmd));
     
-    if (![advancedPackageEditor confirmProceedWithActiveExternalScriptSessions]) {
-        return;
-    }
-    
     // Commit any changes
     [advancedPackageEditor endEditingInWindow];
     [advancedPackageEditor commitChangesToCurrentPackage];
@@ -2349,10 +2345,6 @@ static const NSInteger kMARepoCacheSchemaVersion = 2;
 - (IBAction)selectPreviousPackageForEditing:(id)sender
 {
     DDLogVerbose(@"%@", NSStringFromSelector(_cmd));
-    
-    if (![advancedPackageEditor confirmProceedWithActiveExternalScriptSessions]) {
-        return;
-    }
     
     // Commit any changes
     [advancedPackageEditor endEditingInWindow];
@@ -4495,10 +4487,7 @@ static const NSInteger kMARepoCacheSchemaVersion = 2;
             reply = NSTerminateNow;
         }
     }
-    // Only tear down external script temps when we are actually quitting —
-    // Cancel on the unstaged alert must leave live sessions alone.
     if (reply == NSTerminateNow) {
-        [advancedPackageEditor stopAllExternalScriptSessions];
         DDLogError(@"Terminating MunkiAdmin version %@", [[NSBundle mainBundle] objectForInfoDictionaryKey:@"CFBundleShortVersionString"]);
     }
     return reply;
