@@ -44,6 +44,7 @@ typedef NS_ERROR_ENUM(MAExternalScriptEditErrorDomain, MAExternalScriptEditError
                                   contents:(NSString *)contents
                                packageName:(nullable NSString *)packageName
                             packageVersion:(nullable NSString *)packageVersion
+                               uniqueToken:(nullable NSString *)uniqueToken
                    preferredApplicationURL:(NSURL * _Nullable)preferredApplicationURL
                                      error:(NSError * _Nullable * _Nullable)error;
 

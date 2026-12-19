@@ -733,11 +733,15 @@ NSString *stringObjectPboardType = @"stringObjectPboardType";
     }
     
     NSError *createError = nil;
+    NSString *uniqueToken = self.pkginfoToEdit.relativePath.length
+        ? self.pkginfoToEdit.relativePath
+        : [[self.pkginfoToEdit.objectID URIRepresentation] absoluteString];
     MAExternalScriptEditSession *session =
         [[MAExternalScriptEditSession alloc] initWithScriptKey:slot.pkginfoKey
                                                       contents:body
                                                    packageName:self.pkginfoToEdit.munki_name
                                                 packageVersion:self.pkginfoToEdit.munki_version
+                                                   uniqueToken:uniqueToken
                                        preferredApplicationURL:preferredEditor
                                                          error:&createError];
     if (!session) {

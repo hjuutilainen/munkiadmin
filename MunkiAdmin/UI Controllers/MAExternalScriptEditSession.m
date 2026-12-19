@@ -5,6 +5,7 @@
 
 #import "MAExternalScriptEditSession.h"
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
+#import <CommonCrypto/CommonDigest.h>
 #import <sys/fcntl.h>
 #import <signal.h>
 #import <errno.h>
@@ -129,23 +130,27 @@ static const NSTimeInterval kMAExternalScriptDebounceSeconds = 0.20;
     return ext;
 }
 
-+ (NSURL *)scriptEditRootDirectoryURL
++ (NSURL *)scriptEditWorkspaceDirectoryURL
 {
-    return [[NSURL fileURLWithPath:NSTemporaryDirectory() isDirectory:YES]
-            URLByAppendingPathComponent:@"com.hjuutilainen.MunkiAdmin.script-edit" isDirectory:YES];
+    // Stable Application Support folder so VS Code (and similar) can trust once.
+    // Temp + per-PID/UUID paths always look "new" and stay Restricted.
+    NSArray<NSURL *> *urls = [[NSFileManager defaultManager] URLsForDirectory:NSApplicationSupportDirectory
+                                                                    inDomains:NSUserDomainMask];
+    NSURL *appSupport = urls.firstObject ?: [NSURL fileURLWithPath:NSTemporaryDirectory() isDirectory:YES];
+    return [[appSupport URLByAppendingPathComponent:@"MunkiAdmin" isDirectory:YES]
+            URLByAppendingPathComponent:@"ExternalScriptEdit" isDirectory:YES];
 }
 
-+ (NSURL *)scriptEditPIDDirectoryURL
++ (void)janitorLegacyTempScriptEditDirectories
 {
-    NSString *pid = [NSString stringWithFormat:@"%d", [[NSProcessInfo processInfo] processIdentifier]];
-    return [[self scriptEditRootDirectoryURL] URLByAppendingPathComponent:pid isDirectory:YES];
-}
-
-+ (void)janitorStalePIDDirectories
-{
-    NSURL *root = [self scriptEditRootDirectoryURL];
+    // Older builds used NSTemporaryDirectory()/…/script-edit/<pid>/.
+    NSURL *legacyRoot = [[NSURL fileURLWithPath:NSTemporaryDirectory() isDirectory:YES]
+                         URLByAppendingPathComponent:@"com.hjuutilainen.MunkiAdmin.script-edit" isDirectory:YES];
     NSFileManager *fm = [NSFileManager defaultManager];
-    NSArray<NSURL *> *children = [fm contentsOfDirectoryAtURL:root
+    if (![fm fileExistsAtPath:legacyRoot.path]) {
+        return;
+    }
+    NSArray<NSURL *> *children = [fm contentsOfDirectoryAtURL:legacyRoot
                                    includingPropertiesForKeys:nil
                                                       options:NSDirectoryEnumerationSkipsHiddenFiles
                                                         error:nil];
@@ -153,9 +158,9 @@ static const NSTimeInterval kMAExternalScriptDebounceSeconds = 0.20;
     for (NSURL *child in children) {
         NSString *name = [child lastPathComponent];
         if ([name isEqualToString:selfPID]) {
+            [fm removeItemAtURL:child error:nil];
             continue;
         }
-        // Only remove dirs for PIDs that are gone (avoid wiping another live MunkiAdmin).
         int otherPID = (int)name.integerValue;
         if (otherPID > 0) {
             if (kill(otherPID, 0) == 0) {
@@ -169,10 +174,22 @@ static const NSTimeInterval kMAExternalScriptDebounceSeconds = 0.20;
     }
 }
 
++ (NSString *)shortHashTokenForString:(NSString *)string
+{
+    const char *cStr = [(string ?: @"") UTF8String];
+    if (cStr == NULL) {
+        cStr = "";
+    }
+    unsigned char digest[CC_SHA256_DIGEST_LENGTH];
+    CC_SHA256(cStr, (CC_LONG)strlen(cStr), digest);
+    return [NSString stringWithFormat:@"%02x%02x%02x%02x", digest[0], digest[1], digest[2], digest[3]];
+}
+
 - (nullable instancetype)initWithScriptKey:(NSString *)scriptKey
                                   contents:(NSString *)contents
                                packageName:(NSString *)packageName
                             packageVersion:(NSString *)packageVersion
+                               uniqueToken:(NSString *)uniqueToken
                    preferredApplicationURL:(NSURL *)preferredApplicationURL
                                      error:(NSError * _Nullable __autoreleasing *)error
 {
@@ -186,9 +203,9 @@ static const NSTimeInterval kMAExternalScriptDebounceSeconds = 0.20;
     _sessionQueue = dispatch_queue_create([[NSString stringWithFormat:@"com.hjuutilainen.MunkiAdmin.script-edit.%@", scriptKey] UTF8String],
                                          DISPATCH_QUEUE_SERIAL);
     
-    [[self class] janitorStalePIDDirectories];
+    [[self class] janitorLegacyTempScriptEditDirectories];
     
-    NSURL *dir = [[self class] scriptEditPIDDirectoryURL];
+    NSURL *dir = [[self class] scriptEditWorkspaceDirectoryURL];
     NSError *dirError = nil;
     if (![[NSFileManager defaultManager] createDirectoryAtURL:dir
                                   withIntermediateDirectories:YES
@@ -201,6 +218,10 @@ static const NSTimeInterval kMAExternalScriptDebounceSeconds = 0.20;
         }
         return nil;
     }
+    // Tighten permissions if the directory already existed with a looser mode.
+    [[NSFileManager defaultManager] setAttributes:@{NSFilePosixPermissions: @(S_IRUSR | S_IWUSR | S_IXUSR)}
+                                     ofItemAtPath:dir.path
+                                            error:nil];
     
     NSString *namePart = [[self class] sanitizePathComponent:packageName ?: @"" maxLength:40];
     if (namePart.length == 0) {
@@ -210,8 +231,14 @@ static const NSTimeInterval kMAExternalScriptDebounceSeconds = 0.20;
     if (versionPart.length == 0) {
         versionPart = @"0";
     }
-    NSString *uuidHex = [[[NSUUID UUID] UUIDString] stringByReplacingOccurrencesOfString:@"-" withString:@""];
-    NSString *suffix = [[uuidHex substringToIndex:MIN((NSUInteger)8, uuidHex.length)] uppercaseString];
+    NSString *keyPart = [[self class] sanitizePathComponent:scriptKey ?: @"script" maxLength:64];
+    if (keyPart.length == 0) {
+        keyPart = @"script";
+    }
+    // Disambiguate same name/version (and sanitization collisions) while keeping
+    // a single trusted ExternalScriptEdit parent folder for VS Code.
+    NSString *tokenSource = uniqueToken.length ? uniqueToken : [NSString stringWithFormat:@"%@\n%@\n%@", packageName ?: @"", packageVersion ?: @"", scriptKey ?: @""];
+    NSString *tokenPart = [[self class] shortHashTokenForString:tokenSource];
     NSString *ext = [[self class] filenameExtensionForScriptContents:contents
                                             preferredApplicationURL:preferredApplicationURL];
     
@@ -237,7 +264,7 @@ static const NSTimeInterval kMAExternalScriptDebounceSeconds = 0.20;
                           ?: [preferredApplicationURL lastPathComponent];
     }
     
-    NSString *filename = [NSString stringWithFormat:@"%@-%@__%@__%@.%@", namePart, versionPart, scriptKey, suffix, ext];
+    NSString *filename = [NSString stringWithFormat:@"%@-%@__%@__%@.%@", namePart, versionPart, keyPart, tokenPart, ext];
     _fileURL = [dir URLByAppendingPathComponent:filename];
     
     NSError *writeError = nil;
