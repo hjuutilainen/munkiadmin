@@ -101,7 +101,7 @@ Gw
                             <constraint firstAttribute="height" constant="64" id="3Ty-YI-cxr"/>
                             <constraint firstAttribute="width" constant="64" id="UNz-3y-3pB"/>
                         </constraints>
-                        <imageCell key="cell" refusesFirstResponder="YES" alignment="left" animates="YES" imageScaling="proportionallyDown" image="MunkiAdmin" id="vWR-jD-2Tp"/>
+                        <imageCell key="cell" refusesFirstResponder="YES" alignment="left" animates="YES" imageScaling="proportionallyUpOrDown" image="NSApplicationIcon" id="vWR-jD-2Tp"/>
                     </imageView>
                     <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" translatesAutoresizingMaskIntoConstraints="NO" id="rNJ-r3-5Lm">
                         <rect key="frame" x="90" y="140" width="304" height="17"/>
@@ -145,6 +145,6 @@ Gw
         </window>
     </objects>
     <resources>
-        <image name="MunkiAdmin" width="512" height="512"/>
+        <image name="NSApplicationIcon" width="32" height="32"/>
     </resources>
 </document>
