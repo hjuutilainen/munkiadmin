@@ -3295,6 +3295,8 @@ DDLogLevel ddLogLevel;
      This is not foolproof in any way but should catch most of the scenarios
      */
     
+    [advancedPackageEditor stopAllExternalScriptSessions];
+    
     BOOL hasUnstagedChanges = [[MAMunkiRepositoryManager sharedManager] repositoryHasUnstagedChanges];
     NSApplicationTerminateReply reply = NSTerminateNow;
     

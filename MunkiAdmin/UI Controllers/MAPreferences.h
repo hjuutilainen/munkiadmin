@@ -23,5 +23,7 @@
 @property(nonatomic, strong) NSToolbar *toolbar;
 
 - (void)switchViews:(NSToolbarItem *)item;
+- (IBAction)chooseExternalScriptEditorAction:(id)sender;
+- (IBAction)clearExternalScriptEditorAction:(id)sender;
 
 @end

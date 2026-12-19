@@ -9,9 +9,117 @@
 #import "MAPreferences.h"
 #import "MACoreDataManager.h"
 #import "MAMunkiAdmin_AppDelegate.h"
+#import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 
+static NSString * const MAExternalScriptEditorPathDefaultsKey = @"externalScriptEditorPath";
 
 @implementation MAPreferences
+
+- (void)installExternalScriptEditorPreferencesUI
+{
+    NSView *view = self.munkiView;
+    if (!view || [view viewWithTag:0xE5C7]) {
+        return;
+    }
+    
+    /*
+     Grow the pane downward (shift existing controls up) and pin the view so
+     switchViews' contentView install does not height-autoresize children —
+     that was ghosting the Version labels and clipping the bottom.
+     */
+    const CGFloat extra = 52.0;
+    NSRect viewFrame = view.frame;
+    viewFrame.size.height += extra;
+    view.frame = viewFrame;
+    view.autoresizingMask = NSViewNotSizable;
+    
+    for (NSView *sub in [view.subviews copy]) {
+        NSRect f = sub.frame;
+        f.origin.y += extra;
+        sub.frame = f;
+    }
+    
+    // Match the makepkginfo / makecatalogs row: label + field + buttons on one line.
+    NSTextField *label = [[NSTextField alloc] initWithFrame:NSMakeRect(55, 30, 130, 17)];
+    label.editable = NO;
+    label.bordered = NO;
+    label.drawsBackground = NO;
+    label.alignment = NSTextAlignmentRight;
+    label.stringValue = NSLocalizedString(@"Script editor:", @"");
+    label.font = [NSFont systemFontOfSize:[NSFont systemFontSize]];
+    label.autoresizingMask = NSViewMaxXMargin | NSViewMinYMargin;
+    [view addSubview:label];
+    
+    NSTextField *pathField = [[NSTextField alloc] initWithFrame:NSMakeRect(190, 28, 200, 22)];
+    pathField.tag = 0xE5C7;
+    pathField.autoresizingMask = NSViewMaxXMargin | NSViewMinYMargin;
+    [pathField.cell setPlaceholderString:NSLocalizedString(@"System default", @"")];
+    pathField.toolTip = NSLocalizedString(@"Application used by Edit in External Editor. Leave empty for the system default.", @"");
+    [pathField bind:NSValueBinding
+           toObject:[NSUserDefaultsController sharedUserDefaultsController]
+        withKeyPath:[NSString stringWithFormat:@"values.%@", MAExternalScriptEditorPathDefaultsKey]
+            options:@{NSNullPlaceholderBindingOption: @""}];
+    [view addSubview:pathField];
+    
+    NSButton *choose = [[NSButton alloc] initWithFrame:NSMakeRect(398, 25, 72, 26)];
+    choose.bezelStyle = NSBezelStyleRounded;
+    choose.controlSize = NSControlSizeSmall;
+    choose.title = NSLocalizedString(@"Choose…", @"");
+    choose.target = self;
+    choose.action = @selector(chooseExternalScriptEditorAction:);
+    choose.autoresizingMask = NSViewMaxXMargin | NSViewMinYMargin;
+    [view addSubview:choose];
+    
+    NSButton *clear = [[NSButton alloc] initWithFrame:NSMakeRect(474, 25, 54, 26)];
+    clear.bezelStyle = NSBezelStyleRounded;
+    clear.controlSize = NSControlSizeSmall;
+    clear.title = NSLocalizedString(@"Clear", @"");
+    clear.target = self;
+    clear.action = @selector(clearExternalScriptEditorAction:);
+    clear.autoresizingMask = NSViewMaxXMargin | NSViewMinYMargin;
+    [view addSubview:clear];
+    
+    NSTextField *hint = [[NSTextField alloc] initWithFrame:NSMakeRect(190, 10, 338, 14)];
+    hint.editable = NO;
+    hint.bordered = NO;
+    hint.drawsBackground = NO;
+    hint.font = [NSFont systemFontOfSize:[NSFont smallSystemFontSize]];
+    hint.textColor = [NSColor secondaryLabelColor];
+    hint.stringValue = NSLocalizedString(@"Leave empty to use the system default for the script file type.", @"");
+    hint.autoresizingMask = NSViewMaxXMargin | NSViewMinYMargin;
+    [view addSubview:hint];
+}
+
+- (IBAction)chooseExternalScriptEditorAction:(id)sender
+{
+    NSOpenPanel *panel = [NSOpenPanel openPanel];
+    panel.canChooseFiles = YES;
+    panel.canChooseDirectories = NO;
+    panel.allowsMultipleSelection = NO;
+    panel.allowedContentTypes = @[UTTypeApplication];
+    panel.directoryURL = [NSURL fileURLWithPath:@"/Applications" isDirectory:YES];
+    panel.message = NSLocalizedString(@"Choose the application used to edit pkginfo scripts.", @"");
+    panel.prompt = NSLocalizedString(@"Choose", @"");
+    
+    NSString *current = [[NSUserDefaults standardUserDefaults] stringForKey:MAExternalScriptEditorPathDefaultsKey];
+    if (current.length && [[NSFileManager defaultManager] fileExistsAtPath:current]) {
+        panel.directoryURL = [[NSURL fileURLWithPath:current] URLByDeletingLastPathComponent];
+    }
+    
+    if ([panel runModal] != NSModalResponseOK) {
+        return;
+    }
+    NSURL *url = panel.URLs.firstObject;
+    if (!url) {
+        return;
+    }
+    [[NSUserDefaults standardUserDefaults] setObject:url.path forKey:MAExternalScriptEditorPathDefaultsKey];
+}
+
+- (IBAction)clearExternalScriptEditorAction:(id)sender
+{
+    [[NSUserDefaults standardUserDefaults] setObject:@"" forKey:MAExternalScriptEditorPathDefaultsKey];
+}
 
 - (void)awakeFromNib
 {
@@ -83,6 +191,7 @@
 	[self.preferencesWindow setShowsToolbarButton:NO];
     [self.preferencesWindow center];
 	[self.preferencesWindow makeKeyAndOrderFront:self];
+    [self installExternalScriptEditorPreferencesUI];
     [self switchViews:nil];
     
     /*
