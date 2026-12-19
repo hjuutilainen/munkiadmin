@@ -6,6 +6,7 @@
 //
 
 #import "MAMunkiAdmin_AppDelegate.h"
+#import "MASortDescriptorsTransformer.h"
 #import "MAPkginfoScanner.h"
 #import "MAManifestScanner.h"
 #import "MAMunkiOperation.h"
@@ -774,6 +775,10 @@ DDLogLevel ddLogLevel;
     [self configureLogging];
     
     DDLogVerbose(@"%@", NSStringFromSelector(_cmd));
+    
+    // Before MAManifestsView loads, its sort order binding uses the transformer
+    [MASortDescriptorsTransformer registerTransformer];
+    [MASortDescriptorsTransformer migrateLegacyArchiveForDefaultsKey:@"manifestsSortDescriptors"];
     
     DDLogError(@"Starting MunkiAdmin version %@", [[NSBundle mainBundle] objectForInfoDictionaryKey:@"CFBundleShortVersionString"]);
     

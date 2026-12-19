@@ -184,6 +184,7 @@
 		FEED6894149F3A44006ABA1E /* MAAdvancedPackageEditor.m in Sources */ = {isa = PBXBuildFile; fileRef = FEED6893149F3A44006ABA1E /* MAAdvancedPackageEditor.m */; };
 		FEED6897149F3A7E006ABA1E /* MAAdvancedPackageEditor.xib in Resources */ = {isa = PBXBuildFile; fileRef = FEED6896149F3A7E006ABA1E /* MAAdvancedPackageEditor.xib */; };
 		FEF434E014FCAF9E005AFF2F /* MAFileSizeFormatter.m in Sources */ = {isa = PBXBuildFile; fileRef = FEF434DF14FCAF9E005AFF2F /* MAFileSizeFormatter.m */; };
+		A1B2C3D4E5F6071829307003 /* MASortDescriptorsTransformer.m in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6071829307002 /* MASortDescriptorsTransformer.m */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -497,6 +498,8 @@
 		FEED6896149F3A7E006ABA1E /* MAAdvancedPackageEditor.xib */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.xib; path = MAAdvancedPackageEditor.xib; sourceTree = "<group>"; };
 		FEF434DE14FCAF9E005AFF2F /* MAFileSizeFormatter.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = MAFileSizeFormatter.h; path = MunkiAdmin/MAFileSizeFormatter.h; sourceTree = "<group>"; };
 		FEF434DF14FCAF9E005AFF2F /* MAFileSizeFormatter.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = MAFileSizeFormatter.m; path = MunkiAdmin/MAFileSizeFormatter.m; sourceTree = "<group>"; };
+		A1B2C3D4E5F6071829307001 /* MASortDescriptorsTransformer.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = MASortDescriptorsTransformer.h; path = MunkiAdmin/MASortDescriptorsTransformer.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F6071829307002 /* MASortDescriptorsTransformer.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = MASortDescriptorsTransformer.m; path = MunkiAdmin/MASortDescriptorsTransformer.m; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -522,6 +525,8 @@
 				F5103F7A1A6E3AE300DFD710 /* CocoaLumberjack.h */,
 				FEF434DE14FCAF9E005AFF2F /* MAFileSizeFormatter.h */,
 				FEF434DF14FCAF9E005AFF2F /* MAFileSizeFormatter.m */,
+				A1B2C3D4E5F6071829307001 /* MASortDescriptorsTransformer.h */,
+				A1B2C3D4E5F6071829307002 /* MASortDescriptorsTransformer.m */,
 				77C8280B06725ACE000B614F /* MAMunkiAdmin_AppDelegate.h */,
 				77C8280C06725ACE000B614F /* MAMunkiAdmin_AppDelegate.m */,
 				F574C5561990DB3400646FF7 /* NSImage+PixelSize.h */,
@@ -1219,6 +1224,7 @@
 				FE0F4E7A14FB804C0081AEFF /* _PackageSourceListItemMO.m in Sources */,
 				FE0F4E7B14FB804C0081AEFF /* PackageSourceListItemMO.m in Sources */,
 				FEF434E014FCAF9E005AFF2F /* MAFileSizeFormatter.m in Sources */,
+				A1B2C3D4E5F6071829307003 /* MASortDescriptorsTransformer.m in Sources */,
 				F5EA6ABA190F7ED100362FEE /* MAIconEditor.m in Sources */,
 				FE0EAC5A14FE4D02003C55E9 /* MATableView.m in Sources */,
 				F5836986166C9147003E1442 /* MAPkginfoAssimilator.m in Sources */,
