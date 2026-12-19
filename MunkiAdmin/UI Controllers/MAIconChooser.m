@@ -48,7 +48,7 @@
     /*
      Show the icons in the grid, double-click chooses one
      */
-    self.imageBrowserViewZoom = 0.5;
+    self.imageBrowserViewZoom = 0.25;
     [self.imageBrowserView bindToArrayController:self.imagesArrayController imageKeyPath:@"imageRepresentation" titleKeyPath:@"imageTitle"];
     [self.imageBrowserView bind:@"zoomValue" toObject:self withKeyPath:@"imageBrowserViewZoom" options:nil];
     self.imageBrowserView.target = self;

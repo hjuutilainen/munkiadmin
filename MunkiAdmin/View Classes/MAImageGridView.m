@@ -259,7 +259,7 @@ static const CGFloat MAImageGridMinimumItemWidth = 100.0;
     layout.minimumLineSpacing = 12.0;
     layout.sectionInset = NSEdgeInsetsMake(12.0, 12.0, 12.0, 12.0);
     self.collectionViewLayout = layout;
-    self.zoomValue = 0.5;
+    self.zoomValue = 0.25;
 
     self.backgroundColors = @[[NSColor controlBackgroundColor]];
     self.selectable = YES;
