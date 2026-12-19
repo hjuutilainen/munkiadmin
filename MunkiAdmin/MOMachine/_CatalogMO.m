@@ -45,6 +45,8 @@
 	return result;
 }
 
+@dynamic catalogSourceListReference;
+
 @dynamic manifests;
 
 - (NSMutableSet<ManifestMO*>*)manifestsSet {
@@ -89,6 +91,9 @@
 @implementation CatalogMORelationships 
 + (NSString *)catalogInfos {
 	return @"catalogInfos";
+}
++ (NSString *)catalogSourceListReference {
+	return @"catalogSourceListReference";
 }
 + (NSString *)manifests {
 	return @"manifests";
