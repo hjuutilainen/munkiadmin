@@ -4015,12 +4015,17 @@ static const NSInteger kMARepoCacheSchemaVersion = 2;
     if (migrated == nil) {
         DDLogError(@"Failed migrating in-memory scan to SQLite cache: %@", error);
         [self removeSQLiteSidecarsBesideStoreURL:finalURL];
-        // migratePersistentStore: normally keeps the source store on failure;
-        // if the coordinator is empty anyway, restore an in-memory store so
-        // the already-scanned UI is not left with no persistent store.
+        // migratePersistentStore: normally keeps the source store on failure.
+        // If the coordinator is empty anyway, attach a fresh in-memory store and
+        // reset the MOC so the UI is not left faulting objectIDs from the
+        // removed store (scanned data is lost — Reload required).
         if ([[psc persistentStores] count] == 0) {
-            DDLogError(@"persistRepoCache: no store left after migrate failure; restoring in-memory store");
+            DDLogError(@"persistRepoCache: no store left after migrate failure; resetting context (Reload required)");
             [self resetPersistentStore];
+            NSManagedObjectContext *moc = self.managedObjectContext;
+            [self disableAllBindings];
+            [moc reset];
+            [self enableAllBindings];
         }
         return NO;
     }
