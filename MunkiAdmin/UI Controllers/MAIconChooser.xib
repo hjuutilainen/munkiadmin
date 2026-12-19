@@ -3,7 +3,6 @@
     <dependencies>
         <deployment identifier="macosx"/>
         <plugIn identifier="com.apple.InterfaceBuilder.CocoaPlugin" version="25094"/>
-        <plugIn identifier="com.apple.imagekit.ibplugin" version="25094"/>
         <capability name="documents saved in the Xcode 8 format" minToolsVersion="8.0"/>
     </dependencies>
     <objects>
@@ -69,18 +68,14 @@ Gw
                             <rect key="frame" x="0.0" y="0.0" width="523" height="384"/>
                             <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                             <subviews>
-                                <ikImageBrowserView autoresizesSubviews="NO" wantsLayer="YES" fixedFrame="YES" zoomValue="0.43204939365386963" allowsMultipleSelection="NO" translatesAutoresizingMaskIntoConstraints="NO" id="KLJ-ks-4qp">
+                                <collectionView selectable="YES" id="KLJ-ks-4qp" customClass="MAImageGridView">
                                     <rect key="frame" x="0.0" y="0.0" width="523" height="384"/>
-                                    <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
-                                    <ikCellsStyle key="cellsStyleMask" titled="YES"/>
-                                    <autoresizingMask key="contentResizingMask" heightSizable="YES"/>
-                                    <size key="cellSize" width="+infinity" height="+infinity"/>
-                                    <connections>
-                                        <binding destination="tJz-ZL-y1g" name="content" keyPath="arrangedObjects" id="kDc-b1-GAD"/>
-                                        <binding destination="-2" name="zoomValue" keyPath="imageBrowserViewZoom" previousBinding="3SP-O9-vBg" id="V87-oj-lOO"/>
-                                        <binding destination="tJz-ZL-y1g" name="selectionIndexes" keyPath="selectionIndexes" previousBinding="kDc-b1-GAD" id="3SP-O9-vBg"/>
-                                    </connections>
-                                </ikImageBrowserView>
+                                    <autoresizingMask key="autoresizingMask" widthSizable="YES"/>
+                                    <collectionViewFlowLayout key="collectionViewLayout" minimumInteritemSpacing="12" minimumLineSpacing="12" id="MAg-Lf-001">
+                                        <size key="itemSize" width="140" height="158"/>
+                                    </collectionViewFlowLayout>
+                                    <color key="primaryBackgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
+                                </collectionView>
                             </subviews>
                         </clipView>
                         <scroller key="horizontalScroller" hidden="YES" wantsLayer="YES" verticalHuggingPriority="750" horizontal="YES" id="O1C-lH-47u">

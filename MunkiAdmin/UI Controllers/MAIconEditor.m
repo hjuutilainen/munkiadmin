@@ -30,7 +30,6 @@ DDLogLevel ddLogLevel;
         _useInSiblingPackages = YES;
         _windowTitle = @"Window";
         [_progressIndicator setUsesThreadedAnimation:YES];
-        [_imageBrowserView setDelegate:self];
         _imageBrowserItems = nil;
     }
     return self;
@@ -41,45 +40,12 @@ DDLogLevel ddLogLevel;
     [super windowDidLoad];
     
     /*
-     Configure the initial settings
+     Show the extracted images in the grid, double-click chooses one
      */
-    self.imageBrowserView.zoomValue = 0.5;
-    self.imageBrowserView.allowsMultipleSelection = NO;
-    self.imageBrowserView.allowsReordering = NO;
-    self.imageBrowserView.animates = YES;
-    self.imageBrowserView.draggingDestinationDelegate = self;
-    self.imageBrowserView.cellsStyleMask = IKCellsStyleTitled;
-    self.imageBrowserView.intercellSpacing = NSMakeSize(20.0, 20.0);
-    self.imageBrowserView.delegate = self;
-    //self.imageBrowserView.canControlQuickLookPanel = YES;
-    
-    /*
-     Set the image browser view background color
-     */
-    CALayer *backgroundLayer = [CALayer layer];
-    CGColorRef backgroundColor = CGColorCreateGenericGray(1.0, 1.0);
-    backgroundLayer.backgroundColor = backgroundColor;
-    self.imageBrowserView.backgroundLayer = backgroundLayer;
-    CGColorRelease(backgroundColor);
-    
-    /*
-     Change the title font
-     */
-    NSMutableParagraphStyle *paragraphStyle = [[NSMutableParagraphStyle alloc] init];
-	paragraphStyle.lineBreakMode = NSLineBreakByTruncatingMiddle;
-    paragraphStyle.alignment = NSTextAlignmentCenter;
-	
-	NSMutableDictionary *attributes = [[NSMutableDictionary alloc] init];
-	attributes[NSFontAttributeName] = [NSFont systemFontOfSize:[NSFont smallSystemFontSize]];
-    attributes[NSParagraphStyleAttributeName] = paragraphStyle;
-	attributes[NSForegroundColorAttributeName] = [NSColor blackColor];
-	[self.imageBrowserView setValue:attributes forKey:IKImageBrowserCellsTitleAttributesKey];
-	
-	NSMutableDictionary *highlightedAttributes = [[NSMutableDictionary alloc] init];
-	highlightedAttributes[NSFontAttributeName] = [NSFont systemFontOfSize:[NSFont smallSystemFontSize]];
-    highlightedAttributes[NSParagraphStyleAttributeName] = paragraphStyle;
-	highlightedAttributes[NSForegroundColorAttributeName] = [NSColor whiteColor];
-	[self.imageBrowserView setValue:highlightedAttributes forKey:IKImageBrowserCellsHighlightedTitleAttributesKey];
+    self.imageBrowserView.allowsEmptySelection = NO;
+    [self.imageBrowserView bindToArrayController:self.imageBrowserItemsArrayController imageKeyPath:@"image" titleKeyPath:@"imageTitle"];
+    self.imageBrowserView.target = self;
+    self.imageBrowserView.doubleAction = @selector(chooseImageFromImageBrowserAction:);
     
     /*
      Set sorting
@@ -298,7 +264,7 @@ DDLogLevel ddLogLevel;
 - (void)iconBrowserDidEnd:(id)sender
 {
     MAImageBrowserItem *selectedItem = [self.imageBrowserItemsArrayController selectedObjects][0];
-    self.currentImage = (NSImage *)[selectedItem imageRepresentation];
+    self.currentImage = selectedItem.image;
 }
 
 - (IBAction)extractAction:(id)sender
@@ -350,7 +316,6 @@ DDLogLevel ddLogLevel;
                     MAImageBrowserItem *newItem = [[MAImageBrowserItem alloc] init];
                     newItem.image = imageDict[@"image"];
                     newItem.imageTitle = [(NSURL *)imageDict[@"URL"] lastPathComponent];
-                    newItem.imageUID = [[NSUUID UUID] UUIDString];
                     [newImages addObject:newItem];
                 }
                 self.imageBrowserItems = [NSSet setWithArray:newImages];
@@ -359,7 +324,7 @@ DDLogLevel ddLogLevel;
                     [self.window beginSheet:self.imageBrowserWindow completionHandler:^(NSModalResponse returnCode) {
                         if (returnCode == NSModalResponseOK) {
                             MAImageBrowserItem *selectedItem = [self.imageBrowserItemsArrayController selectedObjects][0];
-                            self.currentImage = (NSImage *)[selectedItem imageRepresentation];
+                            self.currentImage = selectedItem.image;
                         } else {
                             // User cancelled the selection
                         }
@@ -529,27 +494,5 @@ DDLogLevel ddLogLevel;
 {
     [self.window endSheet:self.imageBrowserWindow returnCode:NSModalResponseCancel];
 }
-
-
-// IKImageBrowserView is deprecated in favor of NSCollectionView (macOS 10.14+).
-// Suppressed for now; migrating this is a separate follow-up task.
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wdeprecated-declarations"
-- (void)imageBrowserSelectionDidChange:(IKImageBrowserView *)aBrowser
-{
-    //DDLogDebug(@"%@", NSStringFromSelector(_cmd));
-}
-
-- (void)imageBrowser:(IKImageBrowserView *)aBrowser cellWasRightClickedAtIndex:(NSUInteger)index withEvent:(NSEvent *)event
-{
-    //DDLogDebug(@"%@", NSStringFromSelector(_cmd));
-}
-
-- (void)imageBrowser:(IKImageBrowserView *)aBrowser cellWasDoubleClickedAtIndex:(NSUInteger)index
-{
-    [self chooseImageFromImageBrowserAction:self];
-
-}
-#pragma clang diagnostic pop
 
 @end

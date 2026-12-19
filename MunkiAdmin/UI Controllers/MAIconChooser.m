@@ -46,45 +46,13 @@
     [super windowDidLoad];
     
     /*
-     Configure the initial settings
+     Show the icons in the grid, double-click chooses one
      */
     self.imageBrowserViewZoom = 0.5;
-    self.imageBrowserView.allowsMultipleSelection = NO;
-    self.imageBrowserView.allowsReordering = NO;
-    self.imageBrowserView.animates = YES;
-    self.imageBrowserView.draggingDestinationDelegate = self;
-    self.imageBrowserView.cellsStyleMask = IKCellsStyleTitled;
-    self.imageBrowserView.intercellSpacing = NSMakeSize(20.0, 20.0);
-    self.imageBrowserView.delegate = self;
-    //self.imageBrowserView.canControlQuickLookPanel = YES;
-    
-    /*
-     Set the image browser view background color
-     */
-    CALayer *backgroundLayer = [CALayer layer];
-    CGColorRef backgroundColor = CGColorCreateGenericGray(1.0, 1.0);
-    backgroundLayer.backgroundColor = backgroundColor;
-    self.imageBrowserView.backgroundLayer = backgroundLayer;
-    CGColorRelease(backgroundColor);
-    
-    /*
-     Change the title font
-     */
-    NSMutableParagraphStyle *paraphStyle = [[NSMutableParagraphStyle alloc] init];
-	[paraphStyle setLineBreakMode:NSLineBreakByTruncatingMiddle];
-    [paraphStyle setAlignment:NSTextAlignmentCenter];
-	
-	NSMutableDictionary *attributes = [[NSMutableDictionary alloc] init];
-	[attributes setObject:[NSFont systemFontOfSize:[NSFont smallSystemFontSize]] forKey:NSFontAttributeName];
-	[attributes setObject:paraphStyle forKey:NSParagraphStyleAttributeName];
-	[attributes setObject:[NSColor blackColor] forKey:NSForegroundColorAttributeName];
-	[self.imageBrowserView setValue:attributes forKey:IKImageBrowserCellsTitleAttributesKey];
-	
-	NSMutableDictionary *highlightedAttributes = [[NSMutableDictionary alloc] init];
-	[highlightedAttributes setObject:[NSFont systemFontOfSize:[NSFont smallSystemFontSize]] forKey:NSFontAttributeName];
-	[highlightedAttributes setObject:paraphStyle forKey:NSParagraphStyleAttributeName];
-	[highlightedAttributes setObject:[NSColor whiteColor] forKey:NSForegroundColorAttributeName];
-	[self.imageBrowserView setValue:highlightedAttributes forKey:IKImageBrowserCellsHighlightedTitleAttributesKey];
+    [self.imageBrowserView bindToArrayController:self.imagesArrayController imageKeyPath:@"imageRepresentation" titleKeyPath:@"imageTitle"];
+    [self.imageBrowserView bind:@"zoomValue" toObject:self withKeyPath:@"imageBrowserViewZoom" options:nil];
+    self.imageBrowserView.target = self;
+    self.imageBrowserView.doubleAction = @selector(chooseAction:);
     
     /*
      Set sorting
@@ -189,28 +157,5 @@
     [[self window] orderOut:sender];
     [NSApp stopModalWithCode:NSModalResponseCancel];
 }
-
-
-
-// IKImageBrowserView is deprecated in favor of NSCollectionView (macOS 10.14+).
-// Suppressed for now; migrating this is a separate follow-up task.
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wdeprecated-declarations"
-- (void)imageBrowserSelectionDidChange:(IKImageBrowserView *)aBrowser
-{
-    //NSLog(@"%@", NSStringFromSelector(_cmd));
-}
-
-- (void)imageBrowser:(IKImageBrowserView *)aBrowser cellWasRightClickedAtIndex:(NSUInteger)index withEvent:(NSEvent *)event
-{
-    //NSLog(@"%@", NSStringFromSelector(_cmd));
-}
-
-- (void)imageBrowser:(IKImageBrowserView *)aBrowser cellWasDoubleClickedAtIndex:(NSUInteger)index
-{
-    [self chooseAction:self];
-
-}
-#pragma clang diagnostic pop
 
 @end

@@ -6,15 +6,12 @@
 //
 //
 
-#import <Foundation/Foundation.h>
+#import <Cocoa/Cocoa.h>
 
+// An image extracted from an installer item, shown in the icon editor's grid
 @interface MAImageBrowserItem : NSObject
 
 @property (strong) NSImage *image;
 @property (strong) NSString *imageTitle;
-@property (strong) NSString *imageUID;
-
-- (NSString *)imageRepresentationType;
-- (id)imageRepresentation;
 
 @end

@@ -3,7 +3,6 @@
     <dependencies>
         <deployment identifier="macosx"/>
         <plugIn identifier="com.apple.InterfaceBuilder.CocoaPlugin" version="14269.12"/>
-        <plugIn identifier="com.apple.imagekit.ibplugin" version="14269.12"/>
         <capability name="documents saved in the Xcode 8 format" minToolsVersion="8.0"/>
     </dependencies>
     <objects>
@@ -233,23 +232,15 @@ Gw
                             <rect key="frame" x="1" y="1" width="509" height="435"/>
                             <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                             <subviews>
-                                <ikImageBrowserView autoresizesSubviews="NO" wantsLayer="YES" zoomValue="0.46225017309188843" allowsMultipleSelection="NO" allowsEmptySelection="NO" translatesAutoresizingMaskIntoConstraints="NO" id="gws-PG-aEi">
-                                    <rect key="frame" x="0.0" y="0.0" width="510" height="435"/>
-                                    <ikCellsStyle key="cellsStyleMask" titled="YES"/>
-                                    <autoresizingMask key="contentResizingMask" heightSizable="YES"/>
-                                    <size key="cellSize" width="119" height="119"/>
-                                    <connections>
-                                        <binding destination="OZY-gj-J7v" name="content" keyPath="arrangedObjects.self" id="DMO-88-Hkj"/>
-                                        <binding destination="OZY-gj-J7v" name="selectionIndexes" keyPath="selectionIndexes" previousBinding="DMO-88-Hkj" id="8bv-E4-l5i"/>
-                                    </connections>
-                                </ikImageBrowserView>
+                                <collectionView selectable="YES" id="gws-PG-aEi" customClass="MAImageGridView">
+                                    <rect key="frame" x="0.0" y="0.0" width="509" height="435"/>
+                                    <autoresizingMask key="autoresizingMask" widthSizable="YES"/>
+                                    <collectionViewFlowLayout key="collectionViewLayout" minimumInteritemSpacing="12" minimumLineSpacing="12" id="MAg-Lf-002">
+                                        <size key="itemSize" width="140" height="158"/>
+                                    </collectionViewFlowLayout>
+                                    <color key="primaryBackgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
+                                </collectionView>
                             </subviews>
-                            <constraints>
-                                <constraint firstAttribute="trailing" secondItem="gws-PG-aEi" secondAttribute="trailing" constant="-1" id="5it-2t-mnm"/>
-                                <constraint firstItem="gws-PG-aEi" firstAttribute="leading" secondItem="LFx-22-tqj" secondAttribute="leading" id="J6x-sK-1Wf"/>
-                                <constraint firstItem="gws-PG-aEi" firstAttribute="top" secondItem="LFx-22-tqj" secondAttribute="top" id="wNy-A5-uFh"/>
-                                <constraint firstAttribute="bottom" secondItem="gws-PG-aEi" secondAttribute="bottom" id="yG9-eb-gLM"/>
-                            </constraints>
                         </clipView>
                         <scroller key="horizontalScroller" wantsLayer="YES" verticalHuggingPriority="750" horizontal="YES" id="AvD-G4-PGv">
                             <rect key="frame" x="1" y="420" width="509" height="16"/>

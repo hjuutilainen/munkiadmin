@@ -7,17 +7,7 @@
 //
 
 #import "MAImageBrowserItem.h"
-#import <Quartz/Quartz.h>
 
 @implementation MAImageBrowserItem
-
-- (NSString *)imageRepresentationType {
-    return IKImageBrowserNSImageRepresentationType;
-}
-
-- (id)imageRepresentation
-{
-    return self.image;
-}
 
 @end
