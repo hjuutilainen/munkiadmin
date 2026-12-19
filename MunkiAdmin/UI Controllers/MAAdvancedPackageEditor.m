@@ -270,8 +270,7 @@ NSString *stringObjectPboardType = @"stringObjectPboardType";
     self.createNewCategoryController.okButtonTitle = NSLocalizedString(@"Create", @"");
     self.createNewCategoryController.labelText = NSLocalizedString(@"Name:", @"");
     self.createNewCategoryController.descriptionText = NSLocalizedString(@"Enter name for new category. The category is written in to the pkginfo files and empty categories will not be saved when MunkiAdmin quits.", @"");
-    NSWindow *window = [self.createNewCategoryController window];
-    NSInteger result = [NSApp runModalForWindow:window];
+    NSInteger result = [self.createNewCategoryController runModalSheetForWindow:self.window];
     
     if (result == NSModalResponseOK) {
         MACoreDataManager *cdManager = [MACoreDataManager sharedManager];
@@ -307,8 +306,7 @@ NSString *stringObjectPboardType = @"stringObjectPboardType";
     self.createNewDeveloperController.okButtonTitle = NSLocalizedString(@"Create", @"");
     self.createNewDeveloperController.labelText = NSLocalizedString(@"Name:", @"");
     self.createNewDeveloperController.descriptionText = NSLocalizedString(@"Enter name for new developer. The developer is written in to the pkginfo files and empty developers will not be saved when MunkiAdmin quits.", @"");
-    NSWindow *window = [self.createNewDeveloperController window];
-    NSInteger result = [NSApp runModalForWindow:window];
+    NSInteger result = [self.createNewDeveloperController runModalSheetForWindow:self.window];
     
     if (result == NSModalResponseOK) {
         MACoreDataManager *cdManager = [MACoreDataManager sharedManager];

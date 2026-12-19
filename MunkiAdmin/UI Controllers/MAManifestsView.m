@@ -607,8 +607,7 @@ DDLogLevel ddLogLevel;
     self.requestStringValue.labelText = @"New Name:";
     self.requestStringValue.descriptionText = [NSString stringWithFormat:@"Enter a new name for the manifest \"%@\".", originalFilename];
     self.requestStringValue.stringValue = originalFilename;
-    NSWindow *window = [self.requestStringValue window];
-    NSInteger result = [NSApp runModalForWindow:window];
+    NSInteger result = [self.requestStringValue runModalSheetForWindow:self.view.window];
     
     /*
      Perform the actual rename

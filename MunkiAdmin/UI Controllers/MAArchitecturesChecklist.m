@@ -185,7 +185,7 @@
     controller.okButtonTitle = NSLocalizedString(@"Add", @"Add architecture button");
     controller.labelText = NSLocalizedString(@"Name:", @"Add architecture label");
     controller.descriptionText = NSLocalizedString(@"Enter an architecture to add to the supported architectures, for example arm64 or x86_64.", @"Add architecture description");
-    NSInteger result = [NSApp runModalForWindow:controller.window];
+    NSInteger result = [controller runModalSheetForWindow:self.view.window];
     NSString *architecture = [controller.stringValue stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
     [controller setDefaultValues];
     if (result != NSModalResponseOK) return;

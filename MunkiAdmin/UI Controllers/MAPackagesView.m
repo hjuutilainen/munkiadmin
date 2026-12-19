@@ -280,8 +280,7 @@ DDLogLevel ddLogLevel;
     self.createNewCategoryController.labelText = @"New Name:";
     self.createNewCategoryController.descriptionText = [NSString stringWithFormat:@"Enter new name for the category \"%@\". The category will be renamed in all referencing pkginfo files.", clickedObject.title];
     self.createNewCategoryController.stringValue = clickedObject.title;
-    NSWindow *window = [self.createNewCategoryController window];
-    NSInteger result = [NSApp runModalForWindow:window];
+    NSInteger result = [self.createNewCategoryController runModalSheetForWindow:self.view.window];
     
     /*
      Perform the actual rename
@@ -339,8 +338,7 @@ DDLogLevel ddLogLevel;
     self.createNewCategoryController.okButtonTitle = @"Create";
     self.createNewCategoryController.labelText = @"Name:";
     self.createNewCategoryController.descriptionText = @"Enter name for new category. The category is written in to the pkginfo files and empty categories will not be saved when MunkiAdmin quits.";
-    NSWindow *window = [self.createNewCategoryController window];
-    NSInteger result = [NSApp runModalForWindow:window];
+    NSInteger result = [self.createNewCategoryController runModalSheetForWindow:self.view.window];
     
     if (result == NSModalResponseOK) {
         MACoreDataManager *cdManager = [MACoreDataManager sharedManager];
@@ -361,8 +359,7 @@ DDLogLevel ddLogLevel;
     self.createNewCategoryController.okButtonTitle = @"Create";
     self.createNewCategoryController.labelText = @"Name:";
     self.createNewCategoryController.descriptionText = @"Enter name for new category. The category is written in to the pkginfo files and empty categories will not be saved when MunkiAdmin quits.";
-    NSWindow *window = [self.createNewCategoryController window];
-    NSInteger result = [NSApp runModalForWindow:window];
+    NSInteger result = [self.createNewCategoryController runModalSheetForWindow:self.view.window];
     
     if (result == NSModalResponseOK) {
         MACoreDataManager *cdManager = [MACoreDataManager sharedManager];
@@ -463,8 +460,7 @@ DDLogLevel ddLogLevel;
     self.createNewDeveloperController.okButtonTitle = @"Create";
     self.createNewDeveloperController.labelText = @"Name:";
     self.createNewDeveloperController.descriptionText = @"Enter name for new developer. The developer is written in to the pkginfo files and empty developers will not be saved when MunkiAdmin quits.";
-    NSWindow *window = [self.createNewDeveloperController window];
-    NSInteger result = [NSApp runModalForWindow:window];
+    NSInteger result = [self.createNewDeveloperController runModalSheetForWindow:self.view.window];
     
     if (result == NSModalResponseOK) {
         MACoreDataManager *cdManager = [MACoreDataManager sharedManager];
@@ -501,8 +497,7 @@ DDLogLevel ddLogLevel;
     self.createNewDeveloperController.labelText = @"New Name:";
     self.createNewDeveloperController.descriptionText = [NSString stringWithFormat:@"Enter new name for the developer \"%@\". The developer will be renamed in all referencing pkginfo files.", clickedObject.title];
     self.createNewDeveloperController.stringValue = clickedObject.title;
-    NSWindow *window = [self.createNewDeveloperController window];
-    NSInteger result = [NSApp runModalForWindow:window];
+    NSInteger result = [self.createNewDeveloperController runModalSheetForWindow:self.view.window];
     
     /*
      Perform the actual rename
@@ -560,8 +555,7 @@ DDLogLevel ddLogLevel;
     self.createNewDeveloperController.okButtonTitle = @"Create";
     self.createNewDeveloperController.labelText = @"Name:";
     self.createNewDeveloperController.descriptionText = @"Enter name for new developer. The developer is written in to the pkginfo files and empty developers will not be saved when MunkiAdmin quits.";
-    NSWindow *window = [self.createNewDeveloperController window];
-    NSInteger result = [NSApp runModalForWindow:window];
+    NSInteger result = [self.createNewDeveloperController runModalSheetForWindow:self.view.window];
     
     if (result == NSModalResponseOK) {
         MACoreDataManager *cdManager = [MACoreDataManager sharedManager];
