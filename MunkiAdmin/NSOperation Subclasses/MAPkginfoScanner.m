@@ -622,21 +622,12 @@ DDLogLevel ddLogLevel;
 				DDLogError(@"%@: No usable pkginfo dictionary, skipping", self.fileName);
 			}
             
-            // Save the context
+            // Save the context (serialize merges into the shared parent)
             NSError *error = nil;
-            if ([privateContext save:&error]) {
-                /*
-                 We could save the parent context here but it would just slow us down
-                 if done after every file read. Parent context is saved after both pkginfos
-                 and manifests are fully read.
-                 */
-                /*
-                [privateContext.parentContext performBlock:^{
-                    NSError *parentError = nil;
-                    [privateContext.parentContext save:&parentError];
-                }];
-                 */
-            } else {
+            [appDelegate.repositoryScanMergeLock lock];
+            BOOL didSave = [privateContext save:&error];
+            [appDelegate.repositoryScanMergeLock unlock];
+            if (!didSave) {
                 DDLogError(@"Private context failed to save: %@", error);
             }
 		}

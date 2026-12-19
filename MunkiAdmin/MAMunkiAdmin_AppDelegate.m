@@ -23,6 +23,7 @@
 #import "ManifestsArrayController.h"
 #import "MAMunkiImportController.h"
 #import "CocoaLumberjack.h"
+#import <CommonCrypto/CommonDigest.h>
 
 DDLogLevel ddLogLevel;
 
@@ -30,7 +31,119 @@ DDLogLevel ddLogLevel;
 #define kRecentRepositoryURLsDefaultsKey @"recentRepositoryURLs"
 #define kMaxRecentRepositories 10
 
+static const NSInteger kMARepoCacheSchemaVersion = 2;
+
+@interface MASecureUnarchiveFromDataTransformer : NSSecureUnarchiveFromDataTransformer
+@end
+
+@implementation MASecureUnarchiveFromDataTransformer
++ (NSArray<Class> *)allowedTopLevelClasses
+{
+    // NSPredicate archives as NSComparisonPredicate / NSCompoundPredicate + NSExpression;
+    // listing only NSPredicate is not enough for secure unarchive of source-list filters.
+    // predicateWithValue:TRUE/FALSE archives as NSTruePredicate / NSFalsePredicate.
+    NSMutableArray<Class> *classes = [@[
+        [NSImage class],
+        [NSPredicate class],
+        [NSCompoundPredicate class],
+        [NSComparisonPredicate class],
+        [NSExpression class],
+        [NSSortDescriptor class],
+        [NSURL class],
+        [NSArray class],
+        [NSDictionary class],
+        [NSSet class],
+        [NSOrderedSet class],
+        [NSString class],
+        [NSNumber class],
+        [NSDate class],
+        [NSData class],
+        [NSUUID class],
+        [NSValue class],
+        [NSNull class],
+    ] mutableCopy];
+    Class truePredicate = NSClassFromString(@"NSTruePredicate");
+    Class falsePredicate = NSClassFromString(@"NSFalsePredicate");
+    if (truePredicate) {
+        [classes addObject:truePredicate];
+    }
+    if (falsePredicate) {
+        [classes addObject:falsePredicate];
+    }
+    return classes;
+}
+
++ (void)ma_allowEvaluationInUnarchivedObject:(id)obj
+{
+    // Securely unarchived NSPredicates/NSSortDescriptors refuse evaluateWithObject:
+    // until allowEvaluation — NSArrayController filtering depends on that.
+    // Only enable for those types (and arrays of them); this transformer also
+    // backs URLs/images/dicts where allowEvaluation must not run.
+    if ([obj isKindOfClass:[NSPredicate class]] || [obj isKindOfClass:[NSSortDescriptor class]]) {
+        if ([obj respondsToSelector:@selector(allowEvaluation)]) {
+            [obj allowEvaluation];
+        }
+    } else if ([obj isKindOfClass:[NSArray class]]) {
+        for (id item in obj) {
+            [self ma_allowEvaluationInUnarchivedObject:item];
+        }
+    }
+}
+
+- (id)transformedValue:(id)value
+{
+    id obj = [super transformedValue:value];
+    [[self class] ma_allowEvaluationInUnarchivedObject:obj];
+    return obj;
+}
+@end
+
+@interface MAMunkiAdmin_AppDelegate ()
+- (NSString *)hybridFingerprintForRepoURL:(NSURL *)repoURL;
+- (NSURL *)cacheDirectoryURLForRepoURL:(NSURL *)repoURL;
+- (NSURL *)cacheStoreURLForRepoURL:(NSURL *)repoURL;
+- (void)deleteCacheForRepoURL:(NSURL *)repoURL;
+- (void)invalidateCacheFingerprintForRepoURL:(NSURL *)repoURL;
+- (void)pruneInvalidRepoCaches;
+- (BOOL)resetPersistentStoreWithType:(NSString *)storeType URL:(NSURL *)storeURL;
+- (BOOL)attachSQLiteStoreForRepoURL:(NSURL *)repoURL;
+- (BOOL)createAndAttachSQLiteStoreForRepoURL:(NSURL *)repoURL;
+- (BOOL)persistRepoCacheFromCurrentStoreForRepoURL:(NSURL *)repoURL fingerprint:(NSString *)fingerprint;
+- (BOOL)writeCacheMetadataForRepoURL:(NSURL *)repoURL fingerprint:(NSString *)fingerprint;
+- (BOOL)diskCacheIsValidForRepoURL:(NSURL *)repoURL fingerprint:(NSString *)fingerprint;
+- (void)bindUIAfterColdSkip;
+- (void)rebuildPackagesSourceListInContext:(NSManagedObjectContext *)moc;
+- (void)configureRepoURLsFromResolvedURL:(NSURL *)resolvedURL;
+- (void)clearConfiguredRepoURLs;
+- (void)refreshRepoCacheFingerprintAfterDiskWrite;
+- (BOOL)isProgressPanelVisible;
+- (void)beginIndeterminateProgressWithJob:(NSString *)job;
+- (void)endProgressPanel;
+- (void)allowProgressPanelToPaint;
+- (void)finishRepoOpenCancelled;
+- (void)finishRepoOpenCancelledLeavingEmptyContextUnloadStore:(BOOL)unloadStore;
+- (BOOL)shouldAbortOpenFingerprint;
+- (void)continueSelectRepoAtURL:(NSURL *)resolvedURL
+                    fingerprint:(NSString *)fp
+                    forceRescan:(BOOL)forceRescan
+               repoLoadStartTime:(NSDate *)repoLoadStartTime;
+- (void)showManifestsViewUpdatingSegment:(BOOL)updateSegment;
+- (BOOL)removeSQLiteSidecarsBesideStoreURL:(NSURL *)storeURL;
+- (BOOL)cachedPackagesSourceListIsUsableInContext:(NSManagedObjectContext *)moc;
+- (BOOL)cachedManifestsSourceListIsUsableInContext:(NSManagedObjectContext *)moc;
+- (void)allowEvaluationOfCachedSourceListTransformablesForEntityName:(NSString *)entityName
+                                                          inContext:(NSManagedObjectContext *)moc;
+@end
+
 @implementation MAMunkiAdmin_AppDelegate
+
++ (void)initialize
+{
+    if (self == [MAMunkiAdmin_AppDelegate class]) {
+        [NSValueTransformer setValueTransformer:[[MASecureUnarchiveFromDataTransformer alloc] init]
+                                        forName:@"MASecureUnarchiveFromDataTransformer"];
+    }
+}
 
 # pragma mark -
 # pragma mark Property Implementation Directives
@@ -810,9 +923,11 @@ DDLogLevel ddLogLevel;
 	
 	[self.window center];
 	
-	// Create an operation queue for later use
+	// Create an operation queue for later use. Keep scan ops serial:
+	// parallel pkginfo merges raced Application grouping (unique-name count).
 	self.operationQueue = [[NSOperationQueue alloc] init];
 	[self.operationQueue setMaxConcurrentOperationCount:1];
+	self.repositoryScanMergeLock = [[NSLock alloc] init];
 	self.queueIsRunning = NO;
 	[self.progressIndicator setUsesThreadedAnimation:YES];
 		
@@ -1237,6 +1352,26 @@ DDLogLevel ddLogLevel;
             NSUInteger manifestCount = [[self allObjectsForEntity:@"Manifest"] count];
             NSUInteger catalogCount = [[self allObjectsForEntity:@"Catalog"] count];
             DDLogInfo(@"Repository scan completed in %.2f s: %lu packages (%lu unique names), %lu manifests, %lu catalogs", scanDuration, (unsigned long)packageCount, (unsigned long)applicationCount, (unsigned long)manifestCount, (unsigned long)catalogCount);
+            
+            if (self.repoScanContextSaveSucceeded) {
+                // Scan ran in-memory for speed. Persist an atomic SQLite snapshot
+                // now; fingerprint is written only after migrate succeeds so a
+                // partial file can never be cold-opened.
+                NSString *fp = self.pendingScanFingerprint;
+                if (fp != nil && [self persistRepoCacheFromCurrentStoreForRepoURL:self.repoURL fingerprint:fp]) {
+                    self.loadedRepoFingerprint = fp;
+                    [self pruneInvalidRepoCaches];
+                } else {
+                    [self invalidateCacheFingerprintForRepoURL:self.repoURL];
+                    self.loadedRepoFingerprint = nil;
+                    DDLogError(@"Failed to persist repository cache for %@", [self.repoURL path]);
+                }
+            } else {
+                [self invalidateCacheFingerprintForRepoURL:self.repoURL];
+                self.loadedRepoFingerprint = nil;
+                DDLogError(@"Repository scan context save failed; invalidated cache fingerprint for %@", [self.repoURL path]);
+            }
+            self.pendingScanFingerprint = nil;
             self.repoScanStartTime = nil;
         }
 	}
@@ -1320,16 +1455,59 @@ DDLogLevel ddLogLevel;
 													 repeats:YES];
 }
 
+- (BOOL)isProgressPanelVisible
+{
+    return (self.progressPanel.sheetParent != nil);
+}
+
+- (void)allowProgressPanelToPaint
+{
+    // beginSheet + immediate main-thread work never commits the first frame;
+    // spin briefly so the indeterminate indicator is visible during open/cache attach.
+    [self.progressPanel displayIfNeeded];
+    [self.window displayIfNeeded];
+    [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.05]];
+}
+
+- (void)beginIndeterminateProgressWithJob:(NSString *)job
+{
+    DDLogVerbose(@"%@", NSStringFromSelector(_cmd));
+    
+    self.jobDescription = job;
+    self.currentStatusDescription = @"--";
+    self.queueStatusDescription = @"";
+    [self.progressIndicator setIndeterminate:YES];
+    [self.progressIndicator startAnimation:self];
+    if (![self isProgressPanelVisible]) {
+        [self.window beginSheet:self.progressPanel completionHandler:^(NSModalResponse returnCode) {
+        }];
+    }
+    [self allowProgressPanelToPaint];
+}
+
+- (void)endProgressPanel
+{
+    if ([self isProgressPanelVisible]) {
+        [NSApp endSheet:self.progressPanel];
+        [self.progressPanel close];
+    }
+    [self.progressIndicator stopAnimation:self];
+    [self.progressIndicator setIndeterminate:NO];
+}
+
 - (void)showProgressPanel
 {
     DDLogVerbose(@"%@", NSStringFromSelector(_cmd));
     
-    [self.window beginSheet:self.progressPanel completionHandler:^(NSModalResponse returnCode) {
-        
-    }];
+    // May already be up from the "Opening repository…" indeterminate phase.
+    [self.progressIndicator setIndeterminate:NO];
 	[self.progressIndicator setDoubleValue:0.0];
 	[self.progressIndicator setMaxValue:(double)[self.operationQueue operationCount]];
 	[self.progressIndicator startAnimation:self];
+    if (![self isProgressPanelVisible]) {
+        [self.window beginSheet:self.progressPanel completionHandler:^(NSModalResponse returnCode) {
+        }];
+    }
 	[self startOperationTimer];
 }
 
@@ -1340,6 +1518,14 @@ DDLogLevel ddLogLevel;
 	self.currentStatusDescription = @"Canceling all operations";
 	DDLogDebug(@"%@", self.currentStatusDescription);
 	
+    // Opening phase (fingerprint / attach) has no queue ops yet — just set the flag;
+    // continueSelectRepoAtURL: aborts when it returns to the main queue.
+    if (self.repoOpeningInProgress) {
+        self.repoOpenCancelled = YES;
+        self.jobDescription = @"Canceling...";
+        return;
+    }
+    
 	// What was read so far is dropped in -checkOperations: when the queue
 	// is empty
 	self.repoScanCancelled = (self.repoScanStartTime != nil);
@@ -1396,6 +1582,13 @@ DDLogLevel ddLogLevel;
 {
     [self enableAllBindings];
     [self endImportWithoutUndo];
+    // Import writes files and child→parent MOC merges, but the SQLite store is
+    // not saved until Save / scan drain. Invalidate so cold-skip cannot attach
+    // a pre-import store against post-import disk.
+    if (self.repoURL != nil) {
+        [self invalidateCacheFingerprintForRepoURL:self.repoURL];
+        self.loadedRepoFingerprint = nil;
+    }
 }
 
 # pragma mark - Modifying manifests
@@ -1959,57 +2152,69 @@ DDLogLevel ddLogLevel;
 - (void)enableAllBindings
 {
     DDLogVerbose(@"%@", NSStringFromSelector(_cmd));
+    NSManagedObjectContext *moc = [self managedObjectContext];
+    NSDate *bindingsStart = [NSDate date];
     
-    [self.allPackagesArrayController setManagedObjectContext:[self managedObjectContext]];
+    NSDate *packagesStart = [NSDate date];
+    // Visible Packages tab — fetch once into the list controller. allPackages
+    // prepares lazily when a sheet needs the full set.
+    [self.allPackagesArrayController setManagedObjectContext:moc];
     [self.allPackagesArrayController setEntityName:@"Package"];
-    if ([self.allPackagesArrayController fetchWithRequest:nil merge:YES error:nil]) {
-        [self.allPackagesArrayController setAutomaticallyPreparesContent:YES];
-        [self.allPackagesArrayController setSelectionIndex:0];
-    }
-    [[self.packagesViewController packagesArrayController] setManagedObjectContext:[self managedObjectContext]];
+    [self.allPackagesArrayController setAutomaticallyPreparesContent:YES];
+    
+    [[self.packagesViewController packagesArrayController] setManagedObjectContext:moc];
     [[self.packagesViewController packagesArrayController] setEntityName:@"Package"];
     if ([[self.packagesViewController packagesArrayController] fetchWithRequest:nil merge:YES error:nil]) {
         [[self.packagesViewController packagesArrayController] setAutomaticallyPreparesContent:YES];
         [[self.packagesViewController packagesArrayController] setSelectionIndex:0];
     }
-    [[self.packagesViewController directoriesTreeController] setManagedObjectContext:[self managedObjectContext]];
+    [[self.packagesViewController directoriesTreeController] setManagedObjectContext:moc];
     [[self.packagesViewController directoriesTreeController] setEntityName:@"PackageSourceListItem"];
     if ([[self.packagesViewController directoriesTreeController] fetchWithRequest:nil merge:YES error:nil]) {
         [[self.packagesViewController directoriesTreeController] setAutomaticallyPreparesContent:YES];
         [[self.packagesViewController directoriesOutlineView] expandItem:nil expandChildren:YES];
-        NSUInteger defaultIndexes[] = {0,0};
+        NSUInteger defaultIndexes[] = {0, 0};
         [[self.packagesViewController directoriesTreeController] setSelectionIndexPath:[NSIndexPath indexPathWithIndexes:defaultIndexes length:2]];
     }
+    NSTimeInterval packagesMs = [[NSDate date] timeIntervalSinceDate:packagesStart] * 1000.0;
     
-    [self.manifestsViewController attachToManagedObjectContext:[self managedObjectContext]];
+    NSDate *manifestsStart = [NSDate date];
+    [self.manifestsViewController attachToManagedObjectContext:moc];
     if (self.repoURL != nil) {
-        [self.manifestsViewController updateSourceListData];
+        // Same idea as the packages sidebar: the survive-quit cache already has
+        // ManifestSourceListItem rows. Rebuilding them walks the manifests tree.
+        NSFetchRequest *manifestRoots = [[NSFetchRequest alloc] init];
+        [manifestRoots setEntity:[NSEntityDescription entityForName:@"ManifestSourceListItem" inManagedObjectContext:moc]];
+        [manifestRoots setPredicate:[NSPredicate predicateWithFormat:@"parent == nil"]];
+        NSUInteger manifestRootCount = [moc countForFetchRequest:manifestRoots error:nil];
+        if (manifestRootCount == 0) {
+            DDLogInfo(@"No manifest source-list roots in store; rebuilding");
+            [self.manifestsViewController updateSourceListData];
+        }
     }
+    NSTimeInterval manifestsMs = [[NSDate date] timeIntervalSinceDate:manifestsStart] * 1000.0;
     
-    [self.packageInfosArrayController setManagedObjectContext:[self managedObjectContext]];
+    NSDate *secondaryStart = [NSDate date];
+    [self.packageInfosArrayController setManagedObjectContext:moc];
     [self.packageInfosArrayController setEntityName:@"PackageInfo"];
-    if ([self.packageInfosArrayController fetchWithRequest:nil merge:YES error:nil]) {
-        [self.packageInfosArrayController setAutomaticallyPreparesContent:YES];
-        [self.packageInfosArrayController setSelectionIndex:0];
-    }
-    [self.manifestsArrayController setManagedObjectContext:[self managedObjectContext]];
+    [self.packageInfosArrayController setAutomaticallyPreparesContent:YES];
+    
+    [self.manifestsArrayController setManagedObjectContext:moc];
     [self.manifestsArrayController setEntityName:@"Manifest"];
-    if (![self.manifestsArrayController fetchWithRequest:nil merge:YES error:nil]) {
-        [self.manifestsArrayController setAutomaticallyPreparesContent:YES];
-        [self.manifestsArrayController setSelectionIndex:0];
-    }
-    [self.applicationsArrayController setManagedObjectContext:[self managedObjectContext]];
+    [self.manifestsArrayController setAutomaticallyPreparesContent:YES];
+    
+    [self.applicationsArrayController setManagedObjectContext:moc];
     [self.applicationsArrayController setEntityName:@"Application"];
-    if (![self.applicationsArrayController fetchWithRequest:nil merge:YES error:nil]) {
-        [self.applicationsArrayController setAutomaticallyPreparesContent:YES];
-        [self.applicationsArrayController setSelectionIndex:0];
-    }
-    [self.allCatalogsArrayController setManagedObjectContext:[self managedObjectContext]];
+    [self.applicationsArrayController setAutomaticallyPreparesContent:YES];
+    
+    [self.allCatalogsArrayController setManagedObjectContext:moc];
     [self.allCatalogsArrayController setEntityName:@"Catalog"];
-    if (![self.allCatalogsArrayController fetchWithRequest:nil merge:YES error:nil]) {
-        [self.allCatalogsArrayController setAutomaticallyPreparesContent:YES];
-        [self.allCatalogsArrayController setSelectionIndex:0];
-    }
+    [self.allCatalogsArrayController setAutomaticallyPreparesContent:YES];
+    NSTimeInterval secondaryMs = [[NSDate date] timeIntervalSinceDate:secondaryStart] * 1000.0;
+    
+    DDLogInfo(@"enableAllBindings %.2f ms (packages %.2f, manifests %.2f, secondary %.2f)",
+              [[NSDate date] timeIntervalSinceDate:bindingsStart] * 1000.0,
+              packagesMs, manifestsMs, secondaryMs);
 }
 
 - (void)disableAllBindings
@@ -2457,6 +2662,7 @@ DDLogLevel ddLogLevel;
             int exitCode = aTask.terminationStatus;
             if (exitCode == 0) {
                 DDLogDebug(@"makecatalogs succeeded.");
+                [weakSelf refreshRepoCacheFingerprintAfterDiskWrite];
                 
                 /*
                  Check warnings
@@ -2615,29 +2821,23 @@ DDLogLevel ddLogLevel;
 
 - (IBAction)searchManifestsAction:(id)sender
 {
-    if (self.currentDetailView != [self.manifestsViewController view]) {
-        
-        /*
-         Change the view
-         */
-        self.selectedViewDescr = @"Manifests";
-        self.currentDetailView = nil;
-        self.currentSourceView = nil;
-        self.currentWholeView = [self.manifestsViewController view];
-        [self.mainSegmentedControl setSelectedSegment:2];
-        [self changeItemView];
-        
-        PackageMO *selectedPackage = [self.packagesViewController.packagesArrayController selectedObjects][0];
-        
-        /*
-         Create a predicate for the selected package name. We need to wrap it in a compound predicate
-         to properly display it in the search view (the 'Any|All|None' selection would be missing).
-         */
-        NSPredicate *containsMunkiName = [NSPredicate predicateWithFormat:@"allPackageStrings CONTAINS[cd] %@", selectedPackage.munki_name];
-        NSPredicate *compoundPredicate = [NSCompoundPredicate andPredicateWithSubpredicates:@[containsMunkiName]];
-        
-        [self.manifestsViewController showFindViewWithPredicate:compoundPredicate];
+    NSArray *selectedPackages = [self.packagesViewController.packagesArrayController selectedObjects];
+    if ([selectedPackages count] == 0) {
+        return;
     }
+    PackageMO *selectedPackage = selectedPackages[0];
+    
+    // Ensure Manifests is visible and attached (cold open can leave the VC unloaded).
+    [self showManifestsViewUpdatingSegment:YES];
+    
+    /*
+     Create a predicate for the selected package name. We need to wrap it in a compound predicate
+     to properly display it in the search view (the 'Any|All|None' selection would be missing).
+     */
+    NSPredicate *containsMunkiName = [NSPredicate predicateWithFormat:@"allPackageStrings CONTAINS[cd] %@", selectedPackage.munki_name];
+    NSPredicate *compoundPredicate = [NSCompoundPredicate andPredicateWithSubpredicates:@[containsMunkiName]];
+    
+    [self.manifestsViewController showFindViewWithPredicate:compoundPredicate];
 }
 
 
@@ -2659,6 +2859,15 @@ DDLogLevel ddLogLevel;
 {
 	DDLogVerbose(@"%@", NSStringFromSelector(_cmd));
     
+    if (self.repoURL == nil) {
+        NSBeep();
+        return;
+    }
+    
+    // Only set the force flag here. Session fingerprint / sidecar invalidation
+    // happen after discard confirms inside selectRepoAtURL: so Cancel and other
+    // early returns do not poison the next open.
+    self.forceFullRescan = YES;
     [self selectRepoAtURL:self.repoURL];
 }
 
@@ -2695,35 +2904,53 @@ DDLogLevel ddLogLevel;
     return shouldContinue;
 }
 
-- (BOOL)resetPersistentStore
+- (BOOL)resetPersistentStoreWithType:(NSString *)storeType URL:(NSURL *)storeURL
 {
     DDLogVerbose(@"%@", NSStringFromSelector(_cmd));
     
-    /*
-     Delete all existing stores
-     */
-    for (NSPersistentStore *aStore in self.persistentStoreCoordinator.persistentStores) {
+    NSPersistentStoreCoordinator *coordinator = self.persistentStoreCoordinator;
+    if (!coordinator) {
+        return NO;
+    }
+    
+    for (NSPersistentStore *aStore in [coordinator.persistentStores copy]) {
         NSError *removeError = nil;
-        if (![self.persistentStoreCoordinator removePersistentStore:aStore error:&removeError]) {
+        if (![coordinator removePersistentStore:aStore error:&removeError]) {
             [[NSApplication sharedApplication] presentError:removeError];
             return NO;
         }
     }
     
-    /*
-     Create a new in-memory store
-     */
+    NSDictionary *options = nil;
+    if ([storeType isEqualToString:NSSQLiteStoreType]) {
+        options = @{
+            NSMigratePersistentStoresAutomaticallyOption: @YES,
+            NSInferMappingModelAutomaticallyOption: @YES,
+        };
+    }
+    
     NSError *addError = nil;
-    if (![self.persistentStoreCoordinator addPersistentStoreWithType:NSInMemoryStoreType
-                                                       configuration:nil
-                                                                 URL:nil
-                                                             options:nil
-                                                               error:&addError]){
+    if (![coordinator addPersistentStoreWithType:storeType
+                                   configuration:nil
+                                             URL:storeURL
+                                         options:options
+                                           error:&addError]) {
         [[NSApplication sharedApplication] presentError:addError];
+        // Rebuild the coordinator and rebind the existing MOC — do not leave
+        // the context pointing at the discarded coordinator.
         _persistentStoreCoordinator = nil;
+        NSPersistentStoreCoordinator *replacement = [self persistentStoreCoordinator];
+        if (replacement != nil && _managedObjectContext != nil) {
+            [_managedObjectContext setPersistentStoreCoordinator:replacement];
+        }
         return NO;
     }
     return YES;
+}
+
+- (BOOL)resetPersistentStore
+{
+    return [self resetPersistentStoreWithType:NSInMemoryStoreType URL:nil];
 }
 
 /*
@@ -2772,19 +2999,41 @@ DDLogLevel ddLogLevel;
 {
     DDLogInfo(@"Repository scan was canceled, closing %@", [self.repoURL path]);
     
+    NSURL *url = self.repoURL;
     BOOL didUnload = [self unloadCurrentRepository];
+    [self deleteCacheForRepoURL:url];
+    self.loadedRepoFingerprint = nil;
+    self.pendingScanFingerprint = nil;
+    [self clearConfiguredRepoURLs];
     
+    if (didUnload) {
+        [self enableAllBindings];
+    }
+    [[self.managedObjectContext undoManager] enableUndoRegistration];
+}
+
+- (void)configureRepoURLsFromResolvedURL:(NSURL *)resolvedURL
+{
+    self.repoURL = resolvedURL;
+    self.pkgsURL = [[resolvedURL URLByAppendingPathComponent:@"pkgs"] URLByResolvingSymlinksInPath];
+    self.pkgsInfoURL = [[resolvedURL URLByAppendingPathComponent:@"pkgsinfo"] URLByResolvingSymlinksInPath];
+    self.catalogsURL = [[resolvedURL URLByAppendingPathComponent:@"catalogs"] URLByResolvingSymlinksInPath];
+    self.manifestsURL = [[resolvedURL URLByAppendingPathComponent:@"manifests"] URLByResolvingSymlinksInPath];
+    self.iconsURL = [[resolvedURL URLByAppendingPathComponent:@"icons"] URLByResolvingSymlinksInPath];
+    
+    [self.defaults setURL:self.repoURL forKey:@"selectedRepositoryPath"];
+    [self addURLToRecentRepositories:self.repoURL];
+    [self.defaults setURL:self.repoURL forKey:@"openRepositoryLastDir"];
+}
+
+- (void)clearConfiguredRepoURLs
+{
     self.repoURL = nil;
     self.pkgsURL = nil;
     self.pkgsInfoURL = nil;
     self.catalogsURL = nil;
     self.manifestsURL = nil;
     self.iconsURL = nil;
-    
-    if (didUnload) {
-        [self enableAllBindings];
-    }
-    [[self.managedObjectContext undoManager] enableUndoRegistration];
 }
 
 - (void)selectRepoAtURL:(NSURL *)newURL
@@ -2795,12 +3044,15 @@ DDLogLevel ddLogLevel;
      The menus still work while the progress sheet is open. The running
      scan or import would add its objects to the new repository.
      */
-    if (self.repoScanStartTime != nil || self.importInProgress) {
+    if (self.repoScanStartTime != nil || self.importInProgress || self.repoOpeningInProgress) {
         DDLogError(@"Not opening %@, a repository scan or an import is still running", [newURL path]);
         NSBeep();
+        self.forceFullRescan = NO;
         return;
     }
-	DDLogInfo(@"Opening repository at %@", [newURL path]);
+    // Invalidate in-flight fingerprint refreshes before any modal / unload work.
+    self.fingerprintRefreshGeneration++;
+    DDLogInfo(@"Opening repository at %@", [newURL path]);
 
     NSDate *repoLoadStartTime = [NSDate date];
 
@@ -2809,63 +3061,222 @@ DDLogLevel ddLogLevel;
      usable if it can't be opened
      */
     NSError *dirReadError = nil;
-	NSArray *selectedDirContents = [[NSFileManager defaultManager] contentsOfDirectoryAtPath:[newURL relativePath] error:&dirReadError];
+    NSArray *selectedDirContents = [[NSFileManager defaultManager] contentsOfDirectoryAtPath:[newURL relativePath] error:&dirReadError];
 
-	if (selectedDirContents == nil) {
-		DDLogError(@"Could not read contents of %@: %@", [newURL path], [dirReadError localizedDescription]);
-		NSAlert *theAlert = [NSAlert alertWithError:dirReadError];
-		[theAlert runModal];
-		return;
-	}
-	
-	NSMutableArray *missingRepoContents = [NSMutableArray array];
-	for (NSString *repoItem in self.defaultRepoContents) {
-		if (![selectedDirContents containsObject:repoItem]) {
-			[missingRepoContents addObject:repoItem];
-		}
-	}
-	if ([missingRepoContents count] > 0) {
-		DDLogError(@"Not a repo: %@ is missing required subdirectories: %@", [newURL path], [missingRepoContents componentsJoinedByString:@", "]);
+    if (selectedDirContents == nil) {
+        DDLogError(@"Could not read contents of %@: %@", [newURL path], [dirReadError localizedDescription]);
+        NSAlert *theAlert = [NSAlert alertWithError:dirReadError];
+        [theAlert runModal];
+        self.forceFullRescan = NO;
+        return;
+    }
+    
+    NSMutableArray *missingRepoContents = [NSMutableArray array];
+    for (NSString *repoItem in self.defaultRepoContents) {
+        if (![selectedDirContents containsObject:repoItem]) {
+            [missingRepoContents addObject:repoItem];
+        }
+    }
+    if ([missingRepoContents count] > 0) {
+        DDLogError(@"Not a repo: %@ is missing required subdirectories: %@", [newURL path], [missingRepoContents componentsJoinedByString:@", "]);
 
-		NSAlert *alert = [[NSAlert alloc] init];
-		[alert addButtonWithTitle:NSLocalizedString(@"OK", @"")];
-		alert.messageText = NSLocalizedString(@"Invalid repository", @"");
-		alert.informativeText = NSLocalizedString(@"Munki repositories usually contain subdirectories for catalogs, manifests and pkginfo files.", @"");
-		alert.alertStyle = NSAlertStyleInformational;
-		alert.showsSuppressionButton = NO;
-		[alert runModal];
-		return;
-	}
-	
-	if (![self shouldDiscardChangesAndOpenURL:newURL]) {
-		return;
-	}
-	
-	if (![self unloadCurrentRepository]) {
-		return;
-	}
-	
-	self.repoURL = [newURL URLByResolvingSymlinksInPath];
-	self.pkgsURL = [[self.repoURL URLByAppendingPathComponent:@"pkgs"] URLByResolvingSymlinksInPath];
-	self.pkgsInfoURL = [[self.repoURL URLByAppendingPathComponent:@"pkgsinfo"] URLByResolvingSymlinksInPath];
-	self.catalogsURL = [[self.repoURL URLByAppendingPathComponent:@"catalogs"] URLByResolvingSymlinksInPath];
-	self.manifestsURL = [[self.repoURL URLByAppendingPathComponent:@"manifests"] URLByResolvingSymlinksInPath];
-	self.iconsURL = [[self.repoURL URLByAppendingPathComponent:@"icons"] URLByResolvingSymlinksInPath];
+        NSAlert *alert = [[NSAlert alloc] init];
+        [alert addButtonWithTitle:NSLocalizedString(@"OK", @"")];
+        alert.messageText = NSLocalizedString(@"Invalid repository", @"");
+        alert.informativeText = NSLocalizedString(@"Munki repositories usually contain subdirectories for catalogs, manifests and pkginfo files.", @"");
+        alert.alertStyle = NSAlertStyleInformational;
+        alert.showsSuppressionButton = NO;
+        [alert runModal];
+        self.forceFullRescan = NO;
+        return;
+    }
+    
+    if (![self shouldDiscardChangesAndOpenURL:newURL]) {
+        // Discard cancelled — do not leave a pending Reload force for the next open.
+        self.forceFullRescan = NO;
+        return;
+    }
+    
+    BOOL forceRescan = self.forceFullRescan;
+    self.forceFullRescan = NO;
+    
+    NSURL *resolvedURL = [newURL URLByResolvingSymlinksInPath];
+    if (forceRescan) {
+        self.loadedRepoFingerprint = nil;
+        [self invalidateCacheFingerprintForRepoURL:resolvedURL];
+    }
+    
+    // Flags before the paint spin so Cancel (and a second Open) during the
+    // 50ms runloop pass are not dropped.
+    self.repoOpeningInProgress = YES;
+    self.repoOpenCancelled = NO;
+    [self beginIndeterminateProgressWithJob:NSLocalizedString(@"Opening repository…", @"Progress panel while fingerprinting/attaching cache")];
+    
+    // Hash off the main thread — large-repo content walks freeze the UI otherwise.
+    __weak typeof(self) weakSelf = self;
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+        NSDate *fingerprintStart = [NSDate date];
+        NSString *fp = [weakSelf hybridFingerprintForRepoURL:resolvedURL];
+        DDLogInfo(@"Repository fingerprint computed in %.2f ms", [[NSDate date] timeIntervalSinceDate:fingerprintStart] * 1000.0);
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [weakSelf continueSelectRepoAtURL:resolvedURL
+                                  fingerprint:fp
+                                  forceRescan:forceRescan
+                             repoLoadStartTime:repoLoadStartTime];
+        });
+    });
+}
 
-	[self.defaults setURL:self.repoURL forKey:@"selectedRepositoryPath"];
-	[self addURLToRecentRepositories:self.repoURL];
-	// Also for Open Recent, so the open panel starts at the repository in use
-	[self.defaults setURL:self.repoURL forKey:@"openRepositoryLastDir"];
+- (void)finishRepoOpenCancelled
+{
+    self.repoOpeningInProgress = NO;
+    self.repoOpenCancelled = NO;
+    [self endProgressPanel];
+    DDLogInfo(@"Repository open cancelled");
+}
 
-	NSTimeInterval setupTime = [[NSDate date] timeIntervalSinceDate:repoLoadStartTime];
-	DDLogDebug(@"Repository setup completed in %.2f ms", setupTime * 1000.0);
+- (void)finishRepoOpenCancelledLeavingEmptyContextUnloadStore:(BOOL)unloadStore
+{
+    if (unloadStore) {
+        [self unloadCurrentRepository];
+    }
+    self.loadedRepoFingerprint = nil;
+    self.pendingScanFingerprint = nil;
+    [self clearConfiguredRepoURLs];
+    self.repoOpeningInProgress = NO;
+    self.repoOpenCancelled = NO;
+    [self enableAllBindings];
+    [[self.managedObjectContext undoManager] enableUndoRegistration];
+    [self endProgressPanel];
+    DDLogInfo(@"Repository open cancelled; left empty context");
+}
 
-	self.repoScanStartTime = repoLoadStartTime;
-	[self scanCurrentRepoForCatalogFiles];
-	[self scanCurrentRepoForPackages];
-	[self scanCurrentRepoForManifests];
+- (BOOL)shouldAbortOpenFingerprint
+{
+    return self.repoOpeningInProgress && self.repoOpenCancelled;
+}
 
-	[self showProgressPanel];
+- (void)continueSelectRepoAtURL:(NSURL *)resolvedURL
+                    fingerprint:(NSString *)fp
+                    forceRescan:(BOOL)forceRescan
+               repoLoadStartTime:(NSDate *)repoLoadStartTime
+{
+    if (!self.repoOpeningInProgress) {
+        return;
+    }
+    if (self.repoOpenCancelled) {
+        [self finishRepoOpenCancelled];
+        return;
+    }
+    // Cancel during the walk returns nil — treat as cancel, not a hard failure.
+    if (fp == nil && self.repoOpenCancelled) {
+        [self finishRepoOpenCancelled];
+        return;
+    }
+    
+    BOOL dirty = [[MAMunkiRepositoryManager sharedManager] repositoryHasUnstagedChanges];
+    BOOL samePath = (self.repoURL != nil) && [[resolvedURL path] isEqualToString:[self.repoURL path]];
+    
+    /*
+     Same-session skip: keep the live store when nothing on disk changed
+     and there are no unsaved edits.
+     */
+    if (!forceRescan && !dirty && samePath && fp != nil && [fp isEqualToString:self.loadedRepoFingerprint]) {
+        self.repoOpeningInProgress = NO;
+        [self endProgressPanel];
+        DDLogInfo(@"Skipping repository scan (same-session), fingerprint matches: %@", [resolvedURL path]);
+        return;
+    }
+    
+    if (self.repoOpenCancelled) {
+        [self finishRepoOpenCancelled];
+        return;
+    }
+    
+    if (![self unloadCurrentRepository]) {
+        self.repoOpeningInProgress = NO;
+        [self endProgressPanel];
+        return;
+    }
+    self.loadedRepoFingerprint = nil;
+    self.pendingScanFingerprint = nil;
+    
+    if (self.repoOpenCancelled) {
+        // Unload already discarded the previous repo; clear stale URLs too.
+        [self finishRepoOpenCancelledLeavingEmptyContextUnloadStore:NO];
+        return;
+    }
+    
+    /*
+     Cold-open skip: reattach a previously scanned SQLite cache.
+     Unsaved edits were discarded by unload, so dirty must not block
+     cold-skip when opening a different repo.
+     */
+    if (!forceRescan && fp != nil && [self diskCacheIsValidForRepoURL:resolvedURL fingerprint:fp]) {
+        if ([self attachSQLiteStoreForRepoURL:resolvedURL]) {
+            if (self.repoOpenCancelled) {
+                // Drop the just-attached store; do not enable bindings against it
+                // while repoURL still points at the previous tree.
+                [self finishRepoOpenCancelledLeavingEmptyContextUnloadStore:YES];
+                return;
+            }
+            self.jobDescription = NSLocalizedString(@"Loading packages…", @"Progress panel while binding UI after cold cache attach");
+            // Avoid a second 50ms runloop spin — Opening… already painted.
+            [self.progressPanel displayIfNeeded];
+            if (self.repoOpenCancelled) {
+                [self finishRepoOpenCancelledLeavingEmptyContextUnloadStore:YES];
+                return;
+            }
+            [self configureRepoURLsFromResolvedURL:resolvedURL];
+            self.loadedRepoFingerprint = fp;
+            [self bindUIAfterColdSkip];
+            self.repoOpeningInProgress = NO;
+            [self endProgressPanel];
+            DDLogInfo(@"Skipping repository scan (cold cache), attached store for %@", [resolvedURL path]);
+            return;
+        }
+        // attach helper already deleted the cache and restored in-memory
+    }
+    
+    if (self.repoOpenCancelled) {
+        [self finishRepoOpenCancelledLeavingEmptyContextUnloadStore:NO];
+        return;
+    }
+    
+    /*
+     Full scan into an in-memory store (fast). After a successful save we
+     migrate to the survive-quit SQLite cache — fingerprint is written only
+     then, so cold-open never sees a partial file.
+     */
+    [self deleteCacheForRepoURL:resolvedURL];
+    if ([[self.persistentStoreCoordinator persistentStores] count] == 0) {
+        if (![self resetPersistentStore]) {
+            DDLogError(@"Failed to create in-memory store for scan of %@", [resolvedURL path]);
+            self.repoOpeningInProgress = NO;
+            [self endProgressPanel];
+            [self enableAllBindings];
+            [[self.managedObjectContext undoManager] enableUndoRegistration];
+            return;
+        }
+    }
+    
+    [self configureRepoURLsFromResolvedURL:resolvedURL];
+    
+    NSTimeInterval setupTime = [[NSDate date] timeIntervalSinceDate:repoLoadStartTime];
+    DDLogDebug(@"Repository setup completed in %.2f ms", setupTime * 1000.0);
+
+    self.repoScanContextSaveSucceeded = NO;
+    self.pendingScanFingerprint = fp;
+    // Opening phase ends; Cancel now targets the scan queue.
+    self.repoOpeningInProgress = NO;
+    self.repoOpenCancelled = NO;
+    self.repoScanStartTime = repoLoadStartTime;
+    [self scanCurrentRepoForCatalogFiles];
+    [self scanCurrentRepoForPackages];
+    [self scanCurrentRepoForManifests];
+
+    // Sheet already visible from opening phase — switch to determinate scan progress.
+    [self showProgressPanel];
 }
 
 
@@ -2928,6 +3339,7 @@ DDLogLevel ddLogLevel;
     
     MARelationshipScanner *packageRelationships = [MARelationshipScanner pkginfoScanner];
     packageRelationships.delegate = self;
+    self.pendingPackageRelationshipsOperation = packageRelationships;
 
 	NSDirectoryEnumerator *pkgsInfoDirEnum = [fm enumeratorAtURL:self.pkgsInfoURL includingPropertiesForKeys:keysToget options:(NSDirectoryEnumerationSkipsPackageDescendants | NSDirectoryEnumerationSkipsHiddenFiles) errorHandler:^BOOL(NSURL *url, NSError *error) {
         DDLogError(@"Failed to enumerate %@: %@", [url path], [error localizedDescription]);
@@ -3059,9 +3471,14 @@ DDLogLevel ddLogLevel;
 		scanOp.delegate = self;
         scanOp.manifestID = aManifest.objectID;
         [manifestRelationships addDependency:scanOp];
+        // Manifests need packages fully merged before they resolve references.
+        if (self.pendingPackageRelationshipsOperation) {
+            [scanOp addDependency:self.pendingPackageRelationshipsOperation];
+        }
 		[self.operationQueue addOperation:scanOp];
 	}
     [self.operationQueue addOperation:manifestRelationships];
+    self.pendingPackageRelationshipsOperation = nil;
     
     NSBlockOperation *enableBindingsOp = [NSBlockOperation blockOperationWithBlock:^{
         [self performSelectorOnMainThread:@selector(enableAllBindings) withObject:nil waitUntilDone:YES];
@@ -3074,7 +3491,9 @@ DDLogLevel ddLogLevel;
         [self.managedObjectContext performBlockAndWait:^{
             [self.managedObjectContext commitEditing];
             NSError *saveError = nil;
-            if (![self.managedObjectContext save:&saveError]) {
+            BOOL didSave = [self.managedObjectContext save:&saveError];
+            self.repoScanContextSaveSucceeded = didSave;
+            if (!didSave) {
                 DDLogError(@"Failed to save the managed object context after scanning: %@", saveError);
             }
             [[self.managedObjectContext undoManager] enableUndoRegistration];
@@ -3094,6 +3513,735 @@ DDLogLevel ddLogLevel;
     DDLogDebug(@"Manifest scanning setup completed in %.2f ms", manifestScanTime * 1000.0);
 }
 
+
+# pragma mark -
+# pragma mark Repository fingerprint and cache
+
+- (NSString *)sha256HexOfString:(NSString *)string
+{
+    const char *cStr = [string UTF8String];
+    unsigned char digest[CC_SHA256_DIGEST_LENGTH];
+    CC_SHA256(cStr, (CC_LONG)strlen(cStr), digest);
+    NSMutableString *out = [NSMutableString stringWithCapacity:CC_SHA256_DIGEST_LENGTH * 2];
+    for (NSInteger i = 0; i < CC_SHA256_DIGEST_LENGTH; i++) {
+        [out appendFormat:@"%02x", digest[i]];
+    }
+    return out;
+}
+
+- (void)updateSHA256:(CC_SHA256_CTX *)ctx withString:(NSString *)string
+{
+    const char *bytes = [string UTF8String];
+    if (bytes) {
+        CC_SHA256_Update(ctx, bytes, (CC_LONG)strlen(bytes));
+    }
+}
+
+- (void)updateSHA256:(CC_SHA256_CTX *)ctx withData:(NSData *)data
+{
+    if ([data length] > 0) {
+        CC_SHA256_Update(ctx, [data bytes], (CC_LONG)[data length]);
+    }
+}
+
+- (BOOL)appendContentHashTreeNamed:(NSString *)treeName
+                         underRepo:(NSURL *)repoURL
+                         required:(BOOL)required
+                              ctx:(CC_SHA256_CTX *)ctx
+{
+    [self updateSHA256:ctx withString:[NSString stringWithFormat:@"#%@\n", treeName]];
+    
+    // Match configureRepoURLs: resolve symlink roots so fingerprint agrees with scan.
+    NSURL *treeURL = [[repoURL URLByAppendingPathComponent:treeName] URLByResolvingSymlinksInPath];
+    NSFileManager *fm = [NSFileManager defaultManager];
+    BOOL isDir = NO;
+    if (![fm fileExistsAtPath:[treeURL path] isDirectory:&isDir] || !isDir) {
+        return !required;
+    }
+    
+    __block BOOL failed = NO;
+    NSArray *keys = @[NSURLIsRegularFileKey, NSURLIsDirectoryKey, NSURLIsPackageKey, NSURLContentModificationDateKey, NSURLFileSizeKey, NSURLNameKey];
+    NSDirectoryEnumerator *enumerator = [fm enumeratorAtURL:treeURL
+                                 includingPropertiesForKeys:keys
+                                                    options:(NSDirectoryEnumerationSkipsHiddenFiles | NSDirectoryEnumerationSkipsPackageDescendants)
+                                               errorHandler:^BOOL(NSURL *url, NSError *error) {
+        DDLogError(@"Fingerprint enumerate failed for %@: %@", [url path], [error localizedDescription]);
+        failed = YES;
+        return NO;
+    }];
+    
+    NSMutableArray *rows = [NSMutableArray array];
+    MAMunkiRepositoryManager *repoManager = [MAMunkiRepositoryManager sharedManager];
+    for (NSURL *fileURL in enumerator) {
+        if ([self shouldAbortOpenFingerprint]) {
+            return NO;
+        }
+        if ([[fileURL lastPathComponent] isEqualToString:@".DS_Store"]) {
+            continue;
+        }
+        NSNumber *isRegular = nil;
+        [fileURL getResourceValue:&isRegular forKey:NSURLIsRegularFileKey error:nil];
+        if (![isRegular boolValue]) {
+            continue;
+        }
+        NSString *rel = [repoManager relativePathToChildURL:fileURL parentURL:treeURL];
+        if (rel == nil) {
+            failed = YES;
+            break;
+        }
+        [rows addObject:@{ @"rel": rel, @"url": fileURL }];
+    }
+    if (failed) {
+        return NO;
+    }
+    
+    [rows sortUsingComparator:^NSComparisonResult(NSDictionary *a, NSDictionary *b) {
+        return [a[@"rel"] compare:b[@"rel"] options:NSLiteralSearch];
+    }];
+    
+    for (NSDictionary *row in rows) {
+        if ([self shouldAbortOpenFingerprint]) {
+            return NO;
+        }
+        NSString *rel = row[@"rel"];
+        NSURL *fileURL = row[@"url"];
+        NSError *readError = nil;
+        NSData *data = [NSData dataWithContentsOfURL:fileURL options:NSDataReadingMappedIfSafe error:&readError];
+        if (data == nil) {
+            DDLogError(@"Fingerprint read failed for %@: %@", [fileURL path], [readError localizedDescription]);
+            return NO;
+        }
+        [self updateSHA256:ctx withString:[NSString stringWithFormat:@"%@\n%llu\n", rel, (unsigned long long)[data length]]];
+        [self updateSHA256:ctx withData:data];
+    }
+    return YES;
+}
+
+- (BOOL)appendMtimeSizeHashTreeNamed:(NSString *)treeName
+                            underRepo:(NSURL *)repoURL
+                             required:(BOOL)required
+                        packageLeaves:(BOOL)packageLeaves
+                                  ctx:(CC_SHA256_CTX *)ctx
+{
+    [self updateSHA256:ctx withString:[NSString stringWithFormat:@"#%@\n", treeName]];
+    
+    NSURL *treeURL = [[repoURL URLByAppendingPathComponent:treeName] URLByResolvingSymlinksInPath];
+    NSFileManager *fm = [NSFileManager defaultManager];
+    BOOL isDir = NO;
+    if (![fm fileExistsAtPath:[treeURL path] isDirectory:&isDir] || !isDir) {
+        return !required;
+    }
+    
+    __block BOOL failed = NO;
+    NSArray *keys = @[NSURLIsRegularFileKey, NSURLIsDirectoryKey, NSURLIsPackageKey, NSURLContentModificationDateKey, NSURLFileSizeKey, NSURLNameKey];
+    NSDirectoryEnumerator *enumerator = [fm enumeratorAtURL:treeURL
+                                 includingPropertiesForKeys:keys
+                                                    options:(NSDirectoryEnumerationSkipsHiddenFiles | NSDirectoryEnumerationSkipsPackageDescendants)
+                                               errorHandler:^BOOL(NSURL *url, NSError *error) {
+        DDLogError(@"Fingerprint enumerate failed for %@: %@", [url path], [error localizedDescription]);
+        failed = YES;
+        return NO;
+    }];
+    
+    NSMutableArray *rows = [NSMutableArray array];
+    MAMunkiRepositoryManager *repoManager = [MAMunkiRepositoryManager sharedManager];
+    for (NSURL *itemURL in enumerator) {
+        if ([self shouldAbortOpenFingerprint]) {
+            return NO;
+        }
+        if ([[itemURL lastPathComponent] isEqualToString:@".DS_Store"]) {
+            continue;
+        }
+        NSNumber *isPackage = nil;
+        NSNumber *isRegular = nil;
+        [itemURL getResourceValue:&isPackage forKey:NSURLIsPackageKey error:nil];
+        [itemURL getResourceValue:&isRegular forKey:NSURLIsRegularFileKey error:nil];
+        if (packageLeaves) {
+            NSString *ext = [[itemURL pathExtension] lowercaseString];
+            BOOL packageLeaf = [isPackage boolValue] || [ext isEqualToString:@"pkg"] || [ext isEqualToString:@"mpkg"];
+            if (!packageLeaf && ![isRegular boolValue]) {
+                continue;
+            }
+        } else if (![isRegular boolValue]) {
+            continue;
+        }
+        
+        NSString *rel = [repoManager relativePathToChildURL:itemURL parentURL:treeURL];
+        if (rel == nil) {
+            failed = YES;
+            break;
+        }
+        NSDate *mtime = nil;
+        [itemURL getResourceValue:&mtime forKey:NSURLContentModificationDateKey error:nil];
+        if (mtime == nil) {
+            failed = YES;
+            break;
+        }
+        NSNumber *sizeNum = nil;
+        [itemURL getResourceValue:&sizeNum forKey:NSURLFileSizeKey error:nil];
+        long long sizeValue = (sizeNum != nil) ? [sizeNum longLongValue] : -1;
+        int64_t mtimeMs = (int64_t)([mtime timeIntervalSince1970] * 1000.0);
+        [rows addObject:@{ @"rel": rel, @"mtime": @(mtimeMs), @"size": @(sizeValue) }];
+    }
+    if (failed) {
+        return NO;
+    }
+    
+    [rows sortUsingComparator:^NSComparisonResult(NSDictionary *a, NSDictionary *b) {
+        return [a[@"rel"] compare:b[@"rel"] options:NSLiteralSearch];
+    }];
+    
+    for (NSDictionary *row in rows) {
+        if ([self shouldAbortOpenFingerprint]) {
+            return NO;
+        }
+        [self updateSHA256:ctx withString:[NSString stringWithFormat:@"%@\n%lld\n%lld\n",
+                                           row[@"rel"],
+                                           (long long)[row[@"mtime"] longLongValue],
+                                           (long long)[row[@"size"] longLongValue]]];
+    }
+    return YES;
+}
+
+- (NSString *)hybridFingerprintForRepoURL:(NSURL *)repoURL
+{
+    if (repoURL == nil) {
+        return nil;
+    }
+    if ([self shouldAbortOpenFingerprint]) {
+        return nil;
+    }
+    NSURL *resolvedURL = [repoURL URLByResolvingSymlinksInPath];
+    
+    CC_SHA256_CTX ctx;
+    CC_SHA256_Init(&ctx);
+    // v2: icons use mtime+size (like pkgs) instead of content bytes.
+    [self updateSHA256:&ctx withString:@"#v2\n"];
+    
+    if (![self appendContentHashTreeNamed:@"pkgsinfo" underRepo:resolvedURL required:YES ctx:&ctx]) {
+        return nil;
+    }
+    if (![self appendContentHashTreeNamed:@"manifests" underRepo:resolvedURL required:YES ctx:&ctx]) {
+        return nil;
+    }
+    if (![self appendContentHashTreeNamed:@"catalogs" underRepo:resolvedURL required:YES ctx:&ctx]) {
+        return nil;
+    }
+    if (![self appendMtimeSizeHashTreeNamed:@"icons" underRepo:resolvedURL required:NO packageLeaves:NO ctx:&ctx]) {
+        return nil;
+    }
+    if (![self appendMtimeSizeHashTreeNamed:@"pkgs" underRepo:resolvedURL required:NO packageLeaves:YES ctx:&ctx]) {
+        return nil;
+    }
+    if ([self shouldAbortOpenFingerprint]) {
+        return nil;
+    }
+    
+    unsigned char digest[CC_SHA256_DIGEST_LENGTH];
+    CC_SHA256_Final(digest, &ctx);
+    NSMutableString *hex = [NSMutableString stringWithCapacity:CC_SHA256_DIGEST_LENGTH * 2];
+    for (NSInteger i = 0; i < CC_SHA256_DIGEST_LENGTH; i++) {
+        [hex appendFormat:@"%02x", digest[i]];
+    }
+    return hex;
+}
+
+- (NSURL *)cacheDirectoryURLForRepoURL:(NSURL *)repoURL
+{
+    if (repoURL == nil) {
+        return nil;
+    }
+    NSString *resolvedPath = [[repoURL URLByResolvingSymlinksInPath] path];
+    NSString *hash = [self sha256HexOfString:resolvedPath];
+    NSString *root = [[self applicationSupportDirectory] stringByAppendingPathComponent:@"RepoCaches"];
+    return [NSURL fileURLWithPath:[root stringByAppendingPathComponent:hash] isDirectory:YES];
+}
+
+- (NSURL *)cacheStoreURLForRepoURL:(NSURL *)repoURL
+{
+    return [[self cacheDirectoryURLForRepoURL:repoURL] URLByAppendingPathComponent:@"store.sqlite"];
+}
+
+- (void)deleteCacheForRepoURL:(NSURL *)repoURL
+{
+    // Only call when the SQLite store for this repo is not attached.
+    NSURL *dir = [self cacheDirectoryURLForRepoURL:repoURL];
+    if (dir == nil) {
+        return;
+    }
+    NSError *error = nil;
+    if (![[NSFileManager defaultManager] removeItemAtURL:dir error:&error]) {
+        if (!([error.domain isEqualToString:NSCocoaErrorDomain] && error.code == NSFileNoSuchFileError)) {
+            DDLogDebug(@"Could not delete repo cache %@: %@", [dir path], [error localizedDescription]);
+        }
+    }
+}
+
+- (void)invalidateCacheFingerprintForRepoURL:(NSURL *)repoURL
+{
+    // Safe while the store is attached: only remove the sidecar that cold-skip checks.
+    // Bump generation so an in-flight async refresh cannot restore this sidecar.
+    self.fingerprintRefreshGeneration++;
+    NSURL *dir = [self cacheDirectoryURLForRepoURL:repoURL];
+    if (dir == nil) {
+        return;
+    }
+    NSURL *fpURL = [dir URLByAppendingPathComponent:@"fingerprint"];
+    NSError *error = nil;
+    if (![[NSFileManager defaultManager] removeItemAtURL:fpURL error:&error]) {
+        if (!([error.domain isEqualToString:NSCocoaErrorDomain] && error.code == NSFileNoSuchFileError)) {
+            DDLogDebug(@"Could not invalidate cache fingerprint %@: %@", [fpURL path], [error localizedDescription]);
+        }
+    }
+}
+
+- (void)pruneInvalidRepoCaches
+{
+    NSString *root = [[self applicationSupportDirectory] stringByAppendingPathComponent:@"RepoCaches"];
+    NSArray *dirs = [[NSFileManager defaultManager] contentsOfDirectoryAtPath:root error:nil];
+    if (dirs.count == 0) {
+        return;
+    }
+    // Never unlink the cache directory for the store that may still be attached.
+    NSString *keepPath = [[self cacheDirectoryURLForRepoURL:self.repoURL] path];
+    NSFileManager *fm = [NSFileManager defaultManager];
+    for (NSString *name in dirs) {
+        NSString *dirPath = [root stringByAppendingPathComponent:name];
+        BOOL isDir = NO;
+        if (![fm fileExistsAtPath:dirPath isDirectory:&isDir] || !isDir) {
+            continue;
+        }
+        if (keepPath != nil && [dirPath isEqualToString:keepPath]) {
+            continue;
+        }
+        NSString *storePath = [dirPath stringByAppendingPathComponent:@"store.sqlite"];
+        NSString *schemaPath = [dirPath stringByAppendingPathComponent:@"cacheSchemaVersion"];
+        NSString *fpPath = [dirPath stringByAppendingPathComponent:@"fingerprint"];
+        BOOL valid = [fm fileExistsAtPath:storePath] && [fm fileExistsAtPath:schemaPath] && [fm fileExistsAtPath:fpPath];
+        if (valid) {
+            NSString *schema = [NSString stringWithContentsOfFile:schemaPath encoding:NSUTF8StringEncoding error:nil];
+            valid = ([schema integerValue] == kMARepoCacheSchemaVersion);
+        }
+        if (!valid) {
+            NSError *error = nil;
+            if (![fm removeItemAtPath:dirPath error:&error]) {
+                DDLogDebug(@"Could not prune invalid repo cache %@: %@", dirPath, [error localizedDescription]);
+            }
+        }
+    }
+}
+
+- (BOOL)writeAtomicString:(NSString *)string toURL:(NSURL *)url
+{
+    NSURL *tmp = [url URLByAppendingPathExtension:@"tmp"];
+    NSError *error = nil;
+    NSData *data = [string dataUsingEncoding:NSUTF8StringEncoding];
+    if (![data writeToURL:tmp options:NSDataWritingAtomic error:&error]) {
+        DDLogError(@"Failed writing %@: %@", [tmp path], [error localizedDescription]);
+        return NO;
+    }
+    if (![[NSFileManager defaultManager] replaceItemAtURL:url
+                                            withItemAtURL:tmp
+                                           backupItemName:nil
+                                                  options:0
+                                         resultingItemURL:nil
+                                                    error:&error]) {
+        // First write: destination may not exist
+        if (![[NSFileManager defaultManager] moveItemAtURL:tmp toURL:url error:&error]) {
+            DDLogError(@"Failed placing %@: %@", [url path], [error localizedDescription]);
+            [[NSFileManager defaultManager] removeItemAtURL:tmp error:nil];
+            return NO;
+        }
+    }
+    return YES;
+}
+
+- (BOOL)writeCacheMetadataForRepoURL:(NSURL *)repoURL fingerprint:(NSString *)fingerprint
+{
+    NSURL *dir = [self cacheDirectoryURLForRepoURL:repoURL];
+    if (dir == nil || fingerprint == nil) {
+        return NO;
+    }
+    NSError *error = nil;
+    if (![[NSFileManager defaultManager] createDirectoryAtURL:dir withIntermediateDirectories:YES attributes:nil error:&error]) {
+        DDLogError(@"Failed creating cache dir %@: %@", [dir path], [error localizedDescription]);
+        return NO;
+    }
+    NSURL *schemaURL = [dir URLByAppendingPathComponent:@"cacheSchemaVersion"];
+    NSURL *fpURL = [dir URLByAppendingPathComponent:@"fingerprint"];
+    if (![self writeAtomicString:[NSString stringWithFormat:@"%ld\n", (long)kMARepoCacheSchemaVersion] toURL:schemaURL]) {
+        return NO;
+    }
+    return [self writeAtomicString:[fingerprint stringByAppendingString:@"\n"] toURL:fpURL];
+}
+
+- (BOOL)diskCacheIsValidForRepoURL:(NSURL *)repoURL fingerprint:(NSString *)fingerprint
+{
+    if (repoURL == nil || fingerprint == nil) {
+        return NO;
+    }
+    NSURL *dir = [self cacheDirectoryURLForRepoURL:repoURL];
+    NSURL *storeURL = [self cacheStoreURLForRepoURL:repoURL];
+    NSURL *schemaURL = [dir URLByAppendingPathComponent:@"cacheSchemaVersion"];
+    NSURL *fpURL = [dir URLByAppendingPathComponent:@"fingerprint"];
+    NSFileManager *fm = [NSFileManager defaultManager];
+    if (![fm fileExistsAtPath:[storeURL path]] || ![fm fileExistsAtPath:[schemaURL path]] || ![fm fileExistsAtPath:[fpURL path]]) {
+        return NO;
+    }
+    NSString *schema = [NSString stringWithContentsOfURL:schemaURL encoding:NSUTF8StringEncoding error:nil];
+    if ([schema integerValue] != kMARepoCacheSchemaVersion) {
+        return NO;
+    }
+    NSString *diskFp = [[NSString stringWithContentsOfURL:fpURL encoding:NSUTF8StringEncoding error:nil] stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    return [diskFp isEqualToString:fingerprint];
+}
+
+- (BOOL)attachSQLiteStoreForRepoURL:(NSURL *)repoURL
+{
+    NSURL *storeURL = [self cacheStoreURLForRepoURL:repoURL];
+    if (![self resetPersistentStoreWithType:NSSQLiteStoreType URL:storeURL]) {
+        [self deleteCacheForRepoURL:repoURL];
+        [self resetPersistentStore];
+        return NO;
+    }
+    return YES;
+}
+
+- (BOOL)createAndAttachSQLiteStoreForRepoURL:(NSURL *)repoURL
+{
+    // Kept for callers that still expect a fresh on-disk store; full scans now
+    // use in-memory + persistRepoCacheFromCurrentStoreForRepoURL: instead.
+    NSURL *dir = [self cacheDirectoryURLForRepoURL:repoURL];
+    NSError *error = nil;
+    if (![[NSFileManager defaultManager] createDirectoryAtURL:dir withIntermediateDirectories:YES attributes:nil error:&error]) {
+        DDLogError(@"Failed creating cache dir %@: %@", [dir path], [error localizedDescription]);
+        return NO;
+    }
+    NSURL *storeURL = [self cacheStoreURLForRepoURL:repoURL];
+    [[NSFileManager defaultManager] removeItemAtURL:storeURL error:nil];
+    [[NSFileManager defaultManager] removeItemAtURL:[NSURL fileURLWithPath:[[storeURL path] stringByAppendingString:@"-wal"]] error:nil];
+    [[NSFileManager defaultManager] removeItemAtURL:[NSURL fileURLWithPath:[[storeURL path] stringByAppendingString:@"-shm"]] error:nil];
+    if (![self resetPersistentStoreWithType:NSSQLiteStoreType URL:storeURL]) {
+        [self deleteCacheForRepoURL:repoURL];
+        [self resetPersistentStore];
+        return NO;
+    }
+    return YES;
+}
+
+- (BOOL)removeSQLiteSidecarsBesideStoreURL:(NSURL *)storeURL
+{
+    if (storeURL == nil) {
+        return NO;
+    }
+    NSFileManager *fm = [NSFileManager defaultManager];
+    NSString *path = [storeURL path];
+    NSURL *walURL = [NSURL fileURLWithPath:[path stringByAppendingString:@"-wal"]];
+    NSURL *shmURL = [NSURL fileURLWithPath:[path stringByAppendingString:@"-shm"]];
+    [fm removeItemAtURL:storeURL error:nil];
+    [fm removeItemAtURL:walURL error:nil];
+    [fm removeItemAtURL:shmURL error:nil];
+    if ([fm fileExistsAtPath:path] ||
+        [fm fileExistsAtPath:walURL.path] ||
+        [fm fileExistsAtPath:shmURL.path]) {
+        DDLogError(@"Could not clear prior SQLite cache files beside %@", path);
+        return NO;
+    }
+    return YES;
+}
+
+- (BOOL)persistRepoCacheFromCurrentStoreForRepoURL:(NSURL *)repoURL fingerprint:(NSString *)fingerprint
+{
+    if (repoURL == nil || fingerprint.length == 0) {
+        return NO;
+    }
+    
+    NSPersistentStoreCoordinator *psc = self.persistentStoreCoordinator;
+    if (psc == nil || [psc.persistentStores count] != 1) {
+        DDLogError(@"persistRepoCache: expected a single persistent store");
+        return NO;
+    }
+    NSPersistentStore *store = [psc.persistentStores firstObject];
+    NSURL *dir = [self cacheDirectoryURLForRepoURL:repoURL];
+    NSURL *finalURL = [self cacheStoreURLForRepoURL:repoURL];
+    if (dir == nil || finalURL == nil) {
+        return NO;
+    }
+    
+    NSError *error = nil;
+    NSFileManager *fm = [NSFileManager defaultManager];
+    if (![fm createDirectoryAtURL:dir withIntermediateDirectories:YES attributes:nil error:&error]) {
+        DDLogError(@"Failed creating cache dir %@: %@", [dir path], [error localizedDescription]);
+        return NO;
+    }
+    
+    // Drop any previous cold-open advertisement before replacing the store file.
+    // Fail closed if either sidecar cannot be cleared — otherwise a mid-migrate
+    // crash could leave a matching fingerprint advertising a half-written store.
+    NSURL *fpURL = [dir URLByAppendingPathComponent:@"fingerprint"];
+    NSURL *schemaURL = [dir URLByAppendingPathComponent:@"cacheSchemaVersion"];
+    [fm removeItemAtURL:fpURL error:nil];
+    [fm removeItemAtURL:schemaURL error:nil];
+    if ([fm fileExistsAtPath:fpURL.path] || [fm fileExistsAtPath:schemaURL.path]) {
+        DDLogError(@"persistRepoCache: could not clear prior cache metadata at %@", [dir path]);
+        return NO;
+    }
+    
+    if ([store.type isEqualToString:NSSQLiteStoreType]) {
+        NSString *attachedPath = [[[store URL] URLByResolvingSymlinksInPath] path];
+        NSString *finalPath = [[finalURL URLByResolvingSymlinksInPath] path];
+        if ([attachedPath isEqualToString:finalPath]) {
+            return [self writeCacheMetadataForRepoURL:repoURL fingerprint:fingerprint];
+        }
+        DDLogError(@"persistRepoCache: unexpected SQLite store at %@", attachedPath);
+        return NO;
+    }
+    
+    if (![self removeSQLiteSidecarsBesideStoreURL:finalURL]) {
+        DDLogError(@"persistRepoCache: refusing migrate while prior SQLite files remain at %@", [finalURL path]);
+        return NO;
+    }
+    
+    NSDictionary *options = @{
+        NSMigratePersistentStoresAutomaticallyOption: @YES,
+        NSInferMappingModelAutomaticallyOption: @YES,
+    };
+    NSDate *migrateStart = [NSDate date];
+    NSPersistentStore *migrated = [psc migratePersistentStore:store
+                                                        toURL:finalURL
+                                                      options:options
+                                                     withType:NSSQLiteStoreType
+                                                        error:&error];
+    if (migrated == nil) {
+        DDLogError(@"Failed migrating in-memory scan to SQLite cache: %@", error);
+        [self removeSQLiteSidecarsBesideStoreURL:finalURL];
+        return NO;
+    }
+    DDLogInfo(@"Persisted repository cache to SQLite in %.2f ms", [[NSDate date] timeIntervalSinceDate:migrateStart] * 1000.0);
+    
+    // Fingerprint last: cold-open requires store + schema + matching fingerprint.
+    if (![self writeCacheMetadataForRepoURL:repoURL fingerprint:fingerprint]) {
+        [fm removeItemAtURL:[dir URLByAppendingPathComponent:@"fingerprint"] error:nil];
+        [fm removeItemAtURL:[dir URLByAppendingPathComponent:@"cacheSchemaVersion"] error:nil];
+        DDLogError(@"SQLite cache migrated but metadata write failed; cold-open disabled for %@", [repoURL path]);
+        return NO;
+    }
+    return YES;
+}
+
+- (void)rebuildPackagesSourceListInContext:(NSManagedObjectContext *)moc
+{
+    // Source-list rows (and their filterPredicate / icon transformables) are
+    // cheaper and safer to recreate than to trust a cold-cache unarchive.
+    // configureSourceListRepositorySection: always inserts, so wipe first.
+    NSFetchRequest *sourceListRequest = [[NSFetchRequest alloc] init];
+    [sourceListRequest setEntity:[NSEntityDescription entityForName:@"PackageSourceListItem" inManagedObjectContext:moc]];
+    NSArray *existingItems = [moc executeFetchRequest:sourceListRequest error:nil];
+    for (NSManagedObject *item in existingItems) {
+        [moc deleteObject:item];
+    }
+    
+    MACoreDataManager *coreData = [MACoreDataManager sharedManager];
+    [coreData configureSourceListRepositorySection:moc];
+    [coreData configureSourceListInstallerTypesSection:moc];
+    [coreData configureSourcelistItems:moc];
+}
+
+- (BOOL)cachedPackagesSourceListIsUsableInContext:(NSManagedObjectContext *)moc
+{
+    if (moc == nil) {
+        return NO;
+    }
+    NSFetchRequest *rootRequest = [[NSFetchRequest alloc] init];
+    [rootRequest setEntity:[NSEntityDescription entityForName:@"PackageSourceListItem" inManagedObjectContext:moc]];
+    [rootRequest setPredicate:[NSPredicate predicateWithFormat:@"parent == nil"]];
+    if ([moc countForFetchRequest:rootRequest error:nil] == 0) {
+        return NO;
+    }
+    
+    // All Packages uses TRUEPREDICATE — a canary for secure-unarchive allowlist gaps.
+    // Non-nil is not enough to filter: NSArrayController evaluates in-memory, and
+    // securely unarchived NSPredicates throw until allowEvaluation (see bindUIAfterColdSkip).
+    NSFetchRequest *allRequest = [[NSFetchRequest alloc] init];
+    [allRequest setEntity:[NSEntityDescription entityForName:@"PackageSourceListItem" inManagedObjectContext:moc]];
+    [allRequest setPredicate:[NSPredicate predicateWithFormat:@"title == %@ AND itemType == %@", @"All Packages", @"smart"]];
+    [allRequest setFetchLimit:1];
+    NSArray *allItems = [moc executeFetchRequest:allRequest error:nil];
+    NSManagedObject *allPackages = allItems.firstObject;
+    if (allPackages == nil || [allPackages valueForKey:@"filterPredicate"] == nil) {
+        return NO;
+    }
+    
+    // Spot-check leaf rows; nil filterPredicate means clicks apply no filter.
+    NSFetchRequest *leafRequest = [[NSFetchRequest alloc] init];
+    [leafRequest setEntity:[NSEntityDescription entityForName:@"PackageSourceListItem" inManagedObjectContext:moc]];
+    [leafRequest setPredicate:[NSPredicate predicateWithFormat:@"parent != nil AND (isGroupItem == nil OR isGroupItem == NO)"]];
+    [leafRequest setFetchLimit:40];
+    NSArray *leaves = [moc executeFetchRequest:leafRequest error:nil];
+    if (leaves.count == 0) {
+        return NO;
+    }
+    for (NSManagedObject *item in leaves) {
+        if ([item valueForKey:@"filterPredicate"] == nil) {
+            return NO;
+        }
+    }
+    return YES;
+}
+
+- (BOOL)cachedManifestsSourceListIsUsableInContext:(NSManagedObjectContext *)moc
+{
+    if (moc == nil) {
+        return NO;
+    }
+    NSFetchRequest *rootRequest = [[NSFetchRequest alloc] init];
+    [rootRequest setEntity:[NSEntityDescription entityForName:@"ManifestSourceListItem" inManagedObjectContext:moc]];
+    [rootRequest setPredicate:[NSPredicate predicateWithFormat:@"parent == nil"]];
+    if ([moc countForFetchRequest:rootRequest error:nil] == 0) {
+        return NO;
+    }
+    
+    NSFetchRequest *allRequest = [[NSFetchRequest alloc] init];
+    [allRequest setEntity:[NSEntityDescription entityForName:@"ManifestBuiltinSourceListItem" inManagedObjectContext:moc]];
+    [allRequest setPredicate:[NSPredicate predicateWithFormat:@"title == %@ OR identifier == %@", @"All Manifests", @"allManifests"]];
+    [allRequest setFetchLimit:1];
+    NSArray *allItems = [moc executeFetchRequest:allRequest error:nil];
+    NSManagedObject *allManifests = allItems.firstObject;
+    return (allManifests != nil && [allManifests valueForKey:@"filterPredicate"] != nil);
+}
+
+- (void)allowEvaluationOfCachedSourceListTransformablesForEntityName:(NSString *)entityName
+                                                          inContext:(NSManagedObjectContext *)moc
+{
+    if (moc == nil || entityName.length == 0) {
+        return;
+    }
+    NSFetchRequest *request = [[NSFetchRequest alloc] init];
+    [request setEntity:[NSEntityDescription entityForName:entityName inManagedObjectContext:moc]];
+    NSArray *items = [moc executeFetchRequest:request error:nil];
+    for (NSManagedObject *item in items) {
+        id predicate = [item valueForKey:@"filterPredicate"];
+        if ([predicate respondsToSelector:@selector(allowEvaluation)]) {
+            [predicate allowEvaluation];
+        }
+        id sortDescriptors = [item valueForKey:@"sortDescriptors"];
+        if ([sortDescriptors isKindOfClass:[NSArray class]]) {
+            for (id descriptor in sortDescriptors) {
+                if ([descriptor respondsToSelector:@selector(allowEvaluation)]) {
+                    [descriptor allowEvaluation];
+                }
+            }
+        }
+    }
+}
+
+- (void)bindUIAfterColdSkip
+{
+    NSManagedObjectContext *moc = self.managedObjectContext;
+    NSUndoManager *undoManager = [moc undoManager];
+    [undoManager disableUndoRegistration];
+    
+    NSDate *bindStart = [NSDate date];
+    
+    /*
+     Prefer cached source-list rows when filterPredicate transformables
+     unarchive cleanly (allowlist includes NSTruePredicate etc.). Rebuild only
+     when the canary/spot-check fails — that was the ~1.1s Directories walk.
+     
+     Secure unarchive leaves NSPredicate/NSSortDescriptor with evaluation
+     disabled. NSArrayController filters in-memory via evaluateWithObject:,
+     which throws "This predicate has evaluation disabled" — clicks look dead
+     even though filterPredicate is non-nil. Re-enable without rebuilding.
+     */
+    NSDate *sidebarStart = [NSDate date];
+    BOOL reusedPackagesSidebar = NO;
+    if ([self cachedPackagesSourceListIsUsableInContext:moc]) {
+        reusedPackagesSidebar = YES;
+        [self allowEvaluationOfCachedSourceListTransformablesForEntityName:@"PackageSourceListItem" inContext:moc];
+        [[MACoreDataManager sharedManager] refreshRollingDateSmartItemsInContext:moc];
+        DDLogInfo(@"Cold cache packages sidebar reused; enabled evaluation of cached predicates");
+    } else {
+        DDLogInfo(@"Cold cache packages sidebar unusable (missing roots or nil filterPredicate); rebuilding");
+        [self rebuildPackagesSourceListInContext:moc];
+    }
+    NSTimeInterval sidebarMs = [[NSDate date] timeIntervalSinceDate:sidebarStart] * 1000.0;
+    
+    BOOL forceManifestSidebarRebuild = ![self cachedManifestsSourceListIsUsableInContext:moc];
+    if (!forceManifestSidebarRebuild) {
+        [self allowEvaluationOfCachedSourceListTransformablesForEntityName:@"ManifestSourceListItem" inContext:moc];
+    }
+    
+    NSDate *bindingsStart = [NSDate date];
+    [self enableAllBindings];
+    // enableAllBindings skips manifest rebuild when roots exist; override when
+    // cached predicates failed the usability check.
+    if (self.repoURL != nil && forceManifestSidebarRebuild) {
+        DDLogInfo(@"Cold cache manifests sidebar unusable; rebuilding");
+        [self.manifestsViewController updateSourceListData];
+    }
+    NSTimeInterval bindingsMs = [[NSDate date] timeIntervalSinceDate:bindingsStart] * 1000.0;
+    
+    /*
+     enableAllBindings / source-list rebuild dirty the context. The window's
+     documentEdited binding watches managedObjectContext.hasChanges — without
+     this save the close button shows a dirty state on every cold open.
+     */
+    [moc processPendingChanges];
+    if ([moc hasChanges]) {
+        NSError *saveError = nil;
+        if (![moc save:&saveError]) {
+            DDLogError(@"Failed to save after cold-cache UI bind: %@", saveError);
+            [moc rollback];
+        }
+    }
+    
+    [undoManager enableUndoRegistration];
+    [self startObservingObjectsForChanges];
+    [self postStatusUpdateReadyToReceive:YES];
+    DDLogInfo(@"Cold-cache UI bind completed in %.2f ms (packages sidebar %@ %.2f ms, enableAllBindings %.2f ms)",
+              [[NSDate date] timeIntervalSinceDate:bindStart] * 1000.0,
+              reusedPackagesSidebar ? @"reused" : @"rebuilt",
+              sidebarMs,
+              bindingsMs);
+}
+
+- (void)refreshRepoCacheFingerprintAfterDiskWrite
+{
+    NSURL *repoURL = self.repoURL;
+    if (repoURL == nil) {
+        return;
+    }
+    NSUInteger generation = ++self.fingerprintRefreshGeneration;
+    // Hash on a background queue — large-repo content walks hitch the UI on main.
+    // Walk twice; if the tree changed mid-hash, invalidate instead of writing a
+    // sidecar that does not describe the attached store.
+    __weak typeof(self) weakSelf = self;
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+        NSString *fp1 = [weakSelf hybridFingerprintForRepoURL:repoURL];
+        NSString *fp2 = [weakSelf hybridFingerprintForRepoURL:repoURL];
+        BOOL stable = (fp1 != nil && fp2 != nil && [fp1 isEqualToString:fp2]);
+        dispatch_async(dispatch_get_main_queue(), ^{
+            typeof(self) strongSelf = weakSelf;
+            if (strongSelf == nil) {
+                return;
+            }
+            if (generation != strongSelf.fingerprintRefreshGeneration) {
+                return;
+            }
+            if (strongSelf.repoURL == nil || ![[[strongSelf.repoURL URLByResolvingSymlinksInPath] path] isEqualToString:[[repoURL URLByResolvingSymlinksInPath] path]]) {
+                return;
+            }
+            if (stable && [strongSelf writeCacheMetadataForRepoURL:strongSelf.repoURL fingerprint:fp1]) {
+                strongSelf.loadedRepoFingerprint = fp1;
+                DDLogInfo(@"Updated repository cache fingerprint after disk write");
+            } else {
+                [strongSelf invalidateCacheFingerprintForRepoURL:strongSelf.repoURL];
+                strongSelf.loadedRepoFingerprint = nil;
+                DDLogError(@"Failed to recompute a stable fingerprint after disk write; invalidated cache for %@", [strongSelf.repoURL path]);
+            }
+        });
+    });
+}
 
 # pragma mark -
 # pragma mark Core Data default methods
@@ -3251,16 +4399,18 @@ DDLogLevel ddLogLevel;
         BOOL didWriteManifests;
         [repoManager writeRepositoryChangesToDisk:&saveSucceeded didWritePkginfos:&didWritePkginfos didWriteManifests:&didWriteManifests];
         if (saveSucceeded) {
-            
+            BOOL willRunMakecatalogs = NO;
             if ([self.defaults boolForKey:@"UpdateCatalogsOnSave"]) {
                 if ([self.defaults boolForKey:@"makecatalogsOnlyIfNeeded"]) {
                     if (didWritePkginfos || [repoManager makecatalogsRunNeeded]) {
+                        willRunMakecatalogs = YES;
                         [self updateCatalogs];
                         repoManager.makecatalogsRunNeeded = NO;
                     } else {
                         DDLogDebug(@"Skipped makecatalogs since no pkginfos were changed...");
                     }
                 } else {
+                    willRunMakecatalogs = YES;
                     [self updateCatalogs];
                     repoManager.makecatalogsRunNeeded = NO;
                 }
@@ -3273,9 +4423,21 @@ DDLogLevel ddLogLevel;
             if (![[self managedObjectContext] save:&unstagedSaveError]) {
                 DDLogError(@"Failed to save the managed object context after clearing unstaged changes: %@", unstagedSaveError);
             }
+            
+            /*
+             Keep the survive-quit cache aligned with disk. If makecatalogs
+             will rewrite catalogs, refresh after that finishes instead.
+             */
+            if (!willRunMakecatalogs) {
+                [self refreshRepoCacheFingerprintAfterDiskWrite];
+            }
 
         } else {
             DDLogError(@"Repository save aborted, changes were not written to disk");
+            if (self.repoURL != nil) {
+                [self invalidateCacheFingerprintForRepoURL:self.repoURL];
+                self.loadedRepoFingerprint = nil;
+            }
         }
     }
     
@@ -3340,6 +4502,24 @@ DDLogLevel ddLogLevel;
 # pragma mark -
 # pragma mark NSTabView delegates
 
+- (void)showManifestsViewUpdatingSegment:(BOOL)updateSegment
+{
+    if (self.currentWholeView == [self.manifestsViewController view]) {
+        return;
+    }
+    self.selectedViewDescr = @"Manifests";
+    self.currentDetailView = nil;
+    self.currentSourceView = nil;
+    // Load the view first so attach can bind the controllers (attach
+    // no-ops while !isViewLoaded).
+    self.currentWholeView = [self.manifestsViewController view];
+    [self.manifestsViewController attachToManagedObjectContext:[self managedObjectContext]];
+    if (updateSegment) {
+        [self.mainSegmentedControl setSelectedSegment:2];
+    }
+    [self changeItemView];
+}
+
 - (IBAction)selectViewAction:(id)sender
 {
 	switch ([(NSTabView *)sender tag]) {
@@ -3364,14 +4544,7 @@ DDLogLevel ddLogLevel;
             }
 			break;
         case 3:
-            if (self.currentDetailView != [self.manifestsViewController view]) {
-                self.selectedViewDescr = @"Manifests";
-                self.currentDetailView = nil;
-                self.currentSourceView = nil;
-                self.currentWholeView = [self.manifestsViewController view];
-                [self.mainSegmentedControl setSelectedSegment:2];
-                [self changeItemView];
-            }
+            [self showManifestsViewUpdatingSegment:YES];
             break;
 		default:
 			break;
@@ -3400,13 +4573,7 @@ DDLogLevel ddLogLevel;
             }
 			break;
         case 2:
-            if (self.currentDetailView != [self.manifestsViewController view]) {
-                self.selectedViewDescr = @"Manifests";
-                self.currentDetailView = nil;
-                self.currentSourceView = nil;
-                self.currentWholeView = [self.manifestsViewController view];
-                [self changeItemView];
-            }
+            [self showManifestsViewUpdatingSegment:NO];
             break;
 		default:
 			break;

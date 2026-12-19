@@ -52,23 +52,9 @@ static const int BatchSize = 50;
 
 - (id)matchingAppOrPkgForString:(NSString *)aString
 {
-    NSPredicate *appPred = [NSPredicate predicateWithFormat:@"munki_name == %@", aString];
-    NSUInteger foundIndex = [self.allApplications indexOfObjectPassingTest:^BOOL(id obj, NSUInteger idx, BOOL *stop) {
-        return [appPred evaluateWithObject:obj];
-    }];
-    if (foundIndex != NSNotFound) {
-        return [self.allApplications objectAtIndex:foundIndex];
-    } else {
-        NSPredicate *pkgPred = [NSPredicate predicateWithFormat:@"titleWithVersion == %@", aString];
-        NSUInteger foundPkgIndex = [self.allPackages indexOfObjectPassingTest:^BOOL(id obj, NSUInteger idx, BOOL *stop) {
-            return [pkgPred evaluateWithObject:obj];
-        }];
-        if (foundPkgIndex != NSNotFound) {
-            return [self.allPackages objectAtIndex:foundPkgIndex];
-        } else {
-            return nil;
-        }
-    }
+    return [MAMunkiRepositoryManager applicationOrPackageMatchingItemString:aString
+                                                              applications:self.allApplications
+                                                                  packages:self.allPackages];
 }
 
 - (id)matchingCatalogForString:(NSString *)aString
@@ -149,6 +135,7 @@ static const int BatchSize = 50;
 
 - (void)scanManifests
 {
+    MAMunkiAdmin_AppDelegate *appDelegate = (MAMunkiAdmin_AppDelegate *)self.delegate;
     NSManagedObjectContext *privateContext = self.context;
     
     NSEntityDescription *catalogEntityDescr = [NSEntityDescription entityForName:@"Catalog" inManagedObjectContext:privateContext];
@@ -444,7 +431,9 @@ static const int BatchSize = 50;
             self.currentJobDescription = [NSString stringWithFormat:@"Processing: (%1.0f%% done)", percentage];
         }
         if (idx % BatchSize == 0) {
+            [appDelegate.repositoryScanMergeLock lock];
             [privateContext save:nil];
+            [appDelegate.repositoryScanMergeLock unlock];
         }
     }];
 
@@ -490,18 +479,13 @@ static const int BatchSize = 50;
     self.currentJobDescription = [NSString stringWithFormat:@"Merging changes..."];
     
     /*
-     Save both private and parent contexts. We need to use
-     performBlock since we're in NSPrivateQueueConcurrencyType
+     Save private context; serialize merges into the shared parent.
      */
     NSError *error = nil;
-    if ([privateContext save:&error]) {
-        /*
-        [privateContext.parentContext performBlock:^{
-            NSError *parentError = nil;
-            [privateContext.parentContext save:&parentError];
-        }];
-         */
-    } else {
+    [appDelegate.repositoryScanMergeLock lock];
+    BOOL didSave = [privateContext save:&error];
+    [appDelegate.repositoryScanMergeLock unlock];
+    if (!didSave) {
         DDLogError(@"Private context failed to save: %@", error);
     }
     
@@ -775,7 +759,9 @@ static const int BatchSize = 50;
             self.currentJobDescription = [NSString stringWithFormat:@"Processing: (%1.0f%% done)", percentage];
         }
         if (idx % BatchSize == 0) {
+            [appDelegate.repositoryScanMergeLock lock];
             [privateContext save:nil];
+            [appDelegate.repositoryScanMergeLock unlock];
         }
     }];
     
@@ -802,18 +788,13 @@ static const int BatchSize = 50;
     self.currentJobDescription = [NSString stringWithFormat:@"Merging changes..."];
     
     /*
-     Save both private and parent contexts. We need to use
-     performBlock since we're in NSPrivateQueueConcurrencyType
+     Save private context; serialize merges into the shared parent.
      */
     NSError *error = nil;
-    if ([privateContext save:&error]) {
-        /*
-        [privateContext.parentContext performBlock:^{
-            NSError *parentError = nil;
-            [privateContext.parentContext save:&parentError];
-        }];
-         */
-    } else {
+    [appDelegate.repositoryScanMergeLock lock];
+    BOOL didSave = [privateContext save:&error];
+    [appDelegate.repositoryScanMergeLock unlock];
+    if (!didSave) {
         DDLogError(@"Private context failed to save: %@", error);
     }
     
