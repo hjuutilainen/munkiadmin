@@ -3303,8 +3303,6 @@ DDLogLevel ddLogLevel;
      This is not foolproof in any way but should catch most of the scenarios
      */
     
-    [advancedPackageEditor stopAllExternalScriptSessions];
-    
     BOOL hasUnstagedChanges = [[MAMunkiRepositoryManager sharedManager] repositoryHasUnstagedChanges];
     NSApplicationTerminateReply reply = NSTerminateNow;
     
@@ -3328,7 +3326,10 @@ DDLogLevel ddLogLevel;
             reply = NSTerminateNow;
         }
     }
+    // Only tear down external script temps when we are actually quitting —
+    // Cancel on the unstaged alert must leave live sessions alone.
     if (reply == NSTerminateNow) {
+        [advancedPackageEditor stopAllExternalScriptSessions];
         DDLogError(@"Terminating MunkiAdmin version %@", [[NSBundle mainBundle] objectForInfoDictionaryKey:@"CFBundleShortVersionString"]);
     }
     return reply;
