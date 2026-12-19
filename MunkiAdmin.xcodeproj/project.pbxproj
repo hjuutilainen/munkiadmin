@@ -85,7 +85,6 @@
 		F55F764A1A822A44009356F4 /* MAIconBatchExtractor.xib in Resources */ = {isa = PBXBuildFile; fileRef = F55F76481A822A44009356F4 /* MAIconBatchExtractor.xib */; };
 		F5629EE01901A8E5008B6CB9 /* IconImageMO.m in Sources */ = {isa = PBXBuildFile; fileRef = F5629EDF1901A8E5008B6CB9 /* IconImageMO.m */; };
 		F5629EE31901A8F3008B6CB9 /* _IconImageMO.m in Sources */ = {isa = PBXBuildFile; fileRef = F5629EE21901A8F3008B6CB9 /* _IconImageMO.m */; };
-		F562D4F3191DF15A000F136C /* Quartz.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F562D4F2191DF15A000F136C /* Quartz.framework */; };
 		F562D4F7191DF18C000F136C /* MAIconChooser.m in Sources */ = {isa = PBXBuildFile; fileRef = F562D4F5191DF18C000F136C /* MAIconChooser.m */; };
 		F562D4F8191DF18C000F136C /* MAIconChooser.xib in Resources */ = {isa = PBXBuildFile; fileRef = F562D4F6191DF18C000F136C /* MAIconChooser.xib */; };
 		F5630B9F11009974001CEC6C /* PackageInfosArrayController.m in Sources */ = {isa = PBXBuildFile; fileRef = F5630B9E11009974001CEC6C /* PackageInfosArrayController.m */; };
@@ -106,6 +105,7 @@
 		F59B724813698044008229E8 /* MAGradientButtonBarView.m in Sources */ = {isa = PBXBuildFile; fileRef = F59B724713698044008229E8 /* MAGradientButtonBarView.m */; };
 		A1B2C3D4E5F6071829305003 /* MAChecklistBox.m in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6071829305002 /* MAChecklistBox.m */; };
 		A1B2C3D4E5F6071829306003 /* MATableBox.m in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6071829306002 /* MATableBox.m */; };
+		A1B2C3D4E5F6071829308003 /* MAImageGridView.m in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6071829308002 /* MAImageGridView.m */; };
 		F59C888F1CE30A8D00C995E8 /* MAMunkiDateRowTemplate.m in Sources */ = {isa = PBXBuildFile; fileRef = F59C888E1CE30A8D00C995E8 /* MAMunkiDateRowTemplate.m */; };
 		F59D94221BD958AF004A9870 /* MATableHeaderView.m in Sources */ = {isa = PBXBuildFile; fileRef = F59D94211BD958AF004A9870 /* MATableHeaderView.m */; };
 		F5B0A0581A77A530006243E3 /* MAScriptRunner.m in Sources */ = {isa = PBXBuildFile; fileRef = F5B0A0571A77A530006243E3 /* MAScriptRunner.m */; };
@@ -320,7 +320,6 @@
 		F5629EDF1901A8E5008B6CB9 /* IconImageMO.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = IconImageMO.m; sourceTree = "<group>"; };
 		F5629EE11901A8F3008B6CB9 /* _IconImageMO.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = _IconImageMO.h; sourceTree = "<group>"; };
 		F5629EE21901A8F3008B6CB9 /* _IconImageMO.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = _IconImageMO.m; sourceTree = "<group>"; };
-		F562D4F2191DF15A000F136C /* Quartz.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Quartz.framework; path = System/Library/Frameworks/Quartz.framework; sourceTree = SDKROOT; };
 		F562D4F4191DF18C000F136C /* MAIconChooser.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = MAIconChooser.h; sourceTree = "<group>"; };
 		F562D4F5191DF18C000F136C /* MAIconChooser.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = MAIconChooser.m; sourceTree = "<group>"; };
 		F562D4F6191DF18C000F136C /* MAIconChooser.xib */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.xib; path = MAIconChooser.xib; sourceTree = "<group>"; };
@@ -357,6 +356,8 @@
 		A1B2C3D4E5F6071829305002 /* MAChecklistBox.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = MAChecklistBox.m; sourceTree = "<group>"; };
 		A1B2C3D4E5F6071829306001 /* MATableBox.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = MATableBox.h; sourceTree = "<group>"; };
 		A1B2C3D4E5F6071829306002 /* MATableBox.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = MATableBox.m; sourceTree = "<group>"; };
+		A1B2C3D4E5F6071829308001 /* MAImageGridView.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = MAImageGridView.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F6071829308002 /* MAImageGridView.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = MAImageGridView.m; sourceTree = "<group>"; };
 		F59C888D1CE30A8D00C995E8 /* MAMunkiDateRowTemplate.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = MAMunkiDateRowTemplate.h; path = MunkiAdmin/MAMunkiDateRowTemplate.h; sourceTree = "<group>"; };
 		F59C888E1CE30A8D00C995E8 /* MAMunkiDateRowTemplate.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = MAMunkiDateRowTemplate.m; path = MunkiAdmin/MAMunkiDateRowTemplate.m; sourceTree = "<group>"; };
 		F59D94201BD958AF004A9870 /* MATableHeaderView.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = MATableHeaderView.h; sourceTree = "<group>"; };
@@ -507,7 +508,6 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				F562D4F3191DF15A000F136C /* Quartz.framework in Frameworks */,
 				F5DCC1FE266F3D0200621F6F /* CoreData.framework in Frameworks */,
 				8D11072F0486CEB800E47090 /* Cocoa.framework in Frameworks */,
 				D9CC2761A2950C429337757A /* UniformTypeIdentifiers.framework in Frameworks */,
@@ -655,6 +655,8 @@
 				A1B2C3D4E5F6071829305002 /* MAChecklistBox.m */,
 				A1B2C3D4E5F6071829306001 /* MATableBox.h */,
 				A1B2C3D4E5F6071829306002 /* MATableBox.m */,
+				A1B2C3D4E5F6071829308001 /* MAImageGridView.h */,
+				A1B2C3D4E5F6071829308002 /* MAImageGridView.m */,
 				F50AC6E212BA04360069EB00 /* MAManifestItemTableView.h */,
 				F50AC6E312BA04360069EB00 /* MAManifestItemTableView.m */,
 				F5E333AC1AC52CC90078CAA6 /* MASolidBackgroundView.h */,
@@ -742,7 +744,6 @@
 			isa = PBXGroup;
 			children = (
 				F5DCC1FD266F3D0200621F6F /* CoreData.framework */,
-				F562D4F2191DF15A000F136C /* Quartz.framework */,
 				F5EA6ABC190F80E900362FEE /* QuartzCore.framework */,
 				1058C7A0FEA54F0111CA2CBB /* Linked Frameworks */,
 				1058C7A2FEA54F0111CA2CBB /* Other Frameworks */,
@@ -1198,6 +1199,7 @@
 				F59B724813698044008229E8 /* MAGradientButtonBarView.m in Sources */,
 				A1B2C3D4E5F6071829305003 /* MAChecklistBox.m in Sources */,
 				A1B2C3D4E5F6071829306003 /* MATableBox.m in Sources */,
+				A1B2C3D4E5F6071829308003 /* MAImageGridView.m in Sources */,
 				FE781BA3144C0CCE0089E941 /* _InstallerChoicesItemMO.m in Sources */,
 				FE781BA4144C0CCE0089E941 /* InstallerChoicesItemMO.m in Sources */,
 				FEDAA473144D50B1005C8B6F /* MAManifestDetailView.m in Sources */,
