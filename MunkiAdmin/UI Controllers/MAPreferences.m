@@ -9,9 +9,46 @@
 #import "MAPreferences.h"
 #import "MACoreDataManager.h"
 #import "MAMunkiAdmin_AppDelegate.h"
+#import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 
+static NSString * const MAExternalScriptEditorPathDefaultsKey = @"externalScriptEditorPath";
 
 @implementation MAPreferences
+
+// Script editor controls live in MAPreferences.xib (Munki pane). Runtime
+// frame-shifting here previously fought switchViews' setContentView: and sank
+// the whole form / clipped Path to makepkginfo.
+
+- (IBAction)chooseExternalScriptEditorAction:(id)sender
+{
+    NSOpenPanel *panel = [NSOpenPanel openPanel];
+    panel.canChooseFiles = YES;
+    panel.canChooseDirectories = NO;
+    panel.allowsMultipleSelection = NO;
+    panel.allowedContentTypes = @[UTTypeApplication];
+    panel.directoryURL = [NSURL fileURLWithPath:@"/Applications" isDirectory:YES];
+    panel.message = NSLocalizedString(@"Choose the application used to edit pkginfo scripts.", @"");
+    panel.prompt = NSLocalizedString(@"Choose", @"");
+    
+    NSString *current = [[NSUserDefaults standardUserDefaults] stringForKey:MAExternalScriptEditorPathDefaultsKey];
+    if (current.length && [[NSFileManager defaultManager] fileExistsAtPath:current]) {
+        panel.directoryURL = [[NSURL fileURLWithPath:current] URLByDeletingLastPathComponent];
+    }
+    
+    if ([panel runModal] != NSModalResponseOK) {
+        return;
+    }
+    NSURL *url = panel.URLs.firstObject;
+    if (!url) {
+        return;
+    }
+    [[NSUserDefaults standardUserDefaults] setObject:url.path forKey:MAExternalScriptEditorPathDefaultsKey];
+}
+
+- (IBAction)clearExternalScriptEditorAction:(id)sender
+{
+    [[NSUserDefaults standardUserDefaults] setObject:@"" forKey:MAExternalScriptEditorPathDefaultsKey];
+}
 
 - (void)awakeFromNib
 {
@@ -140,6 +177,10 @@
 	
     NSView *tempView = [[NSView alloc] initWithFrame:[[self.preferencesWindow contentView] frame]];
     [self.preferencesWindow setContentView:tempView];
+    
+    // Keep the pane's designed size; do not let contentView install stretch it
+    // and reflow fixed-frame children (that sank the Munki form).
+    preferencesView.autoresizingMask = NSViewNotSizable;
     
     NSRect newFrame = [self.preferencesWindow frame];
     newFrame.size.height = [preferencesView frame].size.height + ([self.preferencesWindow frame].size.height - [[self.preferencesWindow contentView] frame].size.height);
