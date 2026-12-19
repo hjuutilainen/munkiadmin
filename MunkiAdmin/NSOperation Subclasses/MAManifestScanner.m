@@ -48,24 +48,9 @@ DDLogLevel ddLogLevel;
 
 - (id)matchingObjectForString:(NSString *)aString
 {
-    NSPredicate *appPred = [NSPredicate predicateWithFormat:@"munki_name == %@", aString];
-    NSUInteger foundIndex = [apps indexOfObjectPassingTest:^BOOL(id obj, NSUInteger idx, BOOL *stop) {
-        return [appPred evaluateWithObject:obj];
-    }];
-    
-    if (foundIndex != NSNotFound) {
-        return [apps objectAtIndex:foundIndex];
-    } else {
-        NSPredicate *pkgPred = [NSPredicate predicateWithFormat:@"titleWithVersion == %@", aString];
-        NSUInteger foundPkgIndex = [packages indexOfObjectPassingTest:^BOOL(id obj, NSUInteger idx, BOOL *stop) {
-            return [pkgPred evaluateWithObject:obj];
-        }];
-        if (foundPkgIndex != NSNotFound) {
-            return [packages objectAtIndex:foundPkgIndex];
-        } else {
-            return nil;
-        }
-    }
+    return [MAMunkiRepositoryManager applicationOrPackageMatchingItemString:aString
+                                                              applications:apps
+                                                                  packages:packages];
 }
 
 - (void)conditionalItemsFrom:(NSArray *)items parent:(ConditionalItemMO *)parent manifest:(ManifestMO *)manifest context:(NSManagedObjectContext *)moc
@@ -199,23 +184,9 @@ DDLogLevel ddLogLevel;
 
 - (id)matchingAppOrPkgForString:(NSString *)aString
 {
-    NSPredicate *appPred = [NSPredicate predicateWithFormat:@"munki_name == %@", aString];
-    NSUInteger foundIndex = [self.allApplications indexOfObjectPassingTest:^BOOL(id obj, NSUInteger idx, BOOL *stop) {
-        return [appPred evaluateWithObject:obj];
-    }];
-    if (foundIndex != NSNotFound) {
-        return [self.allApplications objectAtIndex:foundIndex];
-    } else {
-        NSPredicate *pkgPred = [NSPredicate predicateWithFormat:@"titleWithVersion == %@", aString];
-        NSUInteger foundPkgIndex = [self.allPackages indexOfObjectPassingTest:^BOOL(id obj, NSUInteger idx, BOOL *stop) {
-            return [pkgPred evaluateWithObject:obj];
-        }];
-        if (foundPkgIndex != NSNotFound) {
-            return [self.allPackages objectAtIndex:foundPkgIndex];
-        } else {
-            return nil;
-        }
-    }
+    return [MAMunkiRepositoryManager applicationOrPackageMatchingItemString:aString
+                                                              applications:self.allApplications
+                                                                  packages:self.allPackages];
 }
 
 - (ManifestMO *)matchingManifestForString:(NSString *)title
@@ -819,21 +790,12 @@ DDLogLevel ddLogLevel;
 				DDLogError(@"%@: No usable manifest dictionary, skipping", self.fileName);
 			}
 			
-			// Save the context
+			// Save the context (serialize merges into the shared parent)
             NSError *error = nil;
-            if ([privateContext save:&error]) {
-                /*
-                 We could save the parent context here but it would just slow us down
-                 if done after every file read. Parent context is saved after both pkginfos
-                 and manifests are fully read.
-                 */
-                /*
-                [privateContext.parentContext performBlock:^{
-                    NSError *parentError = nil;
-                    [privateContext.parentContext save:&parentError];
-                }];
-                 */
-            } else {
+            [appDelegate.repositoryScanMergeLock lock];
+            BOOL didSave = [privateContext save:&error];
+            [appDelegate.repositoryScanMergeLock unlock];
+            if (!didSave) {
                 DDLogError(@"Private context failed to save: %@", error);
             }
 		}
