@@ -15,85 +15,9 @@ static NSString * const MAExternalScriptEditorPathDefaultsKey = @"externalScript
 
 @implementation MAPreferences
 
-- (void)installExternalScriptEditorPreferencesUI
-{
-    NSView *view = self.munkiView;
-    if (!view || [view viewWithTag:0xE5C7]) {
-        return;
-    }
-    
-    /*
-     Make room under Pkginfo for Script editor. Growing height adds space at
-     the top in AppKit coords, so shift existing controls up by the same
-     amount. Pin children with MaxYMargin (not the XIB's MinYMargin) so
-     switchViews' setContentView: cannot drag them to the bottom — that was
-     the large top gap, duplicated Version labels, and clipped footer.
-     */
-    const CGFloat extra = 72.0;
-    const NSAutoresizingMaskOptions pinTop = NSViewMaxXMargin | NSViewMaxYMargin;
-    
-    NSRect viewFrame = view.frame;
-    viewFrame.size.height += extra;
-    view.frame = viewFrame;
-    view.autoresizingMask = NSViewNotSizable;
-    
-    for (NSView *sub in [view.subviews copy]) {
-        NSRect f = sub.frame;
-        f.origin.y += extra;
-        sub.frame = f;
-        sub.autoresizingMask = pinTop;
-    }
-    
-    // Match the makepkginfo / makecatalogs row: label + field + buttons on one line.
-    NSTextField *label = [[NSTextField alloc] initWithFrame:NSMakeRect(55, 36, 130, 17)];
-    label.editable = NO;
-    label.bordered = NO;
-    label.drawsBackground = NO;
-    label.alignment = NSTextAlignmentRight;
-    label.stringValue = NSLocalizedString(@"Script editor:", @"");
-    label.font = [NSFont systemFontOfSize:[NSFont systemFontSize]];
-    label.autoresizingMask = pinTop;
-    [view addSubview:label];
-    
-    NSTextField *pathField = [[NSTextField alloc] initWithFrame:NSMakeRect(190, 34, 220, 22)];
-    pathField.tag = 0xE5C7;
-    pathField.autoresizingMask = pinTop;
-    [pathField.cell setPlaceholderString:NSLocalizedString(@"System default", @"")];
-    pathField.toolTip = NSLocalizedString(@"Application used by Edit in External Editor. Leave empty for the system default.", @"");
-    [pathField bind:NSValueBinding
-           toObject:[NSUserDefaultsController sharedUserDefaultsController]
-        withKeyPath:[NSString stringWithFormat:@"values.%@", MAExternalScriptEditorPathDefaultsKey]
-            options:@{NSNullPlaceholderBindingOption: @""}];
-    [view addSubview:pathField];
-    
-    NSButton *choose = [[NSButton alloc] initWithFrame:NSMakeRect(418, 31, 72, 26)];
-    choose.bezelStyle = NSBezelStyleRounded;
-    choose.controlSize = NSControlSizeSmall;
-    choose.title = NSLocalizedString(@"Choose…", @"");
-    choose.target = self;
-    choose.action = @selector(chooseExternalScriptEditorAction:);
-    choose.autoresizingMask = pinTop;
-    [view addSubview:choose];
-    
-    NSButton *clear = [[NSButton alloc] initWithFrame:NSMakeRect(494, 31, 54, 26)];
-    clear.bezelStyle = NSBezelStyleRounded;
-    clear.controlSize = NSControlSizeSmall;
-    clear.title = NSLocalizedString(@"Clear", @"");
-    clear.target = self;
-    clear.action = @selector(clearExternalScriptEditorAction:);
-    clear.autoresizingMask = pinTop;
-    [view addSubview:clear];
-    
-    NSTextField *hint = [[NSTextField alloc] initWithFrame:NSMakeRect(190, 14, 338, 14)];
-    hint.editable = NO;
-    hint.bordered = NO;
-    hint.drawsBackground = NO;
-    hint.font = [NSFont systemFontOfSize:[NSFont smallSystemFontSize]];
-    hint.textColor = [NSColor secondaryLabelColor];
-    hint.stringValue = NSLocalizedString(@"Leave empty to use the system default for the script file type.", @"");
-    hint.autoresizingMask = pinTop;
-    [view addSubview:hint];
-}
+// Script editor controls live in MAPreferences.xib (Munki pane). Runtime
+// frame-shifting here previously fought switchViews' setContentView: and sank
+// the whole form / clipped Path to makepkginfo.
 
 - (IBAction)chooseExternalScriptEditorAction:(id)sender
 {
@@ -196,7 +120,6 @@ static NSString * const MAExternalScriptEditorPathDefaultsKey = @"externalScript
 	[self.preferencesWindow setShowsToolbarButton:NO];
     [self.preferencesWindow center];
 	[self.preferencesWindow makeKeyAndOrderFront:self];
-    [self installExternalScriptEditorPreferencesUI];
     [self switchViews:nil];
     
     /*
@@ -254,6 +177,10 @@ static NSString * const MAExternalScriptEditorPathDefaultsKey = @"externalScript
 	
     NSView *tempView = [[NSView alloc] initWithFrame:[[self.preferencesWindow contentView] frame]];
     [self.preferencesWindow setContentView:tempView];
+    
+    // Keep the pane's designed size; do not let contentView install stretch it
+    // and reflow fixed-frame children (that sank the Munki form).
+    preferencesView.autoresizingMask = NSViewNotSizable;
     
     NSRect newFrame = [self.preferencesWindow frame];
     newFrame.size.height = [preferencesView frame].size.height + ([self.preferencesWindow frame].size.height - [[self.preferencesWindow contentView] frame].size.height);
