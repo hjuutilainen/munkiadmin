@@ -23,11 +23,15 @@ static NSString * const MAExternalScriptEditorPathDefaultsKey = @"externalScript
     }
     
     /*
-     Grow the pane downward (shift existing controls up) and pin the view so
-     switchViews' contentView install does not height-autoresize children —
-     that was ghosting the Version labels and clipping the bottom.
+     Make room under Pkginfo for Script editor. Growing height adds space at
+     the top in AppKit coords, so shift existing controls up by the same
+     amount. Pin children with MaxYMargin (not the XIB's MinYMargin) so
+     switchViews' setContentView: cannot drag them to the bottom — that was
+     the large top gap, duplicated Version labels, and clipped footer.
      */
-    const CGFloat extra = 52.0;
+    const CGFloat extra = 72.0;
+    const NSAutoresizingMaskOptions pinTop = NSViewMaxXMargin | NSViewMaxYMargin;
+    
     NSRect viewFrame = view.frame;
     viewFrame.size.height += extra;
     view.frame = viewFrame;
@@ -37,22 +41,23 @@ static NSString * const MAExternalScriptEditorPathDefaultsKey = @"externalScript
         NSRect f = sub.frame;
         f.origin.y += extra;
         sub.frame = f;
+        sub.autoresizingMask = pinTop;
     }
     
     // Match the makepkginfo / makecatalogs row: label + field + buttons on one line.
-    NSTextField *label = [[NSTextField alloc] initWithFrame:NSMakeRect(55, 30, 130, 17)];
+    NSTextField *label = [[NSTextField alloc] initWithFrame:NSMakeRect(55, 36, 130, 17)];
     label.editable = NO;
     label.bordered = NO;
     label.drawsBackground = NO;
     label.alignment = NSTextAlignmentRight;
     label.stringValue = NSLocalizedString(@"Script editor:", @"");
     label.font = [NSFont systemFontOfSize:[NSFont systemFontSize]];
-    label.autoresizingMask = NSViewMaxXMargin | NSViewMinYMargin;
+    label.autoresizingMask = pinTop;
     [view addSubview:label];
     
-    NSTextField *pathField = [[NSTextField alloc] initWithFrame:NSMakeRect(190, 28, 200, 22)];
+    NSTextField *pathField = [[NSTextField alloc] initWithFrame:NSMakeRect(190, 34, 220, 22)];
     pathField.tag = 0xE5C7;
-    pathField.autoresizingMask = NSViewMaxXMargin | NSViewMinYMargin;
+    pathField.autoresizingMask = pinTop;
     [pathField.cell setPlaceholderString:NSLocalizedString(@"System default", @"")];
     pathField.toolTip = NSLocalizedString(@"Application used by Edit in External Editor. Leave empty for the system default.", @"");
     [pathField bind:NSValueBinding
@@ -61,32 +66,32 @@ static NSString * const MAExternalScriptEditorPathDefaultsKey = @"externalScript
             options:@{NSNullPlaceholderBindingOption: @""}];
     [view addSubview:pathField];
     
-    NSButton *choose = [[NSButton alloc] initWithFrame:NSMakeRect(398, 25, 72, 26)];
+    NSButton *choose = [[NSButton alloc] initWithFrame:NSMakeRect(418, 31, 72, 26)];
     choose.bezelStyle = NSBezelStyleRounded;
     choose.controlSize = NSControlSizeSmall;
     choose.title = NSLocalizedString(@"Choose…", @"");
     choose.target = self;
     choose.action = @selector(chooseExternalScriptEditorAction:);
-    choose.autoresizingMask = NSViewMaxXMargin | NSViewMinYMargin;
+    choose.autoresizingMask = pinTop;
     [view addSubview:choose];
     
-    NSButton *clear = [[NSButton alloc] initWithFrame:NSMakeRect(474, 25, 54, 26)];
+    NSButton *clear = [[NSButton alloc] initWithFrame:NSMakeRect(494, 31, 54, 26)];
     clear.bezelStyle = NSBezelStyleRounded;
     clear.controlSize = NSControlSizeSmall;
     clear.title = NSLocalizedString(@"Clear", @"");
     clear.target = self;
     clear.action = @selector(clearExternalScriptEditorAction:);
-    clear.autoresizingMask = NSViewMaxXMargin | NSViewMinYMargin;
+    clear.autoresizingMask = pinTop;
     [view addSubview:clear];
     
-    NSTextField *hint = [[NSTextField alloc] initWithFrame:NSMakeRect(190, 10, 338, 14)];
+    NSTextField *hint = [[NSTextField alloc] initWithFrame:NSMakeRect(190, 14, 338, 14)];
     hint.editable = NO;
     hint.bordered = NO;
     hint.drawsBackground = NO;
     hint.font = [NSFont systemFontOfSize:[NSFont smallSystemFontSize]];
     hint.textColor = [NSColor secondaryLabelColor];
     hint.stringValue = NSLocalizedString(@"Leave empty to use the system default for the script file type.", @"");
-    hint.autoresizingMask = NSViewMaxXMargin | NSViewMinYMargin;
+    hint.autoresizingMask = pinTop;
     [view addSubview:hint];
 }
 
