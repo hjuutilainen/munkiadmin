@@ -535,12 +535,11 @@
         return @[];
     }
     NSString *itemTitle = self.title ?: @"";
-    // SQLite stores cannot evaluate NSBlockPredicate — use format predicates and
-    // OR every valid "--" split so names/versions that contain "--" still match.
-    NSMutableArray *parts = [NSMutableArray arrayWithObjects:
-                             [NSPredicate predicateWithFormat:@"munki_name == %@", itemTitle],
-                             [NSPredicate predicateWithFormat:@"titleWithVersion == %@", itemTitle],
-                             nil];
+    // Do not query titleWithVersion — PackageMO computes it in ObjC and never
+    // persists the attribute, so SQLite cold-open fetches miss name-version
+    // itemspecs. Match munki_name, name--version, and name-version via columns.
+    NSMutableArray *parts = [NSMutableArray arrayWithObject:
+                             [NSPredicate predicateWithFormat:@"munki_name == %@", itemTitle]];
     NSRange search = NSMakeRange(0, itemTitle.length);
     while (search.length >= 2) {
         NSRange sep = [itemTitle rangeOfString:@"--" options:0 range:search];
@@ -557,6 +556,15 @@
             break;
         }
         search = NSMakeRange(next, itemTitle.length - next);
+    }
+    // Single-hyphen titleWithVersion form ("name-version"): last '-' split.
+    if ([itemTitle rangeOfString:@"--"].location == NSNotFound) {
+        NSRange dash = [itemTitle rangeOfString:@"-" options:NSBackwardsSearch];
+        if (dash.location != NSNotFound && dash.location > 0 && NSMaxRange(dash) < itemTitle.length) {
+            NSString *name = [itemTitle substringToIndex:dash.location];
+            NSString *version = [itemTitle substringFromIndex:NSMaxRange(dash)];
+            [parts addObject:[NSPredicate predicateWithFormat:@"munki_name == %@ AND munki_version == %@", name, version]];
+        }
     }
     NSFetchRequest *request = [[NSFetchRequest alloc] init];
     [request setEntity:[NSEntityDescription entityForName:@"Package" inManagedObjectContext:moc]];

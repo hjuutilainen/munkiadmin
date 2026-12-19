@@ -2326,6 +2326,10 @@ static const NSInteger kMARepoCacheSchemaVersion = 2;
 {
     DDLogVerbose(@"%@", NSStringFromSelector(_cmd));
     
+    if (![advancedPackageEditor confirmProceedWithActiveExternalScriptSessions]) {
+        return;
+    }
+    
     // Commit any changes
     [advancedPackageEditor endEditingInWindow];
     [advancedPackageEditor commitChangesToCurrentPackage];
@@ -2345,6 +2349,10 @@ static const NSInteger kMARepoCacheSchemaVersion = 2;
 - (IBAction)selectPreviousPackageForEditing:(id)sender
 {
     DDLogVerbose(@"%@", NSStringFromSelector(_cmd));
+    
+    if (![advancedPackageEditor confirmProceedWithActiveExternalScriptSessions]) {
+        return;
+    }
     
     // Commit any changes
     [advancedPackageEditor endEditingInWindow];
@@ -4015,6 +4023,13 @@ static const NSInteger kMARepoCacheSchemaVersion = 2;
     if (migrated == nil) {
         DDLogError(@"Failed migrating in-memory scan to SQLite cache: %@", error);
         [self removeSQLiteSidecarsBesideStoreURL:finalURL];
+        // migratePersistentStore: normally keeps the source store on failure;
+        // if the coordinator is empty anyway, restore an in-memory store so
+        // the already-scanned UI is not left with no persistent store.
+        if ([[psc persistentStores] count] == 0) {
+            DDLogError(@"persistRepoCache: no store left after migrate failure; restoring in-memory store");
+            [self resetPersistentStore];
+        }
         return NO;
     }
     DDLogInfo(@"Persisted repository cache to SQLite in %.2f ms", [[NSDate date] timeIntervalSinceDate:migrateStart] * 1000.0);
@@ -4480,7 +4495,10 @@ static const NSInteger kMARepoCacheSchemaVersion = 2;
             reply = NSTerminateNow;
         }
     }
+    // Only tear down external script temps when we are actually quitting —
+    // Cancel on the unstaged alert must leave live sessions alone.
     if (reply == NSTerminateNow) {
+        [advancedPackageEditor stopAllExternalScriptSessions];
         DDLogError(@"Terminating MunkiAdmin version %@", [[NSBundle mainBundle] objectForInfoDictionaryKey:@"CFBundleShortVersionString"]);
     }
     return reply;
