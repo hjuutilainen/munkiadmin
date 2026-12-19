@@ -7,6 +7,8 @@
 @property (weak, readonly) NSDictionary *dictValue;
 @property (weak, readonly) NSImage *image;
 @property (weak, readonly) NSString *subtitle;
+/// Like the model fetched property, but also matches munki name--version itemspecs.
+@property (nonatomic, readonly) NSArray *packagesWithSameTitle;
 
 - (void)invalidateManifestCountCaches;
 
