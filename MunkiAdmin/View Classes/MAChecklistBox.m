@@ -46,18 +46,23 @@
     return NSControlStateValueMixed;
 }
 
++ (void)applyListStyleToBox:(NSBox *)box
+{
+    box.boxType = NSBoxCustom;
+    box.titlePosition = NSNoTitle;
+    box.borderColor = [NSColor separatorColor];
+    box.fillColor = [NSColor controlBackgroundColor];
+    box.borderWidth = 1.0;
+    box.cornerRadius = 5.0;
+    box.contentViewMargins = NSZeroSize;
+}
+
 - (instancetype)initWithMaximumListHeight:(CGFloat)maximumListHeight
 {
     self = [super initWithFrame:NSZeroRect];
     if (self) {
         self.translatesAutoresizingMaskIntoConstraints = NO;
-        self.boxType = NSBoxCustom;
-        self.titlePosition = NSNoTitle;
-        self.borderColor = [NSColor separatorColor];
-        self.fillColor = [NSColor controlBackgroundColor];
-        self.borderWidth = 1.0;
-        self.cornerRadius = 5.0;
-        self.contentViewMargins = NSZeroSize;
+        [MAChecklistBox applyListStyleToBox:self];
         [self buildContentWithMaximumListHeight:maximumListHeight];
     }
     return self;

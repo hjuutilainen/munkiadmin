@@ -19,6 +19,7 @@
 #import "MAArchitecturesChecklist.h"
 #import "MACatalogsChecklist.h"
 #import "MAChecklistBox.h"
+#import "MATableBox.h"
 #import "CocoaLumberjack.h"
 
 NSString * const MAPackageEditorTabBasicInfo = @"basicInfo";
@@ -40,6 +41,7 @@ DDLogLevel ddLogLevel;
 // package inspector
 @property (strong) MACatalogsChecklist *catalogsChecklist;
 @property (strong) MAArchitecturesChecklist *architecturesChecklist;
+@property (strong) NSPopover *blockingApplicationsHelpPopover;
 @end
 
 @implementation MAAdvancedPackageEditor
@@ -395,6 +397,64 @@ NSString *stringObjectPboardType = @"stringObjectPboardType";
 - (IBAction)cancelLaunchArgumentsSheetAction:(id)sender
 {
     [self endLaunchArgumentsSheetKeepingChanges:NO];
+}
+
+/*
+ The "?" button on the Blocking Apps tab. The explanation used to be a
+ label above the list.
+ */
+- (IBAction)showBlockingApplicationsHelpAction:(id)sender
+{
+    if (self.blockingApplicationsHelpPopover.isShown) {
+        [self.blockingApplicationsHelpPopover close];
+        return;
+    }
+    if (self.blockingApplicationsHelpPopover == nil) {
+        NSString *helpText = NSLocalizedString(@"Applications that must be quit before the item is installed.\n\n"
+                                               "With Munki 7.4 or later, an application can also have launch arguments. When Managed Software Center quits the application for an update and the user chooses to reopen it, the arguments are passed to it. Double-click an application to edit its launch arguments.\n\n"
+                                               "Applications with launch arguments are saved in blocking_applications_with_launch_args, the others in blocking_applications.",
+                                               @"Package editor blocking applications help");
+        NSString *linkText = NSLocalizedString(@"Launch arguments for relaunched applications", @"Package editor blocking applications help link");
+        NSURL *linkURL = [NSURL URLWithString:@"https://github.com/munki/munki/wiki/Launch-arguments-for-relaunched-applications"];
+        NSFont *font = [NSFont systemFontOfSize:[NSFont smallSystemFontSize]];
+        NSMutableAttributedString *attributedHelp = [[NSMutableAttributedString alloc] initWithString:[helpText stringByAppendingString:@"\n\n"]
+                                                                                           attributes:@{NSFontAttributeName: font,
+                                                                                                        NSForegroundColorAttributeName: [NSColor labelColor]}];
+        [attributedHelp appendAttributedString:[[NSAttributedString alloc] initWithString:linkText
+                                                                               attributes:@{NSFontAttributeName: font,
+                                                                                            NSLinkAttributeName: linkURL}]];
+
+        /*
+         A label shows links as plain text unless it is selectable, and
+         only makes them clickable on the first click when it also allows
+         editing text attributes.
+         */
+        NSTextField *label = [NSTextField wrappingLabelWithString:@""];
+        label.translatesAutoresizingMaskIntoConstraints = NO;
+        label.selectable = YES;
+        label.allowsEditingTextAttributes = YES;
+        label.attributedStringValue = attributedHelp;
+        label.preferredMaxLayoutWidth = 340.0;
+
+        NSView *content = [[NSView alloc] init];
+        [content addSubview:label];
+        [NSLayoutConstraint activateConstraints:@[
+            [label.topAnchor constraintEqualToAnchor:content.topAnchor constant:14.0],
+            [label.leadingAnchor constraintEqualToAnchor:content.leadingAnchor constant:14.0],
+            [label.trailingAnchor constraintEqualToAnchor:content.trailingAnchor constant:-14.0],
+            [label.bottomAnchor constraintEqualToAnchor:content.bottomAnchor constant:-14.0],
+            [label.widthAnchor constraintEqualToConstant:340.0],
+        ]];
+
+        NSViewController *viewController = [[NSViewController alloc] init];
+        viewController.view = content;
+        NSPopover *popover = [[NSPopover alloc] init];
+        popover.contentViewController = viewController;
+        popover.behavior = NSPopoverBehaviorTransient;
+        self.blockingApplicationsHelpPopover = popover;
+    }
+    NSView *button = sender;
+    [self.blockingApplicationsHelpPopover showRelativeToRect:button.bounds ofView:button preferredEdge:NSRectEdgeMaxY];
 }
 
 - (void)selectAndEditLaunchArgument:(LaunchArgumentMO *)argument editing:(BOOL)beginEditing
@@ -1052,6 +1112,7 @@ NSString *stringObjectPboardType = @"stringObjectPboardType";
     
     [self configureTableViews];
     [self configureChecklists];
+    [self configureTableBoxes];
     
     /*
      Set a code-friendly font for the script views.
@@ -1173,6 +1234,31 @@ NSString *stringObjectPboardType = @"stringObjectPboardType";
     // Launch arguments keep their order, the order is significant
     NSSortDescriptor *sortByArgumentIndex = [NSSortDescriptor sortDescriptorWithKey:@"originalIndex" ascending:YES];
     [self.launchArgumentsArrayController setSortDescriptors:@[sortByArgumentIndex]];
+}
+
+/*
+ Give the tables and their button bars the same bordered look as the
+ catalogs and architectures checklists.
+ */
+- (void)configureTableBoxes
+{
+    [MATableBox boxTablesInView:self.window.contentView];
+    for (MATableBox *box in [MATableBox boxTablesInView:self.launchArgumentsSheet.contentView]) {
+        // The move buttons had text titles, show arrows like the other buttons
+        for (NSButton *button in box.buttons) {
+            NSString *symbolName = nil;
+            if (button.action == @selector(moveLaunchArgumentUpAction:)) {
+                symbolName = @"chevron.up";
+            } else if (button.action == @selector(moveLaunchArgumentDownAction:)) {
+                symbolName = @"chevron.down";
+            }
+            if (symbolName != nil) {
+                button.image = [NSImage imageWithSystemSymbolName:symbolName accessibilityDescription:button.toolTip];
+                button.imagePosition = NSImageOnly;
+                [button.widthAnchor constraintEqualToConstant:20.0].active = YES;
+            }
+        }
+    }
 }
 
 /*

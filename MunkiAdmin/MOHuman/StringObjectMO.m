@@ -44,7 +44,7 @@
 
 - (NSString *)launchArgumentsSummary
 {
-    return [[self launchArgumentsForSave] componentsJoinedByString:@" \u00B7 "];
+    return [[self launchArgumentsForSave] componentsJoinedByString:@" "];
 }
 
 - (void)launchArgumentsDidChange

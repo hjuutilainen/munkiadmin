@@ -21,6 +21,9 @@ NS_ASSUME_NONNULL_BEGIN
  */
 - (instancetype)initWithMaximumListHeight:(CGFloat)maximumListHeight;
 
+// The rounded, bordered look of the lists, also used by MATableBox
++ (void)applyListStyleToBox:(NSBox *)box;
+
 @property (readonly, strong) NSStackView *stackView;
 @property (readonly, strong) NSButton *addButton;
 

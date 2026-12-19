@@ -42,6 +42,7 @@ extern NSString * const MAPackageEditorTabAdvanced;
 - (IBAction)editLaunchArgumentsAction:(id)sender;
 - (IBAction)okLaunchArgumentsSheetAction:(id)sender;
 - (IBAction)cancelLaunchArgumentsSheetAction:(id)sender;
+- (IBAction)showBlockingApplicationsHelpAction:(id)sender;
 - (IBAction)addLaunchArgumentAction:(id)sender;
 - (IBAction)moveLaunchArgumentUpAction:(id)sender;
 - (IBAction)moveLaunchArgumentDownAction:(id)sender;

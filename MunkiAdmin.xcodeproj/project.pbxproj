@@ -107,6 +107,7 @@
 		F594407E10FF58E700E350E7 /* UserDefaults.plist in Resources */ = {isa = PBXBuildFile; fileRef = F594407D10FF58E700E350E7 /* UserDefaults.plist */; };
 		F59B724813698044008229E8 /* MAGradientButtonBarView.m in Sources */ = {isa = PBXBuildFile; fileRef = F59B724713698044008229E8 /* MAGradientButtonBarView.m */; };
 		A1B2C3D4E5F6071829305003 /* MAChecklistBox.m in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6071829305002 /* MAChecklistBox.m */; };
+		A1B2C3D4E5F6071829306003 /* MATableBox.m in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6071829306002 /* MATableBox.m */; };
 		F59C888F1CE30A8D00C995E8 /* MAMunkiDateRowTemplate.m in Sources */ = {isa = PBXBuildFile; fileRef = F59C888E1CE30A8D00C995E8 /* MAMunkiDateRowTemplate.m */; };
 		F59D94221BD958AF004A9870 /* MATableHeaderView.m in Sources */ = {isa = PBXBuildFile; fileRef = F59D94211BD958AF004A9870 /* MATableHeaderView.m */; };
 		F5B0A0581A77A530006243E3 /* MAScriptRunner.m in Sources */ = {isa = PBXBuildFile; fileRef = F5B0A0571A77A530006243E3 /* MAScriptRunner.m */; };
@@ -358,6 +359,8 @@
 		F59B724713698044008229E8 /* MAGradientButtonBarView.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = MAGradientButtonBarView.m; sourceTree = "<group>"; };
 		A1B2C3D4E5F6071829305001 /* MAChecklistBox.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = MAChecklistBox.h; sourceTree = "<group>"; };
 		A1B2C3D4E5F6071829305002 /* MAChecklistBox.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = MAChecklistBox.m; sourceTree = "<group>"; };
+		A1B2C3D4E5F6071829306001 /* MATableBox.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = MATableBox.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F6071829306002 /* MATableBox.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = MATableBox.m; sourceTree = "<group>"; };
 		F59C888D1CE30A8D00C995E8 /* MAMunkiDateRowTemplate.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = MAMunkiDateRowTemplate.h; path = MunkiAdmin/MAMunkiDateRowTemplate.h; sourceTree = "<group>"; };
 		F59C888E1CE30A8D00C995E8 /* MAMunkiDateRowTemplate.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = MAMunkiDateRowTemplate.m; path = MunkiAdmin/MAMunkiDateRowTemplate.m; sourceTree = "<group>"; };
 		F59D94201BD958AF004A9870 /* MATableHeaderView.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = MATableHeaderView.h; sourceTree = "<group>"; };
@@ -651,6 +654,8 @@
 				F59B724713698044008229E8 /* MAGradientButtonBarView.m */,
 				A1B2C3D4E5F6071829305001 /* MAChecklistBox.h */,
 				A1B2C3D4E5F6071829305002 /* MAChecklistBox.m */,
+				A1B2C3D4E5F6071829306001 /* MATableBox.h */,
+				A1B2C3D4E5F6071829306002 /* MATableBox.m */,
 				F50AC6E212BA04360069EB00 /* MAManifestItemTableView.h */,
 				F50AC6E312BA04360069EB00 /* MAManifestItemTableView.m */,
 				F5E333AC1AC52CC90078CAA6 /* MASolidBackgroundView.h */,
@@ -1198,6 +1203,7 @@
 				F5E333AE1AC52CC90078CAA6 /* MASolidBackgroundView.m in Sources */,
 				F59B724813698044008229E8 /* MAGradientButtonBarView.m in Sources */,
 				A1B2C3D4E5F6071829305003 /* MAChecklistBox.m in Sources */,
+				A1B2C3D4E5F6071829306003 /* MATableBox.m in Sources */,
 				FE781BA3144C0CCE0089E941 /* _InstallerChoicesItemMO.m in Sources */,
 				FE781BA4144C0CCE0089E941 /* InstallerChoicesItemMO.m in Sources */,
 				FEDAA473144D50B1005C8B6F /* MAManifestDetailView.m in Sources */,

@@ -20,7 +20,7 @@
 // Index for a new launch argument so that it goes after the existing ones
 - (NSInteger)nextLaunchArgumentIndex;
 
-// The launch arguments separated by " \u00B7 " for display in lists
+// The launch arguments separated by spaces for display in lists
 @property (readonly) NSString *launchArgumentsSummary;
 
 // Call after editing launch arguments to refresh launchArgumentsSummary
