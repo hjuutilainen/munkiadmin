@@ -17,6 +17,7 @@
     <entity name="Catalog" representedClassName="CatalogMO" syncable="YES">
         <attribute name="title" optional="YES" attributeType="String" syncable="YES"/>
         <relationship name="catalogInfos" optional="YES" toMany="YES" deletionRule="Nullify" destinationEntity="CatalogInfo" inverseName="catalog" inverseEntity="CatalogInfo" indexed="YES" syncable="YES"/>
+        <relationship name="catalogSourceListReference" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="ManifestCatalogSourceListItem" inverseName="catalogReference" inverseEntity="ManifestCatalogSourceListItem" syncable="YES"/>
         <relationship name="manifests" optional="YES" toMany="YES" deletionRule="Nullify" destinationEntity="Manifest" inverseName="catalogs" inverseEntity="Manifest" indexed="YES" syncable="YES"/>
         <relationship name="packageInfos" optional="YES" toMany="YES" deletionRule="Nullify" destinationEntity="PackageInfo" inverseName="catalog" inverseEntity="PackageInfo" indexed="YES" syncable="YES"/>
         <relationship name="packages" optional="YES" toMany="YES" deletionRule="Nullify" destinationEntity="Package" inverseName="catalogs" inverseEntity="Package" indexed="YES" syncable="YES"/>
@@ -195,7 +196,7 @@
         <attribute name="identifier" optional="YES" attributeType="String" syncable="YES"/>
     </entity>
     <entity name="ManifestCatalogSourceListItem" representedClassName="ManifestCatalogSourceListItemMO" parentEntity="ManifestSourceListItem" syncable="YES">
-        <relationship name="catalogReference" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="Catalog" syncable="YES"/>
+        <relationship name="catalogReference" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="Catalog" inverseName="catalogSourceListReference" inverseEntity="Catalog" syncable="YES"/>
     </entity>
     <entity name="ManifestDirectorySourceListItem" representedClassName="ManifestDirectorySourceListItemMO" parentEntity="ManifestSourceListItem" syncable="YES">
         <attribute name="representedFileURL" optional="YES" attributeType="String" syncable="YES"/>

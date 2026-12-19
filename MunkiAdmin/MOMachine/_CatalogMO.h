@@ -12,6 +12,7 @@
 NS_ASSUME_NONNULL_BEGIN
 
 @class CatalogInfoMO;
+@class ManifestCatalogSourceListItemMO;
 @class ManifestMO;
 @class PackageInfoMO;
 @class PackageMO;
@@ -29,6 +30,8 @@ NS_ASSUME_NONNULL_BEGIN
 
 @property (nonatomic, strong, nullable) NSSet<CatalogInfoMO*> *catalogInfos;
 - (nullable NSMutableSet<CatalogInfoMO*>*)catalogInfosSet;
+
+@property (nonatomic, strong, nullable) ManifestCatalogSourceListItemMO *catalogSourceListReference;
 
 @property (nonatomic, strong, nullable) NSSet<ManifestMO*> *manifests;
 - (nullable NSMutableSet<ManifestMO*>*)manifestsSet;
@@ -81,6 +84,9 @@ NS_ASSUME_NONNULL_BEGIN
 - (NSMutableSet<CatalogInfoMO*>*)primitiveCatalogInfos;
 - (void)setPrimitiveCatalogInfos:(NSMutableSet<CatalogInfoMO*>*)value;
 
+- (nullable ManifestCatalogSourceListItemMO*)primitiveCatalogSourceListReference;
+- (void)setPrimitiveCatalogSourceListReference:(nullable ManifestCatalogSourceListItemMO*)value;
+
 - (NSMutableSet<ManifestMO*>*)primitiveManifests;
 - (void)setPrimitiveManifests:(NSMutableSet<ManifestMO*>*)value;
 
@@ -98,6 +104,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 @interface CatalogMORelationships: NSObject
 + (NSString *)catalogInfos;
++ (NSString *)catalogSourceListReference;
 + (NSString *)manifests;
 + (NSString *)packageInfos;
 + (NSString *)packages;
