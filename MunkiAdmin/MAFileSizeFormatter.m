@@ -18,9 +18,10 @@
     double bytes = [anObject doubleValue];
     NSArray *suffix = [NSArray arrayWithObjects:@"B", @"KB", @"MB", @"GB", @"TB", nil];
 	NSUInteger i = 1;
-	while(bytes > 1024)
+    NSUInteger maxIndex = suffix.count - 1;
+	while (bytes > 1024.0 && i < maxIndex)
 	{
-		bytes = bytes/1024.0;
+		bytes = bytes / 1024.0;
 		i++;
 	}
     
