@@ -1516,20 +1516,16 @@ static dispatch_queue_t serialQueue;
     // Check the result count before fetching the actual object(s).
     NSUInteger numFound = [moc countForFetchRequest:fetchRequest error:nil];
     
-    // No existing icon found, create a new one
+    // No existing icon found, create a new one. Do not decode PNGs here —
+    // IconImageMO loads imageRepresentation from originalURL on demand.
     if (numFound == 0) {
         IconImageMO *newIconImage = [NSEntityDescription insertNewObjectForEntityForName:@"IconImage" inManagedObjectContext:moc];
         if (url != nil) {
             DDLogVerbose(@"Creating new icon object from %@", [url path]);
             newIconImage.originalURL = url;
-            NSData *imageData = [NSData dataWithContentsOfURL:url];
-            NSImage *image = [[NSImage alloc] initWithData:imageData];
-            newIconImage.imageRepresentation = image;
         } else {
             DDLogVerbose(@"Creating new icon object for pkg file type");
             newIconImage.originalURL = nil;
-            NSImage *pkgicon = [[NSWorkspace sharedWorkspace] iconForContentType:[UTType typeWithFilenameExtension:@"pkg"]];
-            newIconImage.imageRepresentation = pkgicon;
         }
         
         return newIconImage;
@@ -1561,12 +1557,10 @@ static dispatch_queue_t serialQueue;
     NSManagedObjectContext *moc = [self appDelegateMoc];
     
     /*
-     Create a default icon for packages without a custom icon
+     Default icon row (originalURL == nil). Do not assign imageRepresentation
+     here — IconImageMO loads the pkg glyph on demand without dirtying the MOC.
      */
     IconImageMO *defaultIcon = [self createIconImageFromURL:nil managedObjectContext:moc];
-    NSImage *pkgicon = [[NSWorkspace sharedWorkspace] iconForContentType:[UTType typeWithFilenameExtension:@"pkg"]];
-    defaultIcon.imageRepresentation = pkgicon;
-    defaultIcon.originalURL = nil;
     
     if ((package.munki_icon_name != nil) && (![package.munki_icon_name isEqualToString:@""])) {
         NSURL *iconURL = [[(MAMunkiAdmin_AppDelegate *)[NSApp delegate] iconsURL] URLByAppendingPathComponent:package.munki_icon_name];
@@ -3474,6 +3468,49 @@ static dispatch_queue_t serialQueue;
     return NO;
 }
 
+
++ (id)applicationOrPackageMatchingItemString:(NSString *)itemString
+                               applications:(NSArray *)applications
+                                   packages:(NSArray *)packages
+{
+    if (itemString.length == 0) {
+        return nil;
+    }
+    
+    // Unversioned itemspec → Application by munki name.
+    NSUInteger appIndex = [applications indexOfObjectPassingTest:^BOOL(id obj, NSUInteger idx, BOOL *stop) {
+        return [[obj valueForKey:@"munki_name"] isEqualToString:itemString];
+    }];
+    if (appIndex != NSNotFound) {
+        return applications[appIndex];
+    }
+    
+    // Versioned itemspec with a single hyphen: PackageMO titleWithVersion ("name-version").
+    NSUInteger pkgIndex = [packages indexOfObjectPassingTest:^BOOL(id obj, NSUInteger idx, BOOL *stop) {
+        return [[obj titleWithVersion] isEqualToString:itemString];
+    }];
+    if (pkgIndex != NSNotFound) {
+        return packages[pkgIndex];
+    }
+    
+    // Munki name--version form (used when the name contains spaces/hyphens).
+    // Compare constructed strings rather than splitting on the first "--", so
+    // names that themselves contain "--" still resolve.
+    pkgIndex = [packages indexOfObjectPassingTest:^BOOL(id obj, NSUInteger idx, BOOL *stop) {
+        NSString *name = [obj valueForKey:@"munki_name"];
+        NSString *version = [obj valueForKey:@"munki_version"];
+        if (name.length == 0 || version.length == 0) {
+            return NO;
+        }
+        NSString *munkiForm = [NSString stringWithFormat:@"%@--%@", name, version];
+        return [munkiForm isEqualToString:itemString];
+    }];
+    if (pkgIndex != NSNotFound) {
+        return packages[pkgIndex];
+    }
+    
+    return nil;
+}
 
 - (NSString *)relativePathToChildURL:(NSURL *)childURL parentURL:(NSURL *)parentURL
 {

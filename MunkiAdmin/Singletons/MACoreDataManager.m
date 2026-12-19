@@ -1124,4 +1124,38 @@ static dispatch_queue_t serialQueue;
     return directoryItem;
 }
 
+- (void)refreshRollingDateSmartItemsInContext:(NSManagedObjectContext *)moc
+{
+    if (moc == nil) {
+        return;
+    }
+    
+    NSDate *now = [NSDate date];
+    NSCalendar *calendar = [NSCalendar currentCalendar];
+    
+    NSDateComponents *thirtyDays = [[NSDateComponents alloc] init];
+    thirtyDays.day = -30;
+    NSDate *thirtyDaysAgo = [calendar dateByAddingComponents:thirtyDays toDate:now options:0];
+    
+    NSFetchRequest *packagesRequest = [[NSFetchRequest alloc] init];
+    [packagesRequest setEntity:[NSEntityDescription entityForName:@"PackageSourceListItem" inManagedObjectContext:moc]];
+    [packagesRequest setPredicate:[NSPredicate predicateWithFormat:@"title == %@ AND itemType == %@", @"Recently Modified", @"smart"]];
+    NSArray *packageItems = [moc executeFetchRequest:packagesRequest error:nil];
+    for (PackageSourceListItemMO *item in packageItems) {
+        item.filterPredicate = [NSPredicate predicateWithFormat:@"packageInfoDateCreated >= %@", thirtyDaysAgo];
+    }
+    
+    NSDateComponents *sevenDays = [[NSDateComponents alloc] init];
+    sevenDays.day = -7;
+    NSDate *sevenDaysAgo = [calendar dateByAddingComponents:sevenDays toDate:now options:0];
+    
+    NSFetchRequest *manifestsRequest = [[NSFetchRequest alloc] init];
+    [manifestsRequest setEntity:[NSEntityDescription entityForName:@"ManifestBuiltinSourceListItem" inManagedObjectContext:moc]];
+    [manifestsRequest setPredicate:[NSPredicate predicateWithFormat:@"title == %@ OR identifier == %@", @"Recently Modified", @"recentlyModified"]];
+    NSArray *manifestItems = [moc executeFetchRequest:manifestsRequest error:nil];
+    for (ManifestBuiltinSourceListItemMO *item in manifestItems) {
+        item.filterPredicate = [NSPredicate predicateWithFormat:@"manifestDateModified >= %@", sevenDaysAgo];
+    }
+}
+
 @end

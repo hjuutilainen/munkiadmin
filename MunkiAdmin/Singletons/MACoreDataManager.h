@@ -51,5 +51,7 @@
 - (void)configureManifestSourceListDirectoriesSection:(NSManagedObjectContext *)moc;
 - (void)configureManifestSourceListCatalogsSection:(NSManagedObjectContext *)moc;
 - (ManifestDirectorySourceListItemMO *)createManifestDirectoryItemForURL:(NSURL *)url parentItem:(ManifestSourceListItemMO *)parentItem context:(NSManagedObjectContext *)moc;
+/// Refresh absolute date cutoffs on cached "Recently Modified" smart items.
+- (void)refreshRollingDateSmartItemsInContext:(NSManagedObjectContext *)moc;
 
 @end
