@@ -50,6 +50,8 @@ extern NSString * const MAPackageEditorTabAdvanced;
 - (void)commitChangesToCurrentPackage;
 - (void)setDefaultValuesFromPackage:(PackageMO *)aPackage;
 - (void)stopAllExternalScriptSessions;
+/// Flushes disk→temp_* and warns if sessions are live. Returns NO if the user chooses Go Back.
+- (BOOL)confirmProceedWithActiveExternalScriptSessions;
 - (void)beginEditSessionWithObject:(PackageMO *)aPackage delegate:(id)modalDelegate;
 // Opens the editor on the tab with the given identifier (MAPackageEditorTab...)
 - (void)beginEditSessionWithObject:(PackageMO *)aPackage delegate:(id)modalDelegate tabIdentifier:(NSString *)tabIdentifier;

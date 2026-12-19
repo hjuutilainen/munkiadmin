@@ -37,19 +37,23 @@ typedef NS_ERROR_ENUM(MAExternalScriptEditErrorDomain, MAExternalScriptEditError
 @property (nonatomic, weak, nullable) id<MAExternalScriptEditSessionDelegate> delegate;
 
 + (NSString *)sanitizePathComponent:(NSString *)component maxLength:(NSUInteger)maxLength;
-+ (NSString *)filenameExtensionForScriptContents:(NSString *)contents;
++ (NSString *)filenameExtensionForScriptContents:(NSString *)contents
+                        preferredApplicationURL:(NSURL * _Nullable)preferredApplicationURL;
 
 - (nullable instancetype)initWithScriptKey:(NSString *)scriptKey
                                   contents:(NSString *)contents
                                packageName:(nullable NSString *)packageName
                             packageVersion:(nullable NSString *)packageVersion
+                   preferredApplicationURL:(NSURL * _Nullable)preferredApplicationURL
                                      error:(NSError * _Nullable * _Nullable)error;
 
 // preferredApplicationURL nil → Launch Services default for the file type.
 - (BOOL)startWatchingAndOpenEditorWithApplicationURL:(NSURL * _Nullable)preferredApplicationURL
                                                error:(NSError * _Nullable * _Nullable)error;
 - (void)reopenInEditorWithApplicationURL:(NSURL * _Nullable)preferredApplicationURL;
-- (void)readNowAndNotify;
+/// Reads the temp file on the session queue and returns contents for the caller
+/// (main thread) to apply synchronously. Updates lastAppliedContents.
+- (nullable NSString *)readContentsNow;
 - (void)invalidate;
 
 @end
