@@ -17,13 +17,13 @@
 @property (weak) IBOutlet NSView *advancedView;
 @property (weak) IBOutlet NSView *importOptionsView;
 @property (weak) IBOutlet NSView *appearanceView;
+@property (weak) IBOutlet NSPopUpButton *scriptEditorPopUpButton;
 
 @property(nonatomic, strong) NSMutableDictionary *items;
 
 @property(nonatomic, strong) NSToolbar *toolbar;
 
 - (void)switchViews:(NSToolbarItem *)item;
-- (IBAction)chooseExternalScriptEditorAction:(id)sender;
-- (IBAction)clearExternalScriptEditorAction:(id)sender;
+- (IBAction)scriptEditorPopUpAction:(id)sender;
 
 @end

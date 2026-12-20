@@ -14,6 +14,7 @@
                 <outlet property="importOptionsView" destination="149" id="276"/>
                 <outlet property="munkiView" destination="6" id="7"/>
                 <outlet property="preferencesWindow" destination="1" id="cVi-V5-Gdr"/>
+                <outlet property="scriptEditorPopUpButton" destination="sePopUp" id="sePopUpOut"/>
                 <outlet property="window" destination="1" id="Mtb-Nh-eA9"/>
             </connections>
         </customObject>
@@ -400,7 +401,7 @@
                 </button>
             
                 <textField verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="seLabel">
-                    <rect key="frame" x="55" y="56" width="130" height="17"/>
+                    <rect key="frame" x="55" y="54" width="130" height="17"/>
                     <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                     <textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" sendsActionOnEndEditing="YES" alignment="right" title="Script editor:" id="seLabelCell">
                         <font key="font" metaFont="system"/>
@@ -408,48 +409,22 @@
                         <color key="backgroundColor" name="controlColor" catalog="System" colorSpace="catalog"/>
                     </textFieldCell>
                 </textField>
-                <textField verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="sePath">
-                    <rect key="frame" x="190" y="54" width="210" height="22"/>
+                <popUpButton verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="sePopUp">
+                    <rect key="frame" x="190" y="50" width="312" height="25"/>
                     <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
-                    <textFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" state="on" borderStyle="bezel" drawsBackground="YES" placeholderString="System default" id="sePathCell">
-                        <font key="font" metaFont="system"/>
-                        <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
-                        <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
-                    </textFieldCell>
+                    <popUpButtonCell key="cell" type="push" bezelStyle="rounded" alignment="left" lineBreakMode="truncatingTail" borderStyle="borderAndBezel" imageScaling="proportionallyDown" inset="2" id="sePopUpCell">
+                        <behavior key="behavior" lightByBackground="YES" lightByGray="YES"/>
+                        <font key="font" metaFont="menu"/>
+                        <menu key="menu" id="sePopUpMenu"/>
+                    </popUpButtonCell>
                     <connections>
-                        <binding destination="12" name="value" keyPath="values.externalScriptEditorPath" id="seBind">
-                            <dictionary key="options">
-                                <string key="NSNullPlaceholder"></string>
-                            </dictionary>
-                        </binding>
+                        <action selector="scriptEditorPopUpAction:" target="-2" id="sePopUpAct"/>
                     </connections>
-                </textField>
-                <button verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="seChoose">
-                    <rect key="frame" x="408" y="49" width="72" height="26"/>
-                    <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
-                    <buttonCell key="cell" type="push" title="Choose…" bezelStyle="rounded" alignment="center" controlSize="small" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="seChooseCell">
-                        <behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/>
-                        <font key="font" metaFont="smallSystem"/>
-                    </buttonCell>
-                    <connections>
-                        <action selector="chooseExternalScriptEditorAction:" target="-2" id="seChooseAct"/>
-                    </connections>
-                </button>
-                <button verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="seClear">
-                    <rect key="frame" x="482" y="49" width="50" height="26"/>
-                    <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
-                    <buttonCell key="cell" type="push" title="Clear" bezelStyle="rounded" alignment="center" controlSize="small" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="seClearCell">
-                        <behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/>
-                        <font key="font" metaFont="smallSystem"/>
-                    </buttonCell>
-                    <connections>
-                        <action selector="clearExternalScriptEditorAction:" target="-2" id="seClearAct"/>
-                    </connections>
-                </button>
+                </popUpButton>
                 <textField verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="seHint">
-                    <rect key="frame" x="190" y="34" width="338" height="14"/>
+                    <rect key="frame" x="187" y="18" width="318" height="28"/>
                     <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
-                    <textFieldCell key="cell" controlSize="small" scrollable="YES" lineBreakMode="clipping" sendsActionOnEndEditing="YES" title="Leave empty to use the system default for the script file type." id="seHintCell">
+                    <textFieldCell key="cell" controlSize="small" lineBreakMode="wordWrapping" sendsActionOnEndEditing="YES" title="Used by Edit in External Editor in the package editor. Automatic opens each script in the app set for its file type." id="seHintCell">
                         <font key="font" metaFont="smallSystem"/>
                         <color key="textColor" name="secondaryLabelColor" catalog="System" colorSpace="catalog"/>
                         <color key="backgroundColor" name="controlColor" catalog="System" colorSpace="catalog"/>
