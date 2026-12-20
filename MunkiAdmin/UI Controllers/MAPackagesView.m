@@ -1221,6 +1221,32 @@ DDLogLevel ddLogLevel;
 #pragma mark -
 #pragma mark NSOutlineView view delegates
 
+- (void)ensurePackageListHasSelectionIfPossible
+{
+    NSArrayController *ac = self.packagesArrayController;
+    if (ac == nil || ac.managedObjectContext == nil) {
+        return;
+    }
+    if ([[ac arrangedObjects] count] == 0) {
+        return;
+    }
+    if ([[ac selectedObjects] count] > 0) {
+        return;
+    }
+    [ac setSelectionIndex:0];
+}
+
+- (void)scheduleEnsurePackageListHasSelectionIfPossible
+{
+    [NSObject cancelPreviousPerformRequestsWithTarget:self
+                                             selector:@selector(ensurePackageListHasSelectionIfPossible)
+                                               object:nil];
+    [self ensurePackageListHasSelectionIfPossible];
+    [self performSelector:@selector(ensurePackageListHasSelectionIfPossible)
+               withObject:nil
+               afterDelay:0];
+}
+
 - (void)outlineViewSelectionDidChange:(NSNotification *)notification
 {
     /*
@@ -1237,6 +1263,9 @@ DDLogLevel ddLogLevel;
         } else {
             [self.packagesArrayController setSortDescriptors:self.defaultSortDescriptors];
         }
+        // Filter/sort often clears selectionIndexes; without a row selected the
+        // right-hand inspector disables all controls (looks "stuck" after open).
+        [self scheduleEnsurePackageListHasSelectionIfPossible];
     }
 }
 

@@ -1980,6 +1980,9 @@ DDLogLevel ddLogLevel;
         NSUInteger defaultIndexes[] = {0,0};
         [[self.packagesViewController directoriesTreeController] setSelectionIndexPath:[NSIndexPath indexPathWithIndexes:defaultIndexes length:2]];
     }
+    // Sidebar selection applies a filter after the package list selection above;
+    // if that cleared selectionIndexes (common), re-select so the inspector enables.
+    [self.packagesViewController scheduleEnsurePackageListHasSelectionIfPossible];
     
     [self.manifestsViewController attachToManagedObjectContext:[self managedObjectContext]];
     if (self.repoURL != nil) {
@@ -2016,6 +2019,9 @@ DDLogLevel ddLogLevel;
 {
     DDLogVerbose(@"%@", NSStringFromSelector(_cmd));
     
+    [NSObject cancelPreviousPerformRequestsWithTarget:self.packagesViewController
+                                             selector:@selector(ensurePackageListHasSelectionIfPossible)
+                                               object:nil];
     [self.allCatalogsArrayController setManagedObjectContext:nil];
     [self.applicationsArrayController setManagedObjectContext:nil];
     [self.packageInfosArrayController setManagedObjectContext:nil];
@@ -2039,6 +2045,7 @@ DDLogLevel ddLogLevel;
         [[self.packagesViewController directoriesOutlineView] expandItem:nil expandChildren:YES];
         NSUInteger defaultIndexes[] = {0,0};
         [[self.packagesViewController directoriesTreeController] setSelectionIndexPath:[NSIndexPath indexPathWithIndexes:defaultIndexes length:2]];
+        [self.packagesViewController scheduleEnsurePackageListHasSelectionIfPossible];
     }
 }
 
