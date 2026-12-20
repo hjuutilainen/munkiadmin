@@ -3475,14 +3475,41 @@ static dispatch_queue_t serialQueue;
 }
 
 
+- (BOOL)URL:(NSURL *)childURL isInsideURL:(NSURL *)parentURL
+{
+    NSArray *parentPathComponents = [parentURL pathComponents];
+    NSArray *childPathComponents = [childURL pathComponents];
+    if ([childPathComponents count] <= [parentPathComponents count]) {
+        return NO;
+    }
+    return [[childPathComponents subarrayWithRange:NSMakeRange(0, [parentPathComponents count])] isEqualToArray:parentPathComponents];
+}
+
 - (NSString *)relativePathToChildURL:(NSURL *)childURL parentURL:(NSURL *)parentURL
 {
     DDLogVerbose(@"%s", __PRETTY_FUNCTION__);
+
+    /*
+     The two URLs can name the same folder differently: resolving symlinks
+     turns /private/tmp into /tmp, while a directory scan returns
+     /private/tmp. If the child is not under the parent as given, compare
+     the resolved paths instead.
+     */
+    if (![self URL:childURL isInsideURL:parentURL]) {
+        NSURL *resolvedChildURL = [childURL URLByResolvingSymlinksInPath];
+        NSURL *resolvedParentURL = [parentURL URLByResolvingSymlinksInPath];
+        if ([self URL:resolvedChildURL isInsideURL:resolvedParentURL]) {
+            childURL = resolvedChildURL;
+            parentURL = resolvedParentURL;
+        } else {
+            DDLogError(@"%@ is not inside %@", [childURL path], [parentURL path]);
+        }
+    }
+
     NSMutableArray *relativePathComponents = [NSMutableArray arrayWithArray:[childURL pathComponents]];
     
     NSArray *parentPathComponents = [NSArray arrayWithArray:[parentURL pathComponents]];
     NSArray *childPathComponents = [NSArray arrayWithArray:[childURL pathComponents]];
-    
     // Child URL must have more components than the parent
     if ([childPathComponents count] < [parentPathComponents count]) {
         return nil;
