@@ -2609,7 +2609,7 @@
                                                         <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                                                         <subviews>
                                                             <scrollView fixedFrame="YES" horizontalLineScroll="10" horizontalPageScroll="10" verticalLineScroll="10" verticalPageScroll="10" hasHorizontalScroller="NO" usesPredominantAxisScrolling="NO" translatesAutoresizingMaskIntoConstraints="NO" id="Pfx-fF-Ans">
-                                                                <rect key="frame" x="20" y="16" width="712" height="410"/>
+                                                                <rect key="frame" x="19" y="17" width="712" height="410"/>
                                                                 <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                                                                 <clipView key="contentView" drawsBackground="NO" id="bGK-C7-pfv">
                                                                     <rect key="frame" x="1" y="1" width="710" height="408"/>
@@ -2642,7 +2642,7 @@
                                                                 </scroller>
                                                             </scrollView>
                                                             <button fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="whq-4h-jFM">
-                                                                <rect key="frame" x="17" y="426" width="190" height="18"/>
+                                                                <rect key="frame" x="16" y="427" width="190" height="18"/>
                                                                 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                                                                 <buttonCell key="cell" type="check" title="Blocking applications quit script:" bezelStyle="regularSquare" imagePosition="left" alignment="left" controlSize="small" state="on" inset="2" id="PVh-la-rPS">
                                                                     <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
