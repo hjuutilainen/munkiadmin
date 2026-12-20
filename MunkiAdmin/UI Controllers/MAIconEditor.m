@@ -202,7 +202,7 @@ DDLogLevel ddLogLevel;
                 [getSiblings setPredicate:siblingPred];
                 NSArray *siblingPackages = [moc executeFetchRequest:getSiblings error:nil];
                 
-                if ([[sheet URL] isEqualTo:defaultIconURL]) {
+                if ([[[[sheet URL] URLByResolvingSymlinksInPath] path] isEqualToString:[[defaultIconURL URLByResolvingSymlinksInPath] path]]) {
                     /*
                      User saved to the default location for this package name
                      */
@@ -231,7 +231,7 @@ DDLogLevel ddLogLevel;
                 NSURL *defaultIconURL = [mainIconsURL URLByAppendingPathComponent:obj.munki_name];
                 defaultIconURL = [defaultIconURL URLByAppendingPathExtension:@"png"];
                 
-                if ([[sheet URL] isEqualTo:defaultIconURL]) {
+                if ([[[[sheet URL] URLByResolvingSymlinksInPath] path] isEqualToString:[[defaultIconURL URLByResolvingSymlinksInPath] path]]) {
                     /*
                      User saved to the default location
                      */
