@@ -24,6 +24,7 @@
 #import "ManifestsArrayController.h"
 #import "MAMunkiImportController.h"
 #import "CocoaLumberjack.h"
+#import "MAExternalScriptEditSession.h"
 
 DDLogLevel ddLogLevel;
 
@@ -1164,6 +1165,11 @@ DDLogLevel ddLogLevel;
     NSUserDefaults *userDefaults = [NSUserDefaults standardUserDefaults];
     
     [[MAMunkiRepositoryManager sharedManager] updateMunkiVersions];
+    
+    // Script copies from external editing are removed when editing ends, but
+    // a crash or force quit leaves them behind. Remove them once they are a
+    // week old: pkginfo scripts can contain secrets.
+    [MAExternalScriptEditSession removeLeftoverScriptFiles];
     
     // Observe user defaults for changes in makepkginfo and makecatalogs paths
     NSUserDefaultsController *dc = [NSUserDefaultsController sharedUserDefaultsController];

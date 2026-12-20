@@ -7,7 +7,6 @@
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 #import <CommonCrypto/CommonDigest.h>
 #import <sys/fcntl.h>
-#import <signal.h>
 #import <errno.h>
 #import "CocoaLumberjack.h"
 
@@ -246,36 +245,34 @@ static const NSTimeInterval kMAExternalScriptDebounceSeconds = 0.20;
             URLByAppendingPathComponent:@"ExternalScriptEdit" isDirectory:YES];
 }
 
-+ (void)janitorLegacyTempScriptEditDirectories
++ (void)removeLeftoverScriptFiles
 {
-    // Older builds used NSTemporaryDirectory()/…/script-edit/<pid>/.
-    NSURL *legacyRoot = [[NSURL fileURLWithPath:NSTemporaryDirectory() isDirectory:YES]
-                         URLByAppendingPathComponent:@"com.hjuutilainen.MunkiAdmin.script-edit" isDirectory:YES];
-    NSFileManager *fm = [NSFileManager defaultManager];
-    if (![fm fileExistsAtPath:legacyRoot.path]) {
-        return;
-    }
-    NSArray<NSURL *> *children = [fm contentsOfDirectoryAtURL:legacyRoot
-                                   includingPropertiesForKeys:nil
-                                                      options:NSDirectoryEnumerationSkipsHiddenFiles
-                                                        error:nil];
-    NSString *selfPID = [NSString stringWithFormat:@"%d", [[NSProcessInfo processInfo] processIdentifier]];
-    for (NSURL *child in children) {
-        NSString *name = [child lastPathComponent];
-        if ([name isEqualToString:selfPID]) {
-            [fm removeItemAtURL:child error:nil];
+    /*
+     Keep recent files: after a crash, a script file can hold edits that
+     never made it to the pkginfo. Old ones are removed since pkginfo
+     scripts can contain secrets.
+     */
+    static const NSTimeInterval maximumAge = 7 * 24 * 60 * 60;
+    NSDate *cutoff = [NSDate dateWithTimeIntervalSinceNow:-maximumAge];
+    NSFileManager *fileManager = [NSFileManager defaultManager];
+    NSURL *directory = [self scriptEditWorkspaceDirectoryURL];
+    NSArray<NSURL *> *files = [fileManager contentsOfDirectoryAtURL:directory
+                                         includingPropertiesForKeys:@[NSURLContentModificationDateKey]
+                                                            options:0
+                                                              error:nil];
+    for (NSURL *file in files) {
+        NSDate *modified = nil;
+        [file getResourceValue:&modified forKey:NSURLContentModificationDateKey error:nil];
+        if (modified && [modified compare:cutoff] == NSOrderedDescending) {
+            DDLogInfo(@"Keeping recent external script file %@", file.lastPathComponent);
             continue;
         }
-        int otherPID = (int)name.integerValue;
-        if (otherPID > 0) {
-            if (kill(otherPID, 0) == 0) {
-                continue;
-            }
-            if (errno == EPERM) {
-                continue;
-            }
+        NSError *error = nil;
+        if ([fileManager removeItemAtURL:file error:&error]) {
+            DDLogInfo(@"Removed leftover external script file %@", file.lastPathComponent);
+        } else {
+            DDLogError(@"Could not remove leftover external script file %@: %@", file.path, error.localizedDescription);
         }
-        [fm removeItemAtURL:child error:nil];
     }
 }
 
@@ -307,8 +304,6 @@ static const NSTimeInterval kMAExternalScriptDebounceSeconds = 0.20;
     _watchFD = -1;
     _sessionQueue = dispatch_queue_create([[NSString stringWithFormat:@"com.hjuutilainen.MunkiAdmin.script-edit.%@", scriptKey] UTF8String],
                                          DISPATCH_QUEUE_SERIAL);
-    
-    [[self class] janitorLegacyTempScriptEditDirectories];
     
     NSURL *dir = [[self class] scriptEditWorkspaceDirectoryURL];
     NSError *dirError = nil;

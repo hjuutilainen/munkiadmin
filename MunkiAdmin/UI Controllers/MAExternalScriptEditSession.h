@@ -40,6 +40,9 @@ typedef NS_ERROR_ENUM(MAExternalScriptEditErrorDomain, MAExternalScriptEditError
 @property (nonatomic, copy, readonly, nullable) NSString *editorDisplayName;
 @property (nonatomic, weak, nullable) id<MAExternalScriptEditSessionDelegate> delegate;
 
+/// Removes script copies left behind by a crash or force quit once they are
+/// more than a week old. Call this at launch.
++ (void)removeLeftoverScriptFiles;
 /// Application name for menus, without the .app extension.
 + (NSString *)displayNameForApplicationURL:(NSURL *)appURL;
 /// Installed applications that can edit scripts, sorted by name.
