@@ -2139,10 +2139,6 @@ DDLogLevel ddLogLevel;
 {
     DDLogVerbose(@"%@", NSStringFromSelector(_cmd));
     
-    if (![advancedPackageEditor confirmProceedWithActiveExternalScriptSessions]) {
-        return;
-    }
-    
     // Commit any changes
     [advancedPackageEditor endEditingInWindow];
     [advancedPackageEditor commitChangesToCurrentPackage];
@@ -2162,10 +2158,6 @@ DDLogLevel ddLogLevel;
 - (IBAction)selectPreviousPackageForEditing:(id)sender
 {
     DDLogVerbose(@"%@", NSStringFromSelector(_cmd));
-    
-    if (![advancedPackageEditor confirmProceedWithActiveExternalScriptSessions]) {
-        return;
-    }
     
     // Commit any changes
     [advancedPackageEditor endEditingInWindow];

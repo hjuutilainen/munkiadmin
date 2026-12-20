@@ -816,18 +816,12 @@ NSString *stringObjectPboardType = @"stringObjectPboardType";
     }
 }
 
-- (BOOL)confirmProceedWithActiveExternalScriptSessions
+- (NSString *)statusForExternalScriptEditSession:(MAExternalScriptEditSession *)session
 {
-    if (self.externalScriptSessions.count == 0) {
-        return YES;
-    }
-    [self flushExternalScriptSessionsToTempProperties];
-    NSAlert *alert = [[NSAlert alloc] init];
-    alert.messageText = NSLocalizedString(@"Scripts are open in an external editor", @"");
-    alert.informativeText = NSLocalizedString(@"Unsaved buffers in the external editor are not included. Only what has already been saved to disk will be kept.", @"");
-    [alert addButtonWithTitle:NSLocalizedString(@"Continue", @"")];
-    [alert addButtonWithTitle:NSLocalizedString(@"Go Back", @"")];
-    return ([alert runModal] == NSAlertFirstButtonReturn);
+    // Only saved changes come back, so say so: there's no way to tell whether
+    // the editor still has unsaved edits
+    NSString *name = session.editorDisplayName ?: NSLocalizedString(@"external editor", @"");
+    return [NSString stringWithFormat:NSLocalizedString(@"Editing in %@. Save there to update the script.", @""), name];
 }
 
 - (void)editScriptInExternalEditorAction:(id)sender
@@ -848,8 +842,7 @@ NSString *stringObjectPboardType = @"stringObjectPboardType";
     if (existing) {
         if ([[NSFileManager defaultManager] fileExistsAtPath:existing.fileURL.path]) {
             [existing reopenInEditorWithApplicationURL:preferredEditor];
-            NSString *name = existing.editorDisplayName ?: NSLocalizedString(@"external editor", @"");
-            [self setStatus:[NSString stringWithFormat:NSLocalizedString(@"Open in %@", @""), name] forSlot:slot];
+            [self setStatus:[self statusForExternalScriptEditSession:existing] forSlot:slot];
             return;
         }
         [self stopExternalScriptSessionForKey:slot.pkginfoKey flush:NO];
@@ -906,8 +899,7 @@ NSString *stringObjectPboardType = @"stringObjectPboardType";
         return;
     }
     
-    NSString *name = session.editorDisplayName ?: NSLocalizedString(@"external editor", @"");
-    [self setStatus:[NSString stringWithFormat:NSLocalizedString(@"Open in %@", @""), name] forSlot:slot];
+    [self setStatus:[self statusForExternalScriptEditSession:session] forSlot:slot];
 }
 
 - (void)externalScriptEditSession:(MAExternalScriptEditSession *)session didReadFileContents:(NSString *)contents
@@ -917,8 +909,7 @@ NSString *stringObjectPboardType = @"stringObjectPboardType";
         return;
     }
     [self applyExternalScriptContents:contents forKey:session.scriptKey];
-    NSString *name = session.editorDisplayName ?: NSLocalizedString(@"external editor", @"");
-    [self setStatus:[NSString stringWithFormat:NSLocalizedString(@"Open in %@", @""), name] forSlot:slot];
+    [self setStatus:[self statusForExternalScriptEditSession:session] forSlot:slot];
 }
 
 - (void)externalScriptEditSessionFileWasDeleted:(MAExternalScriptEditSession *)session
@@ -1162,10 +1153,6 @@ NSString *stringObjectPboardType = @"stringObjectPboardType";
 - (void)saveAction:(id)sender
 {
     DDLogVerbose(@"%@", NSStringFromSelector(_cmd));
-    
-    if (![self confirmProceedWithActiveExternalScriptSessions]) {
-        return;
-    }
     
     [self endEditingInWindow];
     [self commitChangesToCurrentPackage];
