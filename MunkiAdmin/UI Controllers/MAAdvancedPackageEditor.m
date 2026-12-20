@@ -32,6 +32,12 @@ NSString * const MAExternalScriptEditorPathDefaultsKey = @"externalScriptEditorP
 @property (strong) NSArray<NSTextView *> *textViews;
 @property (strong) NSMutableArray<NSTextField *> *statusFields;
 @property (strong) NSMutableArray<NSButton *> *editButtons;
+// State when the external session started, used to tell an untouched
+// external file from a real edit
+@property (copy) NSString *externalSeedContents;
+@property (copy) NSString *originalText;
+@property (assign) BOOL originalEnabled;
+@property (assign) BOOL enabledByExternalEdit;
 @end
 
 @implementation MAPackageScriptSlot
@@ -59,6 +65,7 @@ DDLogLevel ddLogLevel;
 @property (strong) NSMutableDictionary<NSString *, MAExternalScriptEditSession *> *externalScriptSessions;
 @property (strong) NSMutableDictionary<NSString *, MAPackageScriptSlot *> *scriptSlotsByKey;
 @property (assign) BOOL observingScriptEnabledKeys;
+@property (assign) BOOL applyingExternalScriptContents;
 @property (strong) NSPopover *blockingApplicationsHelpPopover;
 @end
 
@@ -579,62 +586,81 @@ NSString *stringObjectPboardType = @"stringObjectPboardType";
     return slot;
 }
 
+- (NSButton *)enableCheckboxForSlot:(MAPackageScriptSlot *)slot inView:(NSView *)host
+{
+    for (NSView *view in host.subviews) {
+        if (![view isKindOfClass:[NSButton class]]) {
+            continue;
+        }
+        NSDictionary *info = [view infoForBinding:NSValueBinding];
+        if ([info[NSObservedKeyPathKey] isEqualToString:slot.enabledProperty]) {
+            return (NSButton *)view;
+        }
+    }
+    return nil;
+}
+
 - (void)installExternalEditorChromeForSlot:(MAPackageScriptSlot *)slot onTextView:(NSTextView *)textView
 {
-    NSView *scrollView = textView.enclosingScrollView;
+    NSScrollView *scrollView = textView.enclosingScrollView;
     NSView *host = scrollView.superview;
     if (!host) {
         return;
     }
     
-    NSButton *button = [[NSButton alloc] initWithFrame:NSMakeRect(0, 0, 184, 21)];
-    button.translatesAutoresizingMaskIntoConstraints = YES;
-    button.bezelStyle = NSBezelStyleRounded;
+    NSButton *button = [NSButton buttonWithTitle:NSLocalizedString(@"Edit in External Editor", @"")
+                                          target:self
+                                          action:@selector(editScriptInExternalEditorAction:)];
+    button.translatesAutoresizingMaskIntoConstraints = NO;
     button.controlSize = NSControlSizeSmall;
-    button.title = NSLocalizedString(@"Edit in External Editor", @"");
+    button.font = [NSFont systemFontOfSize:[NSFont smallSystemFontSize]];
     button.identifier = slot.pkginfoKey;
-    button.target = self;
-    button.action = @selector(editScriptInExternalEditorAction:);
-    button.autoresizingMask = NSViewMinXMargin | NSViewMinYMargin;
     
-    NSTextField *status = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 0, 200, 16)];
-    status.translatesAutoresizingMaskIntoConstraints = YES;
-    status.editable = NO;
-    status.bordered = NO;
-    status.drawsBackground = NO;
+    NSTextField *status = [NSTextField labelWithString:@""];
+    status.translatesAutoresizingMaskIntoConstraints = NO;
     status.font = [NSFont systemFontOfSize:[NSFont smallSystemFontSize]];
     status.textColor = [NSColor secondaryLabelColor];
     status.alignment = NSTextAlignmentRight;
     status.lineBreakMode = NSLineBreakByTruncatingMiddle;
-    status.stringValue = @"";
-    status.autoresizingMask = NSViewWidthSizable | NSViewMinYMargin;
-    
-    NSRect hostBounds = host.bounds;
-    NSRect scrollFrame = scrollView.frame;
-    // Shrink scroll view slightly so chrome fits above it without overlapping.
-    // Make room for the button row (~25pt) without overlapping the text view.
-    if (NSHeight(scrollFrame) > 50) {
-        scrollFrame.size.height -= 26.0;
-        scrollView.frame = scrollFrame;
-    }
-    
-    CGFloat buttonWidth = 184.0;
-    CGFloat buttonHeight = 21.0;
-    CGFloat topY = NSMaxY(scrollFrame) + 4.0;
-    if (topY + buttonHeight > NSHeight(hostBounds) - 2.0) {
-        topY = NSHeight(hostBounds) - buttonHeight - 4.0;
-    }
-    button.frame = NSMakeRect(NSWidth(hostBounds) - buttonWidth - 16.0, topY, buttonWidth, buttonHeight);
-    
-    CGFloat statusRight = NSMinX(button.frame) - 8.0;
-    CGFloat statusLeft = 140.0;
-    if (statusRight - statusLeft < 40.0) {
-        statusLeft = MAX(20.0, statusRight - 120.0);
-    }
-    status.frame = NSMakeRect(statusLeft, topY + 2.0, MAX(40.0, statusRight - statusLeft), 16.0);
+    [status setContentCompressionResistancePriority:NSLayoutPriorityDefaultLow
+                                     forOrientation:NSLayoutConstraintOrientationHorizontal];
     
     [host addSubview:status];
     [host addSubview:button];
+    
+    /*
+     Each script view has its enable checkbox sitting on the top edge of the
+     text view, with free space to its right. Put the button in that row,
+     centered on the checkbox and aligned with the text view's right edge.
+     The button is taller than the checkbox, so move the row down a little
+     (clearing the uninstall method field above it in the uninstall views)
+     and leave a gap between the row and the text view.
+     */
+    NSButton *checkbox = [self enableCheckboxForSlot:slot inView:host];
+    CGFloat rowOffset = checkbox ? 4.0 : 0.0;
+    if (checkbox) {
+        NSRect checkboxFrame = checkbox.frame;
+        checkboxFrame.origin.y -= rowOffset;
+        checkbox.frame = checkboxFrame;
+    }
+    NSRect scrollFrame = scrollView.frame;
+    scrollFrame.size.height -= rowOffset + 8.0;
+    scrollView.frame = scrollFrame;
+    NSMutableArray *constraints = [NSMutableArray arrayWithArray:@[
+        [button.trailingAnchor constraintEqualToAnchor:scrollView.trailingAnchor],
+        [status.trailingAnchor constraintEqualToAnchor:button.leadingAnchor constant:-8.0],
+        [status.centerYAnchor constraintEqualToAnchor:button.centerYAnchor],
+    ]];
+    if (checkbox) {
+        [constraints addObject:[button.centerYAnchor constraintEqualToAnchor:checkbox.centerYAnchor]];
+        [constraints addObject:[status.leadingAnchor constraintGreaterThanOrEqualToAnchor:checkbox.trailingAnchor constant:8.0]];
+    } else {
+        DDLogError(@"No enable checkbox found for %@, placing the external editor button above the text view", slot.pkginfoKey);
+        [constraints addObject:[button.bottomAnchor constraintEqualToAnchor:scrollView.topAnchor constant:-4.0]];
+        [constraints addObject:[status.leadingAnchor constraintGreaterThanOrEqualToAnchor:scrollView.leadingAnchor]];
+    }
+    [NSLayoutConstraint activateConstraints:constraints];
+    
     [slot.statusFields addObject:status];
     [slot.editButtons addObject:button];
 }
@@ -728,7 +754,30 @@ NSString *stringObjectPboardType = @"stringObjectPboardType";
     if (!slot || !contents) {
         return;
     }
-    [self setValue:contents forKey:slot.tempProperty];
+    /*
+     Only an actual edit in the external editor changes the script. If the
+     file still holds what was written to it (for example the "#!/bin/bash"
+     starter for an empty script), keep the text and checkbox as they were
+     so that opening and closing the editor doesn't add a stub script.
+     */
+    NSCharacterSet *whitespace = [NSCharacterSet whitespaceAndNewlineCharacterSet];
+    BOOL untouched = [[contents stringByTrimmingCharactersInSet:whitespace]
+                      isEqualToString:[slot.externalSeedContents stringByTrimmingCharactersInSet:whitespace]];
+    self.applyingExternalScriptContents = YES;
+    if (untouched) {
+        [self setValue:slot.originalText forKey:slot.tempProperty];
+        if (slot.enabledByExternalEdit) {
+            [self setValue:@(slot.originalEnabled) forKey:slot.enabledProperty];
+            slot.enabledByExternalEdit = NO;
+        }
+    } else {
+        [self setValue:contents forKey:slot.tempProperty];
+        if (![[self valueForKey:slot.enabledProperty] boolValue]) {
+            [self setValue:@YES forKey:slot.enabledProperty];
+            slot.enabledByExternalEdit = YES;
+        }
+    }
+    self.applyingExternalScriptContents = NO;
 }
 
 - (void)stopExternalScriptSessionForKey:(NSString *)key flush:(BOOL)flush
@@ -807,15 +856,14 @@ NSString *stringObjectPboardType = @"stringObjectPboardType";
     
     [self endEditingInWindow];
     
-    if (![[self valueForKey:slot.enabledProperty] boolValue]) {
-        [self setValue:@YES forKey:slot.enabledProperty];
-    }
-    
     NSString *body = [self valueForKey:slot.tempProperty] ?: @"";
+    slot.originalText = [self valueForKey:slot.tempProperty];
+    slot.originalEnabled = [[self valueForKey:slot.enabledProperty] boolValue];
+    slot.enabledByExternalEdit = NO;
     if ([[body stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]] length] == 0) {
         body = @"#!/bin/bash\n";
-        [self setValue:body forKey:slot.tempProperty];
     }
+    slot.externalSeedContents = body;
     
     NSError *createError = nil;
     NSString *uniqueToken = self.pkginfoToEdit.relativePath.length
@@ -867,7 +915,7 @@ NSString *stringObjectPboardType = @"stringObjectPboardType";
     if (!slot) {
         return;
     }
-    [self setValue:contents forKey:slot.tempProperty];
+    [self applyExternalScriptContents:contents forKey:session.scriptKey];
     NSString *name = session.editorDisplayName ?: NSLocalizedString(@"external editor", @"");
     [self setStatus:[NSString stringWithFormat:NSLocalizedString(@"Open in %@", @""), name] forSlot:slot];
 }
@@ -921,7 +969,7 @@ NSString *stringObjectPboardType = @"stringObjectPboardType";
         }
         BOOL oldValue = [change[NSKeyValueChangeOldKey] boolValue];
         BOOL newValue = [change[NSKeyValueChangeNewKey] boolValue];
-        if (oldValue && !newValue && self.externalScriptSessions[slot.pkginfoKey]) {
+        if (oldValue && !newValue && !self.applyingExternalScriptContents && self.externalScriptSessions[slot.pkginfoKey]) {
             [self stopExternalScriptSessionForKey:slot.pkginfoKey flush:NO];
         }
         return;
