@@ -32,6 +32,12 @@ NSString * const MAExternalScriptEditorPathDefaultsKey = @"externalScriptEditorP
 @property (strong) NSArray<NSTextView *> *textViews;
 @property (strong) NSMutableArray<NSTextField *> *statusFields;
 @property (strong) NSMutableArray<NSButton *> *editButtons;
+// State when the external session started, used to tell an untouched
+// external file from a real edit
+@property (copy) NSString *externalSeedContents;
+@property (copy) NSString *originalText;
+@property (assign) BOOL originalEnabled;
+@property (assign) BOOL enabledByExternalEdit;
 @end
 
 @implementation MAPackageScriptSlot
@@ -59,6 +65,7 @@ DDLogLevel ddLogLevel;
 @property (strong) NSMutableDictionary<NSString *, MAExternalScriptEditSession *> *externalScriptSessions;
 @property (strong) NSMutableDictionary<NSString *, MAPackageScriptSlot *> *scriptSlotsByKey;
 @property (assign) BOOL observingScriptEnabledKeys;
+@property (assign) BOOL applyingExternalScriptContents;
 @property (strong) NSPopover *blockingApplicationsHelpPopover;
 @end
 
@@ -728,7 +735,30 @@ NSString *stringObjectPboardType = @"stringObjectPboardType";
     if (!slot || !contents) {
         return;
     }
-    [self setValue:contents forKey:slot.tempProperty];
+    /*
+     Only an actual edit in the external editor changes the script. If the
+     file still holds what was written to it (for example the "#!/bin/bash"
+     starter for an empty script), keep the text and checkbox as they were
+     so that opening and closing the editor doesn't add a stub script.
+     */
+    NSCharacterSet *whitespace = [NSCharacterSet whitespaceAndNewlineCharacterSet];
+    BOOL untouched = [[contents stringByTrimmingCharactersInSet:whitespace]
+                      isEqualToString:[slot.externalSeedContents stringByTrimmingCharactersInSet:whitespace]];
+    self.applyingExternalScriptContents = YES;
+    if (untouched) {
+        [self setValue:slot.originalText forKey:slot.tempProperty];
+        if (slot.enabledByExternalEdit) {
+            [self setValue:@(slot.originalEnabled) forKey:slot.enabledProperty];
+            slot.enabledByExternalEdit = NO;
+        }
+    } else {
+        [self setValue:contents forKey:slot.tempProperty];
+        if (![[self valueForKey:slot.enabledProperty] boolValue]) {
+            [self setValue:@YES forKey:slot.enabledProperty];
+            slot.enabledByExternalEdit = YES;
+        }
+    }
+    self.applyingExternalScriptContents = NO;
 }
 
 - (void)stopExternalScriptSessionForKey:(NSString *)key flush:(BOOL)flush
@@ -807,15 +837,14 @@ NSString *stringObjectPboardType = @"stringObjectPboardType";
     
     [self endEditingInWindow];
     
-    if (![[self valueForKey:slot.enabledProperty] boolValue]) {
-        [self setValue:@YES forKey:slot.enabledProperty];
-    }
-    
     NSString *body = [self valueForKey:slot.tempProperty] ?: @"";
+    slot.originalText = [self valueForKey:slot.tempProperty];
+    slot.originalEnabled = [[self valueForKey:slot.enabledProperty] boolValue];
+    slot.enabledByExternalEdit = NO;
     if ([[body stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]] length] == 0) {
         body = @"#!/bin/bash\n";
-        [self setValue:body forKey:slot.tempProperty];
     }
+    slot.externalSeedContents = body;
     
     NSError *createError = nil;
     NSString *uniqueToken = self.pkginfoToEdit.relativePath.length
@@ -867,7 +896,7 @@ NSString *stringObjectPboardType = @"stringObjectPboardType";
     if (!slot) {
         return;
     }
-    [self setValue:contents forKey:slot.tempProperty];
+    [self applyExternalScriptContents:contents forKey:session.scriptKey];
     NSString *name = session.editorDisplayName ?: NSLocalizedString(@"external editor", @"");
     [self setStatus:[NSString stringWithFormat:NSLocalizedString(@"Open in %@", @""), name] forSlot:slot];
 }
@@ -921,7 +950,7 @@ NSString *stringObjectPboardType = @"stringObjectPboardType";
         }
         BOOL oldValue = [change[NSKeyValueChangeOldKey] boolValue];
         BOOL newValue = [change[NSKeyValueChangeNewKey] boolValue];
-        if (oldValue && !newValue && self.externalScriptSessions[slot.pkginfoKey]) {
+        if (oldValue && !newValue && !self.applyingExternalScriptContents && self.externalScriptSessions[slot.pkginfoKey]) {
             [self stopExternalScriptSessionForKey:slot.pkginfoKey flush:NO];
         }
         return;

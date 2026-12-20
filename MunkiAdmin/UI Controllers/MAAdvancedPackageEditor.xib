@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<document type="com.apple.InterfaceBuilder3.Cocoa.XIB" version="3.0" toolsVersion="25095" targetRuntime="MacOSX.Cocoa" propertyAccessControl="none" useAutolayout="YES">
+<document type="com.apple.InterfaceBuilder3.Cocoa.XIB" version="3.0" toolsVersion="25509" targetRuntime="MacOSX.Cocoa" propertyAccessControl="none" useAutolayout="YES">
     <dependencies>
         <deployment identifier="macosx"/>
-        <plugIn identifier="com.apple.InterfaceBuilder.CocoaPlugin" version="25095"/>
+        <plugIn identifier="com.apple.InterfaceBuilder.CocoaPlugin" version="25509"/>
         <capability name="documents saved in the Xcode 8 format" minToolsVersion="8.0"/>
     </dependencies>
     <objects>
@@ -21,13 +21,13 @@
                 <outlet property="installerChoicesArrayController" destination="1385" id="1404"/>
                 <outlet property="installerChoicesXMLTableView" destination="1370" id="1675"/>
                 <outlet property="installerEnvironmentVariablesArrayController" destination="1699" id="1703"/>
-                <outlet property="launchArgumentsSheet" destination="LaA-9t-W00" id="LaA-9t-O01"/>
-                <outlet property="launchArgumentsArrayController" destination="LaA-9t-A11" id="LaA-9t-O02"/>
-                <outlet property="launchArgumentsTableView" destination="LaA-9t-RS2" id="LaA-9t-O03"/>
                 <outlet property="installsItemsController" destination="352" id="353"/>
                 <outlet property="installsTableView" destination="1115" id="1655"/>
                 <outlet property="itemsToCopyArrayController" destination="516" id="527"/>
                 <outlet property="itemsToCopyTableView" destination="1293" id="1674"/>
+                <outlet property="launchArgumentsArrayController" destination="LaA-9t-A11" id="LaA-9t-O02"/>
+                <outlet property="launchArgumentsSheet" destination="LaA-9t-W00" id="LaA-9t-O01"/>
+                <outlet property="launchArgumentsTableView" destination="LaA-9t-RS2" id="LaA-9t-O03"/>
                 <outlet property="mainTabView" destination="4" id="351"/>
                 <outlet property="postinstallScriptTabViewItem" destination="KtO-dC-nvE" id="pWt-A8-7fE"/>
                 <outlet property="postinstallScriptTextView" destination="z1e-aT-ZPZ" id="ePu-3S-Mqr"/>
@@ -40,7 +40,7 @@
                 <outlet property="receiptsArrayController" destination="494" id="526"/>
                 <outlet property="receiptsTableView" destination="1155" id="1671"/>
                 <outlet property="requiresArrayController" destination="548" id="589"/>
-                                <outlet property="supportedArchitecturesContainer" destination="MAa-rc-Cnt" id="1677"/>
+                <outlet property="supportedArchitecturesContainer" destination="MAa-rc-Cnt" id="1677"/>
                 <outlet property="uninstallCheckScriptTabViewItem" destination="sDJ-pS-oOY" id="FZa-VJ-hhr"/>
                 <outlet property="uninstallCheckScriptTextView" destination="bpD-Wv-Z3K" id="DfA-BA-fm8"/>
                 <outlet property="uninstallScriptTabViewItem" destination="A5A-S2-8Ji" id="uOo-ud-2Yx"/>
@@ -862,7 +862,7 @@
                                                                                     <binding destination="494" name="value" keyPath="arrangedObjects.iconImage" id="1735"/>
                                                                                 </connections>
                                                                             </tableColumn>
-                                                                            <tableColumn identifier="receiptsTableColumnPackageID" editable="NO" width="160.5" minWidth="87.90185546875" maxWidth="3.4028234663852886e+38" id="1157">
+                                                                            <tableColumn identifier="receiptsTableColumnPackageID" editable="NO" width="154.5" minWidth="87.90185546875" maxWidth="3.4028234663852886e+38" id="1157">
                                                                                 <tableHeaderCell key="headerCell" lineBreakMode="truncatingTail" borderStyle="border" alignment="left" title="Package ID">
                                                                                     <color key="textColor" name="headerTextColor" catalog="System" colorSpace="catalog"/>
                                                                                     <color key="backgroundColor" name="headerColor" catalog="System" colorSpace="catalog"/>
@@ -882,7 +882,7 @@
                                                                                     </binding>
                                                                                 </connections>
                                                                             </tableColumn>
-                                                                            <tableColumn identifier="receiptsTableColumnVersion" width="124.5" minWidth="10" maxWidth="3.4028234663852886e+38" id="1777">
+                                                                            <tableColumn identifier="receiptsTableColumnVersion" width="118.5" minWidth="10" maxWidth="3.4028234663852886e+38" id="1777">
                                                                                 <tableHeaderCell key="headerCell" lineBreakMode="truncatingTail" borderStyle="border" alignment="left" title="Version">
                                                                                     <color key="textColor" name="headerTextColor" catalog="System" colorSpace="catalog"/>
                                                                                     <color key="backgroundColor" name="headerColor" catalog="System" colorSpace="catalog"/>
@@ -897,7 +897,7 @@
                                                                                     <binding destination="494" name="value" keyPath="arrangedObjects.munki_version" id="1783"/>
                                                                                 </connections>
                                                                             </tableColumn>
-                                                                            <tableColumn identifier="receiptsTableColumnFilesize" width="59.5" minWidth="10" maxWidth="3.4028234663852886e+38" id="1775">
+                                                                            <tableColumn identifier="receiptsTableColumnFilesize" width="53.5" minWidth="10" maxWidth="3.4028234663852886e+38" id="1775">
                                                                                 <tableHeaderCell key="headerCell" lineBreakMode="truncatingTail" borderStyle="border" alignment="left" title="Size">
                                                                                     <color key="textColor" name="headerTextColor" catalog="System" colorSpace="catalog"/>
                                                                                     <color key="backgroundColor" name="headerColor" catalog="System" colorSpace="catalog"/>
@@ -912,7 +912,7 @@
                                                                                     <binding destination="494" name="value" keyPath="arrangedObjects.munki_installed_size" id="1782"/>
                                                                                 </connections>
                                                                             </tableColumn>
-                                                                            <tableColumn identifier="receiptsTableColumnFilename" width="153" minWidth="10" maxWidth="3.4028234663852886e+38" id="1738">
+                                                                            <tableColumn identifier="receiptsTableColumnFilename" width="147" minWidth="10" maxWidth="3.4028234663852886e+38" id="1738">
                                                                                 <tableHeaderCell key="headerCell" lineBreakMode="truncatingTail" borderStyle="border" alignment="left" title="Filename">
                                                                                     <color key="textColor" name="headerTextColor" catalog="System" colorSpace="catalog"/>
                                                                                     <color key="backgroundColor" name="headerColor" catalog="System" colorSpace="catalog"/>
@@ -927,7 +927,7 @@
                                                                                     <binding destination="494" name="value" keyPath="arrangedObjects.munki_filename" id="1741"/>
                                                                                 </connections>
                                                                             </tableColumn>
-                                                                            <tableColumn identifier="receiptsTableColumnName" width="147.5" minWidth="10" maxWidth="3.4028234663852886e+38" id="1773">
+                                                                            <tableColumn identifier="receiptsTableColumnName" width="142.5" minWidth="10" maxWidth="3.4028234663852886e+38" id="1773">
                                                                                 <tableHeaderCell key="headerCell" lineBreakMode="truncatingTail" borderStyle="border" alignment="left" title="Name">
                                                                                     <color key="textColor" name="headerTextColor" catalog="System" colorSpace="catalog"/>
                                                                                     <color key="backgroundColor" name="headerColor" catalog="System" colorSpace="catalog"/>
@@ -1405,7 +1405,7 @@
                                                             <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                                                             <clipView key="contentView" id="7vF-fC-4Rf">
                                                                 <rect key="frame" x="1" y="1" width="368" height="308"/>
-                                                                <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+                                                                <autoresizingMask key="autoresizingMask"/>
                                                                 <subviews>
                                                                     <tableView focusRingType="none" verticalHuggingPriority="750" allowsExpansionToolTips="YES" columnAutoresizingStyle="lastColumnOnly" columnReordering="NO" autosaveColumns="NO" rowHeight="40" headerView="1292" viewBased="YES" id="1293">
                                                                         <rect key="frame" x="0.0" y="0.0" width="368" height="291"/>
@@ -1428,7 +1428,7 @@
                                                                                 <tableColumnResizingMask key="resizingMask" resizeWithTable="YES" userResizable="YES"/>
                                                                                 <prototypeCellViews>
                                                                                     <tableCellView id="h8f-bu-rO5">
-                                                                                        <rect key="frame" x="1" y="1" width="336" height="40"/>
+                                                                                        <rect key="frame" x="11" y="1" width="336" height="40"/>
                                                                                         <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                                                                                         <subviews>
                                                                                             <imageView horizontalHuggingPriority="251" verticalHuggingPriority="251" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="S1x-8f-4oJ">
@@ -1697,10 +1697,10 @@
                                                                             <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                                                                             <clipView key="contentView" id="Rgg-Ny-KpQ">
                                                                                 <rect key="frame" x="1" y="1" width="341" height="186"/>
-                                                                                <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+                                                                                <autoresizingMask key="autoresizingMask"/>
                                                                                 <subviews>
                                                                                     <tableView focusRingType="none" verticalHuggingPriority="750" allowsExpansionToolTips="YES" autosaveColumns="NO" headerView="1369" id="1370">
-                                                                                        <rect key="frame" x="0.0" y="0.0" width="351" height="169"/>
+                                                                                        <rect key="frame" x="0.0" y="0.0" width="350.5" height="169"/>
                                                                                         <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                                                                                         <size key="intercellSpacing" width="3" height="2"/>
                                                                                         <color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
@@ -1711,7 +1711,7 @@
                                                                                                     <color key="textColor" name="headerTextColor" catalog="System" colorSpace="catalog"/>
                                                                                                     <color key="backgroundColor" white="0.33333298560000002" alpha="1" colorSpace="calibratedWhite"/>
                                                                                                 </tableHeaderCell>
-                                                                                                <textFieldCell key="dataCell" lineBreakMode="truncatingTail" selectable="YES" editable="YES" alignment="left" title="Text Cell" id="1374" controlSize="small">
+                                                                                                <textFieldCell key="dataCell" controlSize="small" lineBreakMode="truncatingTail" selectable="YES" editable="YES" alignment="left" title="Text Cell" id="1374">
                                                                                                     <font key="font" metaFont="smallSystem"/>
                                                                                                     <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
                                                                                                     <color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
@@ -1726,7 +1726,7 @@
                                                                                                     <color key="textColor" name="headerTextColor" catalog="System" colorSpace="catalog"/>
                                                                                                     <color key="backgroundColor" name="headerColor" catalog="System" colorSpace="catalog"/>
                                                                                                 </tableHeaderCell>
-                                                                                                <textFieldCell key="dataCell" lineBreakMode="truncatingTail" selectable="YES" editable="YES" alignment="left" title="Text Cell" id="1381" controlSize="small">
+                                                                                                <textFieldCell key="dataCell" controlSize="small" lineBreakMode="truncatingTail" selectable="YES" editable="YES" alignment="left" title="Text Cell" id="1381">
                                                                                                     <font key="font" metaFont="smallSystem"/>
                                                                                                     <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
                                                                                                     <color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
@@ -1741,7 +1741,7 @@
                                                                                                     <color key="textColor" name="headerTextColor" catalog="System" colorSpace="catalog"/>
                                                                                                     <color key="backgroundColor" name="headerColor" catalog="System" colorSpace="catalog"/>
                                                                                                 </tableHeaderCell>
-                                                                                                <buttonCell key="dataCell" type="check" title="Check" bezelStyle="regularSquare" imagePosition="only" alignment="left" inset="2" id="1384" controlSize="small">
+                                                                                                <buttonCell key="dataCell" type="check" title="Check" bezelStyle="regularSquare" imagePosition="only" alignment="left" controlSize="small" inset="2" id="1384">
                                                                                                     <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
                                                                                                     <font key="font" metaFont="smallSystem"/>
                                                                                                 </buttonCell>
@@ -1763,7 +1763,7 @@
                                                                                 <autoresizingMask key="autoresizingMask"/>
                                                                             </scroller>
                                                                             <tableHeaderView key="headerView" id="1369">
-                                                                                <rect key="frame" x="0.0" y="0.0" width="351" height="17"/>
+                                                                                <rect key="frame" x="0.0" y="0.0" width="350.5" height="17"/>
                                                                                 <autoresizingMask key="autoresizingMask"/>
                                                                             </tableHeaderView>
                                                                         </scrollView>
@@ -1837,47 +1837,47 @@
                                             <rect key="frame" x="20" y="110" width="748" height="365"/>
                                             <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                                             <clipView key="contentView" id="BlA-5k-LS1">
-                                                <rect key="frame" x="1" y="1" width="746" height="298"/>
-                                                <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+                                                <rect key="frame" x="1" y="1" width="746" height="363"/>
+                                                <autoresizingMask key="autoresizingMask"/>
                                                 <subviews>
                                                     <tableView focusRingType="none" verticalHuggingPriority="750" allowsExpansionToolTips="YES" columnAutoresizingStyle="lastColumnOnly" autosaveColumns="NO" headerView="BlA-5k-LS5" id="BlA-5k-LS2">
-                                                        <rect key="frame" x="0.0" y="0.0" width="746" height="281"/>
+                                                        <rect key="frame" x="0.0" y="0.0" width="746" height="346"/>
                                                         <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                                                         <size key="intercellSpacing" width="3" height="2"/>
                                                         <color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
                                                         <color key="gridColor" name="gridColor" catalog="System" colorSpace="catalog"/>
                                                         <tableColumns>
-                                        <tableColumn editable="YES" width="300" minWidth="40" maxWidth="3.4028234663852886e+38" id="BlA-5k-C10">
-                                            <tableHeaderCell key="headerCell" lineBreakMode="truncatingTail" borderStyle="border" alignment="left" title="Application">
-                                                <color key="textColor" name="headerTextColor" catalog="System" colorSpace="catalog"/>
-                                                <color key="backgroundColor" white="0.33333298560000002" alpha="1" colorSpace="calibratedWhite"/>
-                                            </tableHeaderCell>
-                                            <textFieldCell key="dataCell" lineBreakMode="truncatingTail" selectable="YES" editable="YES" alignment="left" title="Text Cell" id="BlA-5k-C11" controlSize="small">
-                                                <font key="font" metaFont="smallSystem"/>
-                                                <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
-                                                <color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
-                                            </textFieldCell>
-                                            <sortDescriptor key="sortDescriptorPrototype" selector="localizedStandardCompare:" sortKey="title"/>
-                                            <tableColumnResizingMask key="resizingMask" resizeWithTable="YES" userResizable="YES"/>
-                                            <connections>
-                                                <binding destination="1264" name="value" keyPath="arrangedObjects.title" id="BlA-5k-C12"/>
-                                            </connections>
-                                        </tableColumn>
-                                        <tableColumn editable="NO" width="433" minWidth="40" maxWidth="3.4028234663852886e+38" id="BlA-5k-C20">
-                                            <tableHeaderCell key="headerCell" lineBreakMode="truncatingTail" borderStyle="border" alignment="left" title="Launch arguments">
-                                                <color key="textColor" name="headerTextColor" catalog="System" colorSpace="catalog"/>
-                                                <color key="backgroundColor" white="0.33333298560000002" alpha="1" colorSpace="calibratedWhite"/>
-                                            </tableHeaderCell>
-                                            <textFieldCell key="dataCell" lineBreakMode="truncatingTail" selectable="YES" editable="NO" alignment="left" title="Text Cell" id="BlA-5k-C21" controlSize="small">
-                                                <font key="font" metaFont="smallSystem"/>
-                                                <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
-                                                <color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
-                                            </textFieldCell>
-                                            <tableColumnResizingMask key="resizingMask" resizeWithTable="YES" userResizable="YES"/>
-                                            <connections>
-                                                <binding destination="1264" name="value" keyPath="arrangedObjects.launchArgumentsSummary" id="BlA-5k-C22"/>
-                                            </connections>
-                                        </tableColumn>
+                                                            <tableColumn width="300" minWidth="40" maxWidth="3.4028234663852886e+38" id="BlA-5k-C10">
+                                                                <tableHeaderCell key="headerCell" lineBreakMode="truncatingTail" borderStyle="border" alignment="left" title="Application">
+                                                                    <color key="textColor" name="headerTextColor" catalog="System" colorSpace="catalog"/>
+                                                                    <color key="backgroundColor" white="0.33333298560000002" alpha="1" colorSpace="calibratedWhite"/>
+                                                                </tableHeaderCell>
+                                                                <textFieldCell key="dataCell" controlSize="small" lineBreakMode="truncatingTail" selectable="YES" editable="YES" alignment="left" title="Text Cell" id="BlA-5k-C11">
+                                                                    <font key="font" metaFont="smallSystem"/>
+                                                                    <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
+                                                                    <color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
+                                                                </textFieldCell>
+                                                                <sortDescriptor key="sortDescriptorPrototype" selector="localizedStandardCompare:" sortKey="title"/>
+                                                                <tableColumnResizingMask key="resizingMask" resizeWithTable="YES" userResizable="YES"/>
+                                                                <connections>
+                                                                    <binding destination="1264" name="value" keyPath="arrangedObjects.title" id="BlA-5k-C12"/>
+                                                                </connections>
+                                                            </tableColumn>
+                                                            <tableColumn editable="NO" width="404" minWidth="40" maxWidth="3.4028234663852886e+38" id="BlA-5k-C20">
+                                                                <tableHeaderCell key="headerCell" lineBreakMode="truncatingTail" borderStyle="border" alignment="left" title="Launch arguments">
+                                                                    <color key="textColor" name="headerTextColor" catalog="System" colorSpace="catalog"/>
+                                                                    <color key="backgroundColor" white="0.33333298560000002" alpha="1" colorSpace="calibratedWhite"/>
+                                                                </tableHeaderCell>
+                                                                <textFieldCell key="dataCell" controlSize="small" lineBreakMode="truncatingTail" selectable="YES" alignment="left" title="Text Cell" id="BlA-5k-C21">
+                                                                    <font key="font" metaFont="smallSystem"/>
+                                                                    <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
+                                                                    <color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
+                                                                </textFieldCell>
+                                                                <tableColumnResizingMask key="resizingMask" resizeWithTable="YES" userResizable="YES"/>
+                                                                <connections>
+                                                                    <binding destination="1264" name="value" keyPath="arrangedObjects.launchArgumentsSummary" id="BlA-5k-C22"/>
+                                                                </connections>
+                                                            </tableColumn>
                                                         </tableColumns>
                                                         <connections>
                                                             <action trigger="doubleAction" selector="editLaunchArgumentsAction:" target="-2" id="BlA-5k-LD1"/>
@@ -1907,69 +1907,69 @@
                                             <rect key="frame" x="20" y="86" width="300" height="25"/>
                                             <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
                                             <subviews>
-                                        <button toolTip="Add a blocking application" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="BlA-5k-BP0">
-                                            <rect key="frame" x="2" y="1" width="23" height="23"/>
-                                            <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
-                                            <buttonCell key="cell" type="smallSquare" title="Gradient Button" bezelStyle="smallSquare" image="NSAddTemplate" imagePosition="only" alignment="center" state="on" imageScaling="proportionallyDown" inset="2" id="BlA-5k-BP1">
-                                                <behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/>
-                                                <font key="font" metaFont="system"/>
-                                            </buttonCell>
-                                            <connections>
-                                                <action selector="add:" target="1264" id="BlA-5k-BP2"/>
-                                                <binding destination="1264" name="enabled" keyPath="canAdd" id="BlA-5k-BP3"/>
-                                                <binding destination="-2" name="enabled2" keyPath="temp_blocking_applications_include_empty" previousBinding="BlA-5k-BP3" id="BlA-5k-BP4">
-                                        <dictionary key="options">
-                                            <integer key="NSMultipleValuesPlaceholder" value="-1"/>
-                                            <integer key="NSNoSelectionPlaceholder" value="-1"/>
-                                            <integer key="NSNotApplicablePlaceholder" value="-1"/>
-                                            <integer key="NSNullPlaceholder" value="-1"/>
-                                            <string key="NSValueTransformerName">NSNegateBoolean</string>
-                                        </dictionary>
-                                                </binding>
-                                            </connections>
-                                        </button>
-                                        <button toolTip="Remove the selected blocking applications" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="BlA-5k-BM0">
-                                            <rect key="frame" x="24" y="1" width="23" height="23"/>
-                                            <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
-                                            <buttonCell key="cell" type="smallSquare" title="Gradient Button" bezelStyle="smallSquare" image="NSRemoveTemplate" imagePosition="only" alignment="center" state="on" imageScaling="proportionallyDown" inset="2" id="BlA-5k-BM1">
-                                                <behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/>
-                                                <font key="font" metaFont="system"/>
-                                            </buttonCell>
-                                            <connections>
-                                                <action selector="remove:" target="1264" id="BlA-5k-BM2"/>
-                                                <binding destination="1264" name="enabled" keyPath="canRemove" id="BlA-5k-BM3"/>
-                                                <binding destination="-2" name="enabled2" keyPath="temp_blocking_applications_include_empty" previousBinding="BlA-5k-BM3" id="BlA-5k-BM4">
-                                        <dictionary key="options">
-                                            <integer key="NSMultipleValuesPlaceholder" value="-1"/>
-                                            <integer key="NSNoSelectionPlaceholder" value="-1"/>
-                                            <integer key="NSNotApplicablePlaceholder" value="-1"/>
-                                            <integer key="NSNullPlaceholder" value="-1"/>
-                                            <string key="NSValueTransformerName">NSNegateBoolean</string>
-                                        </dictionary>
-                                                </binding>
-                                            </connections>
-                                        </button>
-                                        <button toolTip="Edit the launch arguments of the selected application" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="BlA-5k-E0">
-                                            <rect key="frame" x="56" y="1" width="150" height="23"/>
-                                            <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
-                                            <buttonCell key="cell" type="smallSquare" title="Edit Launch Arguments…" bezelStyle="smallSquare" alignment="center" controlSize="small" state="on" imageScaling="proportionallyDown" inset="2" id="BlA-5k-E1">
-                                                <behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/>
-                                                <font key="font" metaFont="smallSystem"/>
-                                            </buttonCell>
-                                            <connections>
-                                                <action selector="editLaunchArgumentsAction:" target="-2" id="BlA-5k-E2"/>
-                                                <binding destination="1264" name="enabled" keyPath="canRemove" id="BlA-5k-E3"/>
-                                                <binding destination="-2" name="enabled2" keyPath="temp_blocking_applications_include_empty" previousBinding="BlA-5k-E3" id="BlA-5k-E4">
-                                        <dictionary key="options">
-                                            <integer key="NSMultipleValuesPlaceholder" value="-1"/>
-                                            <integer key="NSNoSelectionPlaceholder" value="-1"/>
-                                            <integer key="NSNotApplicablePlaceholder" value="-1"/>
-                                            <integer key="NSNullPlaceholder" value="-1"/>
-                                            <string key="NSValueTransformerName">NSNegateBoolean</string>
-                                        </dictionary>
-                                                </binding>
-                                            </connections>
-                                        </button>
+                                                <button toolTip="Add a blocking application" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="BlA-5k-BP0">
+                                                    <rect key="frame" x="2" y="1" width="23" height="23"/>
+                                                    <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+                                                    <buttonCell key="cell" type="smallSquare" title="Gradient Button" bezelStyle="smallSquare" image="NSAddTemplate" imagePosition="only" alignment="center" state="on" imageScaling="proportionallyDown" inset="2" id="BlA-5k-BP1">
+                                                        <behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/>
+                                                        <font key="font" metaFont="system"/>
+                                                    </buttonCell>
+                                                    <connections>
+                                                        <action selector="add:" target="1264" id="BlA-5k-BP2"/>
+                                                        <binding destination="1264" name="enabled" keyPath="canAdd" id="BlA-5k-BP3"/>
+                                                        <binding destination="-2" name="enabled2" keyPath="temp_blocking_applications_include_empty" previousBinding="BlA-5k-BP3" id="BlA-5k-BP4">
+                                                            <dictionary key="options">
+                                                                <integer key="NSMultipleValuesPlaceholder" value="-1"/>
+                                                                <integer key="NSNoSelectionPlaceholder" value="-1"/>
+                                                                <integer key="NSNotApplicablePlaceholder" value="-1"/>
+                                                                <integer key="NSNullPlaceholder" value="-1"/>
+                                                                <string key="NSValueTransformerName">NSNegateBoolean</string>
+                                                            </dictionary>
+                                                        </binding>
+                                                    </connections>
+                                                </button>
+                                                <button toolTip="Remove the selected blocking applications" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="BlA-5k-BM0">
+                                                    <rect key="frame" x="24" y="1" width="23" height="23"/>
+                                                    <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+                                                    <buttonCell key="cell" type="smallSquare" title="Gradient Button" bezelStyle="smallSquare" image="NSRemoveTemplate" imagePosition="only" alignment="center" state="on" imageScaling="proportionallyDown" inset="2" id="BlA-5k-BM1">
+                                                        <behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/>
+                                                        <font key="font" metaFont="system"/>
+                                                    </buttonCell>
+                                                    <connections>
+                                                        <action selector="remove:" target="1264" id="BlA-5k-BM2"/>
+                                                        <binding destination="1264" name="enabled" keyPath="canRemove" id="BlA-5k-BM3"/>
+                                                        <binding destination="-2" name="enabled2" keyPath="temp_blocking_applications_include_empty" previousBinding="BlA-5k-BM3" id="BlA-5k-BM4">
+                                                            <dictionary key="options">
+                                                                <integer key="NSMultipleValuesPlaceholder" value="-1"/>
+                                                                <integer key="NSNoSelectionPlaceholder" value="-1"/>
+                                                                <integer key="NSNotApplicablePlaceholder" value="-1"/>
+                                                                <integer key="NSNullPlaceholder" value="-1"/>
+                                                                <string key="NSValueTransformerName">NSNegateBoolean</string>
+                                                            </dictionary>
+                                                        </binding>
+                                                    </connections>
+                                                </button>
+                                                <button toolTip="Edit the launch arguments of the selected application" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="BlA-5k-E0">
+                                                    <rect key="frame" x="56" y="1" width="150" height="23"/>
+                                                    <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+                                                    <buttonCell key="cell" type="smallSquare" title="Edit Launch Arguments…" bezelStyle="smallSquare" alignment="center" controlSize="small" state="on" imageScaling="proportionallyDown" inset="2" id="BlA-5k-E1">
+                                                        <behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/>
+                                                        <font key="font" metaFont="smallSystem"/>
+                                                    </buttonCell>
+                                                    <connections>
+                                                        <action selector="editLaunchArgumentsAction:" target="-2" id="BlA-5k-E2"/>
+                                                        <binding destination="1264" name="enabled" keyPath="canRemove" id="BlA-5k-E3"/>
+                                                        <binding destination="-2" name="enabled2" keyPath="temp_blocking_applications_include_empty" previousBinding="BlA-5k-E3" id="BlA-5k-E4">
+                                                            <dictionary key="options">
+                                                                <integer key="NSMultipleValuesPlaceholder" value="-1"/>
+                                                                <integer key="NSNoSelectionPlaceholder" value="-1"/>
+                                                                <integer key="NSNotApplicablePlaceholder" value="-1"/>
+                                                                <integer key="NSNullPlaceholder" value="-1"/>
+                                                                <string key="NSValueTransformerName">NSNegateBoolean</string>
+                                                            </dictionary>
+                                                        </binding>
+                                                    </connections>
+                                                </button>
                                             </subviews>
                                         </customView>
                                         <button toolTip="Including an empty list of blocking applications enables completely unattended installs." fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="BlA-5k-K10">
@@ -2113,20 +2113,19 @@
                                                                 <color key="backgroundColor" name="controlColor" catalog="System" colorSpace="catalog"/>
                                                             </textFieldCell>
                                                         </textField>
-                                                        <comboBox focusRingType="none" verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="RfU-1a-C01">
+                                                        <comboBox toolTip="RestartActionForUninstall (Munki 7.4+). Leave empty to use the Restart Action from Basic Info for uninstalls too." focusRingType="none" verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="RfU-1a-C01">
                                                             <rect key="frame" x="520" y="452" width="254" height="23"/>
                                                             <autoresizingMask key="autoresizingMask" flexibleMinX="YES" flexibleMinY="YES"/>
-                                                            <string key="toolTip">RestartActionForUninstall (Munki 7.4+). Leave empty to use the Restart Action from Basic Info for uninstalls too.</string>
                                                             <comboBoxCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" borderStyle="bezel" drawsBackground="YES" numberOfVisibleItems="5" id="RfU-1a-C02">
                                                                 <font key="font" metaFont="system"/>
                                                                 <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
                                                                 <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
                                                                 <objectValues>
-                                                                <string>None</string>
-                                                                <string>RequireLogout</string>
-                                                                <string>RecommendRestart</string>
-                                                                <string>RequireRestart</string>
-                                                                <string>RequireShutdown</string>
+                                                                    <string>None</string>
+                                                                    <string>RequireLogout</string>
+                                                                    <string>RecommendRestart</string>
+                                                                    <string>RequireRestart</string>
+                                                                    <string>RequireShutdown</string>
                                                                 </objectValues>
                                                             </comboBoxCell>
                                                             <connections>
@@ -2161,21 +2160,21 @@
                                             <tabViewItems>
                                                 <tabViewItem label="Pre-install" identifier="" id="9uQ-fR-Pq6">
                                                     <view key="view" id="JgT-HS-qFn">
-                                                        <rect key="frame" x="10" y="25" width="748" height="450"/>
+                                                        <rect key="frame" x="10" y="29" width="748" height="446"/>
                                                         <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                                                         <subviews>
                                                             <scrollView fixedFrame="YES" horizontalLineScroll="10" horizontalPageScroll="10" verticalLineScroll="10" verticalPageScroll="10" hasHorizontalScroller="NO" usesPredominantAxisScrolling="NO" translatesAutoresizingMaskIntoConstraints="NO" id="kpP-ng-nqt">
-                                                                <rect key="frame" x="19" y="17" width="712" height="410"/>
+                                                                <rect key="frame" x="19" y="17" width="712" height="406"/>
                                                                 <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                                                                 <clipView key="contentView" drawsBackground="NO" id="dqE-hv-LBy">
-                                                                    <rect key="frame" x="1" y="1" width="710" height="408"/>
+                                                                    <rect key="frame" x="1" y="1" width="710" height="404"/>
                                                                     <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                                                                     <subviews>
                                                                         <textView importsGraphics="NO" richText="NO" verticallyResizable="YES" usesFontPanel="YES" findStyle="panel" allowsUndo="YES" usesRuler="YES" smartInsertDelete="YES" id="ELg-FA-dM2">
-                                                                            <rect key="frame" x="0.0" y="0.0" width="710" height="408"/>
+                                                                            <rect key="frame" x="0.0" y="0.0" width="710" height="404"/>
                                                                             <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                                                                             <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
-                                                                            <size key="minSize" width="710" height="408"/>
+                                                                            <size key="minSize" width="710" height="404"/>
                                                                             <size key="maxSize" width="712" height="10000000"/>
                                                                             <connections>
                                                                                 <binding destination="-2" name="value" keyPath="temp_preinstall_script" id="z7d-3U-uSQ">
@@ -2193,12 +2192,12 @@
                                                                     <autoresizingMask key="autoresizingMask"/>
                                                                 </scroller>
                                                                 <scroller key="verticalScroller" wantsLayer="YES" verticalHuggingPriority="750" doubleValue="1" horizontal="NO" id="TVC-Jd-13o">
-                                                                    <rect key="frame" x="694" y="1" width="17" height="408"/>
+                                                                    <rect key="frame" x="694" y="1" width="17" height="404"/>
                                                                     <autoresizingMask key="autoresizingMask"/>
                                                                 </scroller>
                                                             </scrollView>
                                                             <button fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="iiJ-fe-lp5">
-                                                                <rect key="frame" x="16" y="427" width="115" height="18"/>
+                                                                <rect key="frame" x="16" y="423" width="115" height="18"/>
                                                                 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                                                                 <buttonCell key="cell" type="check" title="Pre-install script:" bezelStyle="regularSquare" imagePosition="left" alignment="left" controlSize="small" state="on" inset="2" id="ycg-g8-Gs7">
                                                                     <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
@@ -2221,7 +2220,7 @@
                                                                 <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                                                                 <clipView key="contentView" drawsBackground="NO" id="gDN-dE-Nir">
                                                                     <rect key="frame" x="1" y="1" width="710" height="408"/>
-                                                                    <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+                                                                    <autoresizingMask key="autoresizingMask"/>
                                                                     <subviews>
                                                                         <textView importsGraphics="NO" richText="NO" verticallyResizable="YES" usesFontPanel="YES" findStyle="panel" allowsUndo="YES" usesRuler="YES" smartInsertDelete="YES" id="z1e-aT-ZPZ">
                                                                             <rect key="frame" x="0.0" y="0.0" width="710" height="408"/>
@@ -2302,7 +2301,7 @@
                                                                 <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                                                                 <clipView key="contentView" drawsBackground="NO" id="c0v-Ek-sxs">
                                                                     <rect key="frame" x="1" y="1" width="710" height="362"/>
-                                                                    <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+                                                                    <autoresizingMask key="autoresizingMask"/>
                                                                     <subviews>
                                                                         <textView importsGraphics="NO" richText="NO" verticallyResizable="YES" usesFontPanel="YES" findStyle="panel" allowsUndo="YES" usesRuler="YES" smartInsertDelete="YES" id="QbT-Y8-SL6">
                                                                             <rect key="frame" x="0.0" y="0.0" width="710" height="362"/>
@@ -2354,7 +2353,7 @@
                                                                 <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                                                                 <clipView key="contentView" drawsBackground="NO" id="nOg-HH-0To">
                                                                     <rect key="frame" x="1" y="1" width="710" height="408"/>
-                                                                    <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+                                                                    <autoresizingMask key="autoresizingMask"/>
                                                                     <subviews>
                                                                         <textView importsGraphics="NO" richText="NO" verticallyResizable="YES" usesFontPanel="YES" findStyle="panel" allowsUndo="YES" usesRuler="YES" smartInsertDelete="YES" id="Uul-U8-vo6">
                                                                             <rect key="frame" x="0.0" y="0.0" width="710" height="408"/>
@@ -2406,7 +2405,7 @@
                                                                 <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                                                                 <clipView key="contentView" drawsBackground="NO" id="hTD-3r-EPg">
                                                                     <rect key="frame" x="1" y="1" width="710" height="408"/>
-                                                                    <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+                                                                    <autoresizingMask key="autoresizingMask"/>
                                                                     <subviews>
                                                                         <textView importsGraphics="NO" richText="NO" verticallyResizable="YES" usesFontPanel="YES" findStyle="panel" allowsUndo="YES" usesRuler="YES" smartInsertDelete="YES" id="nbi-ay-zeU">
                                                                             <rect key="frame" x="0.0" y="0.0" width="710" height="408"/>
@@ -2458,7 +2457,7 @@
                                                                 <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                                                                 <clipView key="contentView" drawsBackground="NO" id="fJ9-Wj-HtX">
                                                                     <rect key="frame" x="1" y="1" width="710" height="408"/>
-                                                                    <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+                                                                    <autoresizingMask key="autoresizingMask"/>
                                                                     <subviews>
                                                                         <textView importsGraphics="NO" richText="NO" verticallyResizable="YES" usesFontPanel="YES" findStyle="panel" allowsUndo="YES" usesRuler="YES" smartInsertDelete="YES" id="QSC-EI-8lf">
                                                                             <rect key="frame" x="0.0" y="0.0" width="710" height="408"/>
@@ -2510,7 +2509,7 @@
                                                                 <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                                                                 <clipView key="contentView" drawsBackground="NO" id="Uov-xh-U7R">
                                                                     <rect key="frame" x="1" y="1" width="710" height="408"/>
-                                                                    <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+                                                                    <autoresizingMask key="autoresizingMask"/>
                                                                     <subviews>
                                                                         <textView importsGraphics="NO" richText="NO" verticallyResizable="YES" usesFontPanel="YES" findStyle="panel" allowsUndo="YES" usesRuler="YES" smartInsertDelete="YES" id="otK-CI-6rb">
                                                                             <rect key="frame" x="0.0" y="0.0" width="710" height="408"/>
@@ -2562,7 +2561,7 @@
                                                                 <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                                                                 <clipView key="contentView" drawsBackground="NO" id="flx-bI-eY4">
                                                                     <rect key="frame" x="1" y="1" width="710" height="408"/>
-                                                                    <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+                                                                    <autoresizingMask key="autoresizingMask"/>
                                                                     <subviews>
                                                                         <textView importsGraphics="NO" richText="NO" verticallyResizable="YES" usesFontPanel="YES" findStyle="panel" allowsUndo="YES" usesRuler="YES" smartInsertDelete="YES" id="bpD-Wv-Z3K">
                                                                             <rect key="frame" x="0.0" y="0.0" width="710" height="408"/>
@@ -2614,7 +2613,7 @@
                                                                 <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                                                                 <clipView key="contentView" drawsBackground="NO" id="bGK-C7-pfv">
                                                                     <rect key="frame" x="1" y="1" width="710" height="408"/>
-                                                                    <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+                                                                    <autoresizingMask key="autoresizingMask"/>
                                                                     <subviews>
                                                                         <textView importsGraphics="NO" richText="NO" verticallyResizable="YES" usesFontPanel="YES" findStyle="panel" allowsUndo="YES" usesRuler="YES" smartInsertDelete="YES" id="UiT-pO-Pbk">
                                                                             <rect key="frame" x="0.0" y="0.0" width="710" height="408"/>
@@ -2623,12 +2622,12 @@
                                                                             <size key="minSize" width="710" height="408"/>
                                                                             <size key="maxSize" width="712" height="10000000"/>
                                                                             <connections>
-                                                                                <binding destination="-2" name="editable" keyPath="temp_blocking_applications_quit_script_enabled" id="pms-AQ-YEf"/>
                                                                                 <binding destination="-2" name="value" keyPath="temp_blocking_applications_quit_script" id="bQA-4o-WIN">
                                                                                     <dictionary key="options">
                                                                                         <bool key="NSContinuouslyUpdatesValue" value="YES"/>
                                                                                     </dictionary>
                                                                                 </binding>
+                                                                                <binding destination="-2" name="editable" keyPath="temp_blocking_applications_quit_script_enabled" id="pms-AQ-YEf"/>
                                                                             </connections>
                                                                         </textView>
                                                                     </subviews>
@@ -3338,9 +3337,10 @@
                                                                 <binding destination="367" name="value" keyPath="selection.munki_precache" id="WWl-Ne-05k"/>
                                                             </connections>
                                                         </button>
-                                                        <button toolTip="download_on_low_data (Munki 7.4+). auto: use the client size threshold. always: download even on a low data connection. never: always defer on a low data connection." fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="LdD-3c-K01">
+                                                        <button fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="LdD-3c-K01">
                                                             <rect key="frame" x="18" y="354" width="165" height="18"/>
                                                             <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+                                                            <string key="toolTip">download_on_low_data (Munki 7.4+). auto: use the client size threshold. always: download even on a low data connection. never: always defer on a low data connection.</string>
                                                             <buttonCell key="cell" type="check" title="Download on low data:" bezelStyle="regularSquare" imagePosition="left" alignment="left" lineBreakMode="truncatingTail" state="on" inset="2" id="LdD-3c-K02">
                                                                 <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
                                                                 <font key="font" metaFont="system"/>
@@ -3349,12 +3349,13 @@
                                                                 <binding destination="-2" name="value" keyPath="temp_download_on_low_data_enabled" id="LdD-3c-K03"/>
                                                             </connections>
                                                         </button>
-                                                        <popUpButton toolTip="download_on_low_data (Munki 7.4+). auto: use the client size threshold. always: download even on a low data connection. never: always defer on a low data connection." verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="LdD-3c-P01">
+                                                        <popUpButton verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="LdD-3c-P01">
                                                             <rect key="frame" x="185" y="349" width="185" height="25"/>
                                                             <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
+                                                            <string key="toolTip">download_on_low_data (Munki 7.4+). auto: use the client size threshold. always: download even on a low data connection. never: always defer on a low data connection.</string>
                                                             <popUpButtonCell key="cell" type="push" title="auto" bezelStyle="rounded" alignment="left" lineBreakMode="truncatingTail" state="on" borderStyle="borderAndBezel" imageScaling="proportionallyDown" inset="2" selectedItem="LdD-3c-M01" id="LdD-3c-P02">
                                                                 <behavior key="behavior" lightByBackground="YES" lightByGray="YES"/>
-                                                                <font key="font" metaFont="system"/>
+                                                                <font key="font" metaFont="message"/>
                                                                 <menu key="menu" id="LdD-3c-M00">
                                                                     <items>
                                                                         <menuItem title="auto" state="on" id="LdD-3c-M01"/>
@@ -3364,8 +3365,8 @@
                                                                 </menu>
                                                             </popUpButtonCell>
                                                             <connections>
-                                                                <binding destination="-2" name="enabled" keyPath="temp_download_on_low_data_enabled" id="LdD-3c-B01"/>
                                                                 <binding destination="-2" name="selectedValue" keyPath="temp_download_on_low_data" id="LdD-3c-B02"/>
+                                                                <binding destination="-2" name="enabled" keyPath="temp_download_on_low_data_enabled" id="LdD-3c-B01"/>
                                                             </connections>
                                                         </popUpButton>
                                                     </subviews>
@@ -3388,7 +3389,7 @@
                                                             <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                                                             <clipView key="contentView" drawsBackground="NO" id="lba-nV-hpe">
                                                                 <rect key="frame" x="1" y="1" width="364" height="453"/>
-                                                                <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+                                                                <autoresizingMask key="autoresizingMask"/>
                                                                 <subviews>
                                                                     <textView importsGraphics="NO" richText="NO" verticallyResizable="YES" usesFontPanel="YES" findStyle="panel" allowsUndo="YES" usesRuler="YES" allowsNonContiguousLayout="YES" spellingCorrection="YES" smartInsertDelete="YES" id="YOV-qE-YBp">
                                                                         <rect key="frame" x="0.0" y="0.0" width="364" height="453"/>
@@ -3572,7 +3573,7 @@ Gw
             <windowStyleMask key="styleMask" titled="YES" resizable="YES"/>
             <windowPositionMask key="initialPositionMask" leftStrut="YES" rightStrut="YES" topStrut="YES" bottomStrut="YES"/>
             <rect key="contentRect" x="0.0" y="0.0" width="480" height="380"/>
-            <rect key="screenRect" x="0.0" y="0.0" width="1440" height="877"/>
+            <rect key="screenRect" x="0.0" y="0.0" width="1440" height="869"/>
             <value key="minSize" type="size" width="480" height="380"/>
             <view key="contentView" id="LaA-9t-W01">
                 <rect key="frame" x="0.0" y="0.0" width="480" height="380"/>
@@ -3606,8 +3607,9 @@ Gw
                     <textField focusRingType="none" horizontalHuggingPriority="251" verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="LaA-9t-SH0">
                         <rect key="frame" x="17" y="265" width="446" height="42"/>
                         <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
-                        <textFieldCell key="cell" controlSize="small" lineBreakMode="wordWrapping" sendsActionOnEndEditing="YES" title="Each row is one argument, passed to the application in this order when Managed Software Center reopens it. Arguments are not split on spaces. Don't include /usr/bin/open, --args or shell quoting." id="LaA-9t-SH1">
+                        <textFieldCell key="cell" controlSize="small" sendsActionOnEndEditing="YES" id="LaA-9t-SH1">
                             <font key="font" metaFont="smallSystem"/>
+                            <string key="title">Each row is one argument, passed to the application in this order when Managed Software Center reopens it. Arguments are not split on spaces. Don't include /usr/bin/open, --args or shell quoting.</string>
                             <color key="textColor" name="secondaryLabelColor" catalog="System" colorSpace="catalog"/>
                             <color key="backgroundColor" name="controlColor" catalog="System" colorSpace="catalog"/>
                         </textFieldCell>
@@ -3626,24 +3628,22 @@ Gw
                                     <color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
                                     <color key="gridColor" name="gridColor" catalog="System" colorSpace="catalog"/>
                                     <tableColumns>
-                    <tableColumn editable="YES" width="428" minWidth="40" maxWidth="3.4028234663852886e+38" id="LaA-9t-RC0">
-                        <tableHeaderCell key="headerCell" lineBreakMode="truncatingTail" borderStyle="border" alignment="left" title="Arguments">
-                            <color key="textColor" name="headerTextColor" catalog="System" colorSpace="catalog"/>
-                            <color key="backgroundColor" white="0.33333298560000002" alpha="1" colorSpace="calibratedWhite"/>
-                        </tableHeaderCell>
-                        <textFieldCell key="dataCell" lineBreakMode="truncatingTail" selectable="YES" editable="YES" alignment="left" title="Text Cell" id="LaA-9t-RC1" controlSize="small">
-                            <font key="font" metaFont="smallSystem"/>
-                            <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
-                            <color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
-                        </textFieldCell>
-                        <tableColumnResizingMask key="resizingMask" resizeWithTable="YES" userResizable="YES"/>
-                        <connections>
-                            <binding destination="LaA-9t-A11" name="value" keyPath="arrangedObjects.munki_argument" id="LaA-9t-RC2"/>
-                        </connections>
-                    </tableColumn>
+                                        <tableColumn width="399" minWidth="40" maxWidth="3.4028234663852886e+38" id="LaA-9t-RC0">
+                                            <tableHeaderCell key="headerCell" lineBreakMode="truncatingTail" borderStyle="border" alignment="left" title="Arguments">
+                                                <color key="textColor" name="headerTextColor" catalog="System" colorSpace="catalog"/>
+                                                <color key="backgroundColor" white="0.33333298560000002" alpha="1" colorSpace="calibratedWhite"/>
+                                            </tableHeaderCell>
+                                            <textFieldCell key="dataCell" controlSize="small" lineBreakMode="truncatingTail" selectable="YES" editable="YES" alignment="left" title="Text Cell" id="LaA-9t-RC1">
+                                                <font key="font" metaFont="smallSystem"/>
+                                                <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
+                                                <color key="backgroundColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
+                                            </textFieldCell>
+                                            <tableColumnResizingMask key="resizingMask" resizeWithTable="YES" userResizable="YES"/>
+                                            <connections>
+                                                <binding destination="LaA-9t-A11" name="value" keyPath="arrangedObjects.munki_argument" id="LaA-9t-RC2"/>
+                                            </connections>
+                                        </tableColumn>
                                     </tableColumns>
-                                    <connections>
-                                    </connections>
                                 </tableView>
                             </subviews>
                         </clipView>
@@ -3664,53 +3664,53 @@ Gw
                         <rect key="frame" x="20" y="62" width="440" height="25"/>
                         <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMaxY="YES"/>
                         <subviews>
-                    <button toolTip="Add an argument" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="LaA-9t-RP0">
-                        <rect key="frame" x="2" y="1" width="23" height="23"/>
-                        <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
-                        <buttonCell key="cell" type="smallSquare" title="Gradient Button" bezelStyle="smallSquare" image="NSAddTemplate" imagePosition="only" alignment="center" state="on" imageScaling="proportionallyDown" inset="2" id="LaA-9t-RP1">
-                            <behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/>
-                            <font key="font" metaFont="system"/>
-                        </buttonCell>
-                        <connections>
-                            <action selector="addLaunchArgumentAction:" target="-2" id="LaA-9t-RP2"/>
-                        </connections>
-                    </button>
-                    <button toolTip="Remove the selected argument" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="LaA-9t-RM0">
-                        <rect key="frame" x="24" y="1" width="23" height="23"/>
-                        <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
-                        <buttonCell key="cell" type="smallSquare" title="Gradient Button" bezelStyle="smallSquare" image="NSRemoveTemplate" imagePosition="only" alignment="center" state="on" imageScaling="proportionallyDown" inset="2" id="LaA-9t-RM1">
-                            <behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/>
-                            <font key="font" metaFont="system"/>
-                        </buttonCell>
-                        <connections>
-                            <action selector="remove:" target="LaA-9t-A11" id="LaA-9t-RM2"/>
-                            <binding destination="LaA-9t-A11" name="enabled" keyPath="canRemove" id="LaA-9t-RM3"/>
-                        </connections>
-                    </button>
-                    <button toolTip="Move the selected argument up" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="LaA-9t-RU0">
-                        <rect key="frame" x="56" y="1" width="80" height="23"/>
-                        <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
-                        <buttonCell key="cell" type="smallSquare" title="Move Up" bezelStyle="smallSquare" imagePosition="overlaps" alignment="center" controlSize="small" state="on" imageScaling="proportionallyDown" inset="2" id="LaA-9t-RU1">
-                            <behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/>
-                            <font key="font" metaFont="smallSystem"/>
-                        </buttonCell>
-                        <connections>
-                            <action selector="moveLaunchArgumentUpAction:" target="-2" id="LaA-9t-RU2"/>
-                            <binding destination="LaA-9t-A11" name="enabled" keyPath="canRemove" id="LaA-9t-RU3"/>
-                        </connections>
-                    </button>
-                    <button toolTip="Move the selected argument down" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="LaA-9t-RD0">
-                        <rect key="frame" x="135" y="1" width="80" height="23"/>
-                        <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
-                        <buttonCell key="cell" type="smallSquare" title="Move Down" bezelStyle="smallSquare" imagePosition="overlaps" alignment="center" controlSize="small" state="on" imageScaling="proportionallyDown" inset="2" id="LaA-9t-RD1">
-                            <behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/>
-                            <font key="font" metaFont="smallSystem"/>
-                        </buttonCell>
-                        <connections>
-                            <action selector="moveLaunchArgumentDownAction:" target="-2" id="LaA-9t-RD2"/>
-                            <binding destination="LaA-9t-A11" name="enabled" keyPath="canRemove" id="LaA-9t-RD3"/>
-                        </connections>
-                    </button>
+                            <button toolTip="Add an argument" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="LaA-9t-RP0">
+                                <rect key="frame" x="2" y="1" width="23" height="23"/>
+                                <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+                                <buttonCell key="cell" type="smallSquare" title="Gradient Button" bezelStyle="smallSquare" image="NSAddTemplate" imagePosition="only" alignment="center" state="on" imageScaling="proportionallyDown" inset="2" id="LaA-9t-RP1">
+                                    <behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/>
+                                    <font key="font" metaFont="system"/>
+                                </buttonCell>
+                                <connections>
+                                    <action selector="addLaunchArgumentAction:" target="-2" id="LaA-9t-RP2"/>
+                                </connections>
+                            </button>
+                            <button toolTip="Remove the selected argument" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="LaA-9t-RM0">
+                                <rect key="frame" x="24" y="1" width="23" height="23"/>
+                                <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+                                <buttonCell key="cell" type="smallSquare" title="Gradient Button" bezelStyle="smallSquare" image="NSRemoveTemplate" imagePosition="only" alignment="center" state="on" imageScaling="proportionallyDown" inset="2" id="LaA-9t-RM1">
+                                    <behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/>
+                                    <font key="font" metaFont="system"/>
+                                </buttonCell>
+                                <connections>
+                                    <action selector="remove:" target="LaA-9t-A11" id="LaA-9t-RM2"/>
+                                    <binding destination="LaA-9t-A11" name="enabled" keyPath="canRemove" id="LaA-9t-RM3"/>
+                                </connections>
+                            </button>
+                            <button toolTip="Move the selected argument up" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="LaA-9t-RU0">
+                                <rect key="frame" x="56" y="1" width="80" height="23"/>
+                                <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+                                <buttonCell key="cell" type="smallSquare" title="Move Up" bezelStyle="smallSquare" imagePosition="overlaps" alignment="center" controlSize="small" state="on" imageScaling="proportionallyDown" inset="2" id="LaA-9t-RU1">
+                                    <behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/>
+                                    <font key="font" metaFont="smallSystem"/>
+                                </buttonCell>
+                                <connections>
+                                    <action selector="moveLaunchArgumentUpAction:" target="-2" id="LaA-9t-RU2"/>
+                                    <binding destination="LaA-9t-A11" name="enabled" keyPath="canRemove" id="LaA-9t-RU3"/>
+                                </connections>
+                            </button>
+                            <button toolTip="Move the selected argument down" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="LaA-9t-RD0">
+                                <rect key="frame" x="135" y="1" width="80" height="23"/>
+                                <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+                                <buttonCell key="cell" type="smallSquare" title="Move Down" bezelStyle="smallSquare" imagePosition="overlaps" alignment="center" controlSize="small" state="on" imageScaling="proportionallyDown" inset="2" id="LaA-9t-RD1">
+                                    <behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/>
+                                    <font key="font" metaFont="smallSystem"/>
+                                </buttonCell>
+                                <connections>
+                                    <action selector="moveLaunchArgumentDownAction:" target="-2" id="LaA-9t-RD2"/>
+                                    <binding destination="LaA-9t-A11" name="enabled" keyPath="canRemove" id="LaA-9t-RD3"/>
+                                </connections>
+                            </button>
                         </subviews>
                     </customView>
                     <button verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="LaA-9t-SC0">
@@ -3743,6 +3743,7 @@ DQ
                     </button>
                 </subviews>
             </view>
+            <point key="canvasLocation" x="139" y="588"/>
         </window>
     </objects>
     <resources>
