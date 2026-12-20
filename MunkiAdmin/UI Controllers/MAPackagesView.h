@@ -63,6 +63,13 @@
 
 - (void)batchExtractIcons;
 
+// After sidebar filter/sort changes, NSArrayController can drop selection and
+// leave the package inspector looking disabled. Re-select the first row when
+// the filtered list is non-empty but nothing is selected.
+- (void)ensurePackageListHasSelectionIfPossible;
+// Same check on the next run-loop turn (filterPredicate binding may rearrange later).
+- (void)scheduleEnsurePackageListHasSelectionIfPossible;
+
 // Batch edits on the selected packages, shared with the package inspector
 - (void)addSelectedPackagesToCategory:(CategoryMO *)category;
 - (void)createNewCategoryAndAddSelectedPackages;
