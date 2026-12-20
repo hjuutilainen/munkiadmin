@@ -42,6 +42,8 @@
 @implementation MAPackageScriptSlot
 @end
 
+static void *MAScriptEnabledObservationContext = &MAScriptEnabledObservationContext;
+
 NSString * const MAPackageEditorTabBasicInfo = @"basicInfo";
 NSString * const MAPackageEditorTabContents = @"contents";
 NSString * const MAPackageEditorTabRequirements = @"requirements";
@@ -700,7 +702,7 @@ NSString *stringObjectPboardType = @"stringObjectPboardType";
         [self addObserver:self
                forKeyPath:slot.enabledProperty
                   options:NSKeyValueObservingOptionNew | NSKeyValueObservingOptionOld
-                  context:NULL];
+                  context:MAScriptEnabledObservationContext];
     }
     self.observingScriptEnabledKeys = YES;
 }
@@ -959,9 +961,11 @@ NSString *stringObjectPboardType = @"stringObjectPboardType";
 
 - (void)observeValueForKeyPath:(NSString *)keyPath ofObject:(id)object change:(NSDictionary *)change context:(void *)context
 {
-    if (object != self) {
+    if (context != MAScriptEnabledObservationContext) {
+        [super observeValueForKeyPath:keyPath ofObject:object change:change context:context];
         return;
     }
+    // Unchecking a script stops its external editing session
     for (MAPackageScriptSlot *slot in self.scriptSlotsByKey.allValues) {
         if (![keyPath isEqualToString:slot.enabledProperty]) {
             continue;
@@ -1951,7 +1955,7 @@ NSString *stringObjectPboardType = @"stringObjectPboardType";
     [self stopAllExternalScriptSessions];
     if (self.observingScriptEnabledKeys) {
         for (MAPackageScriptSlot *slot in self.scriptSlotsByKey.allValues) {
-            [self removeObserver:self forKeyPath:slot.enabledProperty];
+            [self removeObserver:self forKeyPath:slot.enabledProperty context:MAScriptEnabledObservationContext];
         }
         self.observingScriptEnabledKeys = NO;
     }
