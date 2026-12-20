@@ -20,6 +20,10 @@ NS_ASSUME_NONNULL_BEGIN
 
 FOUNDATION_EXPORT NSErrorDomain const MAExternalScriptEditErrorDomain;
 
+/// User defaults key for the application path used to edit scripts. An empty
+/// value means the system default application for the script file type.
+FOUNDATION_EXPORT NSString * const MAExternalScriptEditorPathDefaultsKey;
+
 typedef NS_ERROR_ENUM(MAExternalScriptEditErrorDomain, MAExternalScriptEditErrorCode) {
     MAExternalScriptEditErrorWriteFailed = 1,
     MAExternalScriptEditErrorOpenFailed = 2,
@@ -35,6 +39,11 @@ typedef NS_ERROR_ENUM(MAExternalScriptEditErrorDomain, MAExternalScriptEditError
 @property (nonatomic, copy, readonly) NSURL *fileURL;
 @property (nonatomic, copy, readonly, nullable) NSString *editorDisplayName;
 @property (nonatomic, weak, nullable) id<MAExternalScriptEditSessionDelegate> delegate;
+
+/// Application name for menus, without the .app extension.
++ (NSString *)displayNameForApplicationURL:(NSURL *)appURL;
+/// Installed applications that can edit scripts, sorted by name.
++ (NSArray<NSURL *> *)installedEditorApplicationURLs;
 
 + (NSString *)sanitizePathComponent:(NSString *)component maxLength:(NSUInteger)maxLength;
 + (NSString *)filenameExtensionForScriptContents:(NSString *)contents

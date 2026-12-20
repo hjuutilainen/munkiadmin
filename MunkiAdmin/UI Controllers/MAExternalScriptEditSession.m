@@ -12,6 +12,7 @@
 #import "CocoaLumberjack.h"
 
 NSErrorDomain const MAExternalScriptEditErrorDomain = @"com.hjuutilainen.MunkiAdmin.ExternalScriptEdit";
+NSString * const MAExternalScriptEditorPathDefaultsKey = @"externalScriptEditorPath";
 
 static const NSUInteger kMAExternalScriptMaxImportBytes = 10 * 1024 * 1024;
 static const NSTimeInterval kMAExternalScriptDebounceSeconds = 0.20;
@@ -108,6 +109,110 @@ static const NSTimeInterval kMAExternalScriptDebounceSeconds = 0.20;
                      nil];
     });
     return bundleID.length > 0 && [executors containsObject:bundleID];
+}
+
+/*
+ Whether an application is a script editor, judging by its document types:
+ it has to be an editor for some kind of source code or script (by type or
+ file extension). Apps that only claim broad types such as plain text or
+ data (word processors, browsers, diff tools) are left out, and so are
+ terminals, which declare a "Shell" role.
+ */
++ (BOOL)applicationIsScriptEditor:(NSBundle *)bundle
+{
+    if ([self bundleIDIsExecutor:bundle.bundleIdentifier]) {
+        return NO;
+    }
+    NSSet *scriptExtensions = [NSSet setWithArray:@[@"sh", @"zsh", @"bash", @"py", @"pl", @"rb"]];
+    BOOL editsScripts = NO;
+    for (NSDictionary *documentType in [bundle objectForInfoDictionaryKey:@"CFBundleDocumentTypes"]) {
+        if (![documentType isKindOfClass:[NSDictionary class]]) {
+            continue;
+        }
+        NSString *role = documentType[@"CFBundleTypeRole"];
+        if ([role isEqualToString:@"Shell"]) {
+            return NO;
+        }
+        if (![role isEqualToString:@"Editor"] || editsScripts) {
+            continue;
+        }
+        for (NSString *identifier in documentType[@"LSItemContentTypes"]) {
+            UTType *type = [identifier isKindOfClass:[NSString class]] ? [UTType typeWithIdentifier:identifier] : nil;
+            if ([type conformsToType:UTTypeSourceCode] || [type conformsToType:UTTypeScript]) {
+                editsScripts = YES;
+                break;
+            }
+        }
+        for (NSString *extension in documentType[@"CFBundleTypeExtensions"]) {
+            if ([extension isKindOfClass:[NSString class]] && [scriptExtensions containsObject:extension.lowercaseString]) {
+                editsScripts = YES;
+                break;
+            }
+        }
+    }
+    return editsScripts;
+}
+
+/*
+ Only list apps installed in an Applications folder: Launch Services also
+ knows about copies on mounted disk images, in download caches and inside
+ other app bundles.
+ */
++ (BOOL)applicationIsInstalled:(NSURL *)appURL
+{
+    NSString *path = appURL.URLByStandardizingPath.path;
+    NSString *parent = [path stringByDeletingLastPathComponent];
+    if ([parent containsString:@".app/"] || [parent hasSuffix:@".app"]) {
+        return NO;
+    }
+    NSMutableArray *folders = [NSMutableArray array];
+    for (NSURL *url in [[NSFileManager defaultManager] URLsForDirectory:NSApplicationDirectory inDomains:NSAllDomainsMask]) {
+        [folders addObject:[url.path stringByAppendingString:@"/"]];
+    }
+    // Safari and other apps in the system cryptex
+    [folders addObject:@"/System/Volumes/Preboot/Cryptexes/App/System/Applications/"];
+    for (NSString *folder in folders) {
+        if ([path hasPrefix:folder]) {
+            return YES;
+        }
+    }
+    return NO;
+}
+
++ (NSString *)displayNameForApplicationURL:(NSURL *)appURL
+{
+    // displayNameAtPath: keeps ".app" if Finder is set to show all extensions
+    NSString *name = [[NSFileManager defaultManager] displayNameAtPath:appURL.path];
+    if ([name.pathExtension.lowercaseString isEqualToString:@"app"]) {
+        name = name.stringByDeletingPathExtension;
+    }
+    return name;
+}
+
++ (NSArray<NSURL *> *)installedEditorApplicationURLs
+{
+    NSWorkspace *workspace = [NSWorkspace sharedWorkspace];
+    NSMutableDictionary<NSString *, NSURL *> *editorsByBundleID = [NSMutableDictionary dictionary];
+    for (UTType *type in @[UTTypeShellScript, UTTypeScript, UTTypeSourceCode]) {
+        for (NSURL *appURL in [workspace URLsForApplicationsToOpenContentType:type]) {
+            NSBundle *bundle = [NSBundle bundleWithURL:appURL];
+            NSString *bundleID = bundle.bundleIdentifier;
+            if (bundleID.length == 0 || editorsByBundleID[bundleID]) {
+                continue;
+            }
+            if ([self applicationIsInstalled:appURL] && [self applicationIsScriptEditor:bundle]) {
+                editorsByBundleID[bundleID] = appURL;
+            }
+        }
+    }
+    // TextEdit only claims plain text but is always there
+    NSURL *textEditURL = [workspace URLForApplicationWithBundleIdentifier:@"com.apple.TextEdit"];
+    if (textEditURL && !editorsByBundleID[@"com.apple.TextEdit"]) {
+        editorsByBundleID[@"com.apple.TextEdit"] = textEditURL;
+    }
+    return [editorsByBundleID.allValues sortedArrayUsingComparator:^NSComparisonResult(NSURL *a, NSURL *b) {
+        return [[self displayNameForApplicationURL:a] localizedStandardCompare:[self displayNameForApplicationURL:b]];
+    }];
 }
 
 + (NSString *)filenameExtensionForScriptContents:(NSString *)contents

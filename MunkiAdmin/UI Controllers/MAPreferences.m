@@ -9,45 +9,128 @@
 #import "MAPreferences.h"
 #import "MACoreDataManager.h"
 #import "MAMunkiAdmin_AppDelegate.h"
+#import "MAExternalScriptEditSession.h"
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 
-static NSString * const MAExternalScriptEditorPathDefaultsKey = @"externalScriptEditorPath";
+typedef NS_ENUM(NSInteger, MAScriptEditorMenuItemTag) {
+    MAScriptEditorMenuItemTagApplication = 0,
+    MAScriptEditorMenuItemTagDefault = 1,
+    MAScriptEditorMenuItemTagOther = 2,
+};
 
 @implementation MAPreferences
 
-// Script editor controls live in MAPreferences.xib (Munki pane). Runtime
-// frame-shifting here previously fought switchViews' setContentView: and sank
-// the whole form / clipped Path to makepkginfo.
+#pragma mark - Script editor
 
-- (IBAction)chooseExternalScriptEditorAction:(id)sender
+- (NSMenuItem *)scriptEditorMenuItemWithTitle:(NSString *)title applicationURL:(NSURL *)appURL tag:(NSInteger)tag
+{
+    NSMenuItem *item = [[NSMenuItem alloc] initWithTitle:title action:NULL keyEquivalent:@""];
+    item.tag = tag;
+    item.representedObject = appURL.path;
+    if (appURL) {
+        NSImage *icon = [[NSWorkspace sharedWorkspace] iconForFile:appURL.path];
+        icon.size = NSMakeSize(16, 16);
+        item.image = icon;
+    }
+    return item;
+}
+
+/*
+ The popup lists the system default, the installed script editors and an
+ "Other…" item for choosing any application. A previously chosen app that
+ isn't in the list is added to it so that the selection stays visible.
+ */
+- (void)updateScriptEditorPopUpButton
+{
+    NSPopUpButton *popUp = self.scriptEditorPopUpButton;
+    if (!popUp) {
+        return;
+    }
+    NSFileManager *fileManager = [NSFileManager defaultManager];
+    NSString *currentPath = [[NSUserDefaults standardUserDefaults] stringForKey:MAExternalScriptEditorPathDefaultsKey];
+    if (currentPath.length > 0 && ![fileManager fileExistsAtPath:currentPath]) {
+        currentPath = nil; // the package editor falls back to the default too
+    }
+    
+    NSMenu *menu = [[NSMenu alloc] init];
+    // No app name here: the app depends on the script's file type (.sh, .zsh, .py...)
+    NSMenuItem *defaultItem = [self scriptEditorMenuItemWithTitle:NSLocalizedString(@"Automatic (by file type)", @"")
+                                                   applicationURL:nil
+                                                              tag:MAScriptEditorMenuItemTagDefault];
+    // A symbol rather than a document icon: document icons come from the app
+    // that owns the file type, which would suggest a single app again
+    defaultItem.image = [NSImage imageWithSystemSymbolName:@"doc.text" accessibilityDescription:nil];
+    [menu addItem:defaultItem];
+    [menu addItem:[NSMenuItem separatorItem]];
+    
+    NSMutableArray<NSURL *> *editors = [[MAExternalScriptEditSession installedEditorApplicationURLs] mutableCopy];
+    NSString *standardizedCurrentPath = currentPath.stringByStandardizingPath;
+    NSMenuItem *selectedItem = defaultItem;
+    BOOL currentListed = NO;
+    for (NSURL *url in editors) {
+        if ([url.path.stringByStandardizingPath isEqualToString:standardizedCurrentPath]) {
+            currentListed = YES;
+        }
+    }
+    if (currentPath.length > 0 && !currentListed) {
+        [editors addObject:[NSURL fileURLWithPath:currentPath]];
+        [editors sortUsingComparator:^NSComparisonResult(NSURL *a, NSURL *b) {
+            return [[MAExternalScriptEditSession displayNameForApplicationURL:a] localizedStandardCompare:[MAExternalScriptEditSession displayNameForApplicationURL:b]];
+        }];
+    }
+    for (NSURL *url in editors) {
+        NSMenuItem *item = [self scriptEditorMenuItemWithTitle:[MAExternalScriptEditSession displayNameForApplicationURL:url]
+                                                applicationURL:url
+                                                           tag:MAScriptEditorMenuItemTagApplication];
+        [menu addItem:item];
+        if (currentPath.length > 0 && [url.path.stringByStandardizingPath isEqualToString:standardizedCurrentPath]) {
+            selectedItem = item;
+        }
+    }
+    
+    [menu addItem:[NSMenuItem separatorItem]];
+    [menu addItem:[self scriptEditorMenuItemWithTitle:NSLocalizedString(@"Other…", @"")
+                                       applicationURL:nil
+                                                  tag:MAScriptEditorMenuItemTagOther]];
+    popUp.menu = menu;
+    [popUp selectItem:selectedItem];
+}
+
+- (void)chooseOtherScriptEditor
 {
     NSOpenPanel *panel = [NSOpenPanel openPanel];
     panel.canChooseFiles = YES;
     panel.canChooseDirectories = NO;
     panel.allowsMultipleSelection = NO;
-    panel.allowedContentTypes = @[UTTypeApplication];
+    panel.allowedContentTypes = @[UTTypeApplicationBundle];
     panel.directoryURL = [NSURL fileURLWithPath:@"/Applications" isDirectory:YES];
     panel.message = NSLocalizedString(@"Choose the application used to edit pkginfo scripts.", @"");
     panel.prompt = NSLocalizedString(@"Choose", @"");
     
-    NSString *current = [[NSUserDefaults standardUserDefaults] stringForKey:MAExternalScriptEditorPathDefaultsKey];
-    if (current.length && [[NSFileManager defaultManager] fileExistsAtPath:current]) {
-        panel.directoryURL = [[NSURL fileURLWithPath:current] URLByDeletingLastPathComponent];
-    }
-    
-    if ([panel runModal] != NSModalResponseOK) {
-        return;
-    }
-    NSURL *url = panel.URLs.firstObject;
-    if (!url) {
-        return;
-    }
-    [[NSUserDefaults standardUserDefaults] setObject:url.path forKey:MAExternalScriptEditorPathDefaultsKey];
+    [panel beginSheetModalForWindow:self.preferencesWindow completionHandler:^(NSModalResponse result) {
+        NSURL *url = panel.URLs.firstObject;
+        if (result == NSModalResponseOK && url) {
+            [[NSUserDefaults standardUserDefaults] setObject:url.path forKey:MAExternalScriptEditorPathDefaultsKey];
+        }
+        // Rebuild either way: this also puts back the previous selection on cancel
+        [self updateScriptEditorPopUpButton];
+    }];
 }
 
-- (IBAction)clearExternalScriptEditorAction:(id)sender
+- (IBAction)scriptEditorPopUpAction:(id)sender
 {
-    [[NSUserDefaults standardUserDefaults] setObject:@"" forKey:MAExternalScriptEditorPathDefaultsKey];
+    NSMenuItem *item = self.scriptEditorPopUpButton.selectedItem;
+    switch (item.tag) {
+        case MAScriptEditorMenuItemTagOther:
+            [self chooseOtherScriptEditor];
+            break;
+        case MAScriptEditorMenuItemTagApplication:
+            [[NSUserDefaults standardUserDefaults] setObject:item.representedObject forKey:MAExternalScriptEditorPathDefaultsKey];
+            break;
+        default:
+            [[NSUserDefaults standardUserDefaults] setObject:@"" forKey:MAExternalScriptEditorPathDefaultsKey];
+            break;
+    }
 }
 
 - (void)awakeFromNib
@@ -175,6 +258,11 @@ static NSString * const MAExternalScriptEditorPathDefaultsKey = @"externalScript
         preferencesView = self.munkiView;
     }
 	
+    if (preferencesView == self.munkiView) {
+        // Pick up editors installed or removed while the window was closed
+        [self updateScriptEditorPopUpButton];
+    }
+    
     NSView *tempView = [[NSView alloc] initWithFrame:[[self.preferencesWindow contentView] frame]];
     [self.preferencesWindow setContentView:tempView];
     

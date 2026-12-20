@@ -23,7 +23,6 @@
 #import "MATableBox.h"
 #import "CocoaLumberjack.h"
 
-NSString * const MAExternalScriptEditorPathDefaultsKey = @"externalScriptEditorPath";
 
 @interface MAPackageScriptSlot : NSObject
 @property (copy) NSString *pkginfoKey;
