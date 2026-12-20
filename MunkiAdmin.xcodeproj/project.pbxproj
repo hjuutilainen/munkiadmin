@@ -182,6 +182,7 @@
 		FEDAA474144D50B1005C8B6F /* MAManifestDetailView.xib in Resources */ = {isa = PBXBuildFile; fileRef = FEDAA472144D50B1005C8B6F /* MAManifestDetailView.xib */; };
 		FEEBE375145FC5750004791A /* MARelationshipScanner.m in Sources */ = {isa = PBXBuildFile; fileRef = FEEBE374145FC5750004791A /* MARelationshipScanner.m */; };
 		FEED6894149F3A44006ABA1E /* MAAdvancedPackageEditor.m in Sources */ = {isa = PBXBuildFile; fileRef = FEED6893149F3A44006ABA1E /* MAAdvancedPackageEditor.m */; };
+		A1E75C01ED175E5500010001 /* MAExternalScriptEditSession.m in Sources */ = {isa = PBXBuildFile; fileRef = A1E75C01ED175E5500010003 /* MAExternalScriptEditSession.m */; };
 		FEED6897149F3A7E006ABA1E /* MAAdvancedPackageEditor.xib in Resources */ = {isa = PBXBuildFile; fileRef = FEED6896149F3A7E006ABA1E /* MAAdvancedPackageEditor.xib */; };
 		FEF434E014FCAF9E005AFF2F /* MAFileSizeFormatter.m in Sources */ = {isa = PBXBuildFile; fileRef = FEF434DF14FCAF9E005AFF2F /* MAFileSizeFormatter.m */; };
 		A1B2C3D4E5F6071829307003 /* MASortDescriptorsTransformer.m in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6071829307002 /* MASortDescriptorsTransformer.m */; };
@@ -496,6 +497,8 @@
 		FEEBE374145FC5750004791A /* MARelationshipScanner.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = MARelationshipScanner.m; sourceTree = "<group>"; };
 		FEED6892149F3A44006ABA1E /* MAAdvancedPackageEditor.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = MAAdvancedPackageEditor.h; sourceTree = "<group>"; };
 		FEED6893149F3A44006ABA1E /* MAAdvancedPackageEditor.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = MAAdvancedPackageEditor.m; sourceTree = "<group>"; };
+		A1E75C01ED175E5500010002 /* MAExternalScriptEditSession.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = MAExternalScriptEditSession.h; sourceTree = "<group>"; };
+		A1E75C01ED175E5500010003 /* MAExternalScriptEditSession.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = MAExternalScriptEditSession.m; sourceTree = "<group>"; };
 		FEED6896149F3A7E006ABA1E /* MAAdvancedPackageEditor.xib */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.xib; path = MAAdvancedPackageEditor.xib; sourceTree = "<group>"; };
 		FEF434DE14FCAF9E005AFF2F /* MAFileSizeFormatter.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = MAFileSizeFormatter.h; path = MunkiAdmin/MAFileSizeFormatter.h; sourceTree = "<group>"; };
 		FEF434DF14FCAF9E005AFF2F /* MAFileSizeFormatter.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = MAFileSizeFormatter.m; path = MunkiAdmin/MAFileSizeFormatter.m; sourceTree = "<group>"; };
@@ -884,6 +887,8 @@
 				FEED6892149F3A44006ABA1E /* MAAdvancedPackageEditor.h */,
 				FEED6893149F3A44006ABA1E /* MAAdvancedPackageEditor.m */,
 				FEED6896149F3A7E006ABA1E /* MAAdvancedPackageEditor.xib */,
+				A1E75C01ED175E5500010002 /* MAExternalScriptEditSession.h */,
+				A1E75C01ED175E5500010003 /* MAExternalScriptEditSession.m */,
 				F55F76461A822A44009356F4 /* MAIconBatchExtractor.h */,
 				F55F76471A822A44009356F4 /* MAIconBatchExtractor.m */,
 				F55F76481A822A44009356F4 /* MAIconBatchExtractor.xib */,
@@ -1212,6 +1217,7 @@
 				FEEBE375145FC5750004791A /* MARelationshipScanner.m in Sources */,
 				F593259F191794050079398B /* InstallerTypeSourceListItemMO.m in Sources */,
 				FEED6894149F3A44006ABA1E /* MAAdvancedPackageEditor.m in Sources */,
+				A1E75C01ED175E5500010001 /* MAExternalScriptEditSession.m in Sources */,
 				FE679A4D14E1110F0047A9EE /* _ConditionalItemMO.m in Sources */,
 				FE679A4E14E1110F0047A9EE /* ConditionalItemMO.m in Sources */,
 				FEAC7C1F14E3F65B00487016 /* MAPredicateEditor.m in Sources */,

@@ -19,8 +19,23 @@
 #import "MAArchitecturesChecklist.h"
 #import "MACatalogsChecklist.h"
 #import "MAChecklistBox.h"
+#import "MAExternalScriptEditSession.h"
 #import "MATableBox.h"
 #import "CocoaLumberjack.h"
+
+NSString * const MAExternalScriptEditorPathDefaultsKey = @"externalScriptEditorPath";
+
+@interface MAPackageScriptSlot : NSObject
+@property (copy) NSString *pkginfoKey;
+@property (copy) NSString *tempProperty;
+@property (copy) NSString *enabledProperty;
+@property (strong) NSArray<NSTextView *> *textViews;
+@property (strong) NSMutableArray<NSTextField *> *statusFields;
+@property (strong) NSMutableArray<NSButton *> *editButtons;
+@end
+
+@implementation MAPackageScriptSlot
+@end
 
 NSString * const MAPackageEditorTabBasicInfo = @"basicInfo";
 NSString * const MAPackageEditorTabContents = @"contents";
@@ -36,11 +51,14 @@ DDLogLevel ddLogLevel;
 
 #define kMinSplitViewWidth      300.0f
 
-@interface MAAdvancedPackageEditor ()
+@interface MAAdvancedPackageEditor () <MAExternalScriptEditSessionDelegate>
 // Catalogs and supported architectures as checkboxes, shared with the
 // package inspector
 @property (strong) MACatalogsChecklist *catalogsChecklist;
 @property (strong) MAArchitecturesChecklist *architecturesChecklist;
+@property (strong) NSMutableDictionary<NSString *, MAExternalScriptEditSession *> *externalScriptSessions;
+@property (strong) NSMutableDictionary<NSString *, MAPackageScriptSlot *> *scriptSlotsByKey;
+@property (assign) BOOL observingScriptEnabledKeys;
 @property (strong) NSPopover *blockingApplicationsHelpPopover;
 @end
 
@@ -532,8 +550,388 @@ NSString *stringObjectPboardType = @"stringObjectPboardType";
 }
 
 
+#pragma mark - External script editor
+
+- (NSURL *)preferredExternalScriptEditorURL
+{
+    NSString *path = [[NSUserDefaults standardUserDefaults] stringForKey:MAExternalScriptEditorPathDefaultsKey];
+    if (path.length == 0) {
+        return nil;
+    }
+    if (![[NSFileManager defaultManager] fileExistsAtPath:path]) {
+        return nil;
+    }
+    return [NSURL fileURLWithPath:path isDirectory:YES];
+}
+
+- (MAPackageScriptSlot *)makeSlotWithKey:(NSString *)key
+                            tempProperty:(NSString *)tempProperty
+                        enabledProperty:(NSString *)enabledProperty
+                              textViews:(NSArray<NSTextView *> *)textViews
+{
+    MAPackageScriptSlot *slot = [[MAPackageScriptSlot alloc] init];
+    slot.pkginfoKey = key;
+    slot.tempProperty = tempProperty;
+    slot.enabledProperty = enabledProperty;
+    slot.textViews = textViews;
+    slot.statusFields = [NSMutableArray array];
+    slot.editButtons = [NSMutableArray array];
+    return slot;
+}
+
+- (void)installExternalEditorChromeForSlot:(MAPackageScriptSlot *)slot onTextView:(NSTextView *)textView
+{
+    NSView *scrollView = textView.enclosingScrollView;
+    NSView *host = scrollView.superview;
+    if (!host) {
+        return;
+    }
+    
+    NSButton *button = [[NSButton alloc] initWithFrame:NSMakeRect(0, 0, 184, 21)];
+    button.translatesAutoresizingMaskIntoConstraints = YES;
+    button.bezelStyle = NSBezelStyleRounded;
+    button.controlSize = NSControlSizeSmall;
+    button.title = NSLocalizedString(@"Edit in External Editor", @"");
+    button.identifier = slot.pkginfoKey;
+    button.target = self;
+    button.action = @selector(editScriptInExternalEditorAction:);
+    button.autoresizingMask = NSViewMinXMargin | NSViewMinYMargin;
+    
+    NSTextField *status = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 0, 200, 16)];
+    status.translatesAutoresizingMaskIntoConstraints = YES;
+    status.editable = NO;
+    status.bordered = NO;
+    status.drawsBackground = NO;
+    status.font = [NSFont systemFontOfSize:[NSFont smallSystemFontSize]];
+    status.textColor = [NSColor secondaryLabelColor];
+    status.alignment = NSTextAlignmentRight;
+    status.lineBreakMode = NSLineBreakByTruncatingMiddle;
+    status.stringValue = @"";
+    status.autoresizingMask = NSViewWidthSizable | NSViewMinYMargin;
+    
+    NSRect hostBounds = host.bounds;
+    NSRect scrollFrame = scrollView.frame;
+    // Shrink scroll view slightly so chrome fits above it without overlapping.
+    // Make room for the button row (~25pt) without overlapping the text view.
+    if (NSHeight(scrollFrame) > 50) {
+        scrollFrame.size.height -= 26.0;
+        scrollView.frame = scrollFrame;
+    }
+    
+    CGFloat buttonWidth = 184.0;
+    CGFloat buttonHeight = 21.0;
+    CGFloat topY = NSMaxY(scrollFrame) + 4.0;
+    if (topY + buttonHeight > NSHeight(hostBounds) - 2.0) {
+        topY = NSHeight(hostBounds) - buttonHeight - 4.0;
+    }
+    button.frame = NSMakeRect(NSWidth(hostBounds) - buttonWidth - 16.0, topY, buttonWidth, buttonHeight);
+    
+    CGFloat statusRight = NSMinX(button.frame) - 8.0;
+    CGFloat statusLeft = 140.0;
+    if (statusRight - statusLeft < 40.0) {
+        statusLeft = MAX(20.0, statusRight - 120.0);
+    }
+    status.frame = NSMakeRect(statusLeft, topY + 2.0, MAX(40.0, statusRight - statusLeft), 16.0);
+    
+    [host addSubview:status];
+    [host addSubview:button];
+    [slot.statusFields addObject:status];
+    [slot.editButtons addObject:button];
+}
+
+- (void)buildScriptSlotsAndChrome
+{
+    self.scriptSlotsByKey = [NSMutableDictionary dictionary];
+    self.externalScriptSessions = [NSMutableDictionary dictionary];
+    
+    NSArray *defs = @[
+        @[@"preinstall_script", @"temp_preinstall_script", @"temp_preinstall_script_enabled", @[self.preinstallScriptTextView]],
+        @[@"postinstall_script", @"temp_postinstall_script", @"temp_postinstall_script_enabled", @[self.postinstallScriptTextView]],
+        @[@"preuninstall_script", @"temp_preuninstall_script", @"temp_preuninstall_script_enabled", @[self.preuninstallScriptTextView]],
+        @[@"postuninstall_script", @"temp_postuninstall_script", @"temp_postuninstall_script_enabled", @[self.postuninstallScriptTextView]],
+        @[@"uninstall_script", @"temp_uninstall_script", @"temp_uninstall_script_enabled",
+          @[self.uninstallScriptTextView, self.uninstallScriptTextViewInMainTabView]],
+        @[@"installcheck_script", @"temp_installcheck_script", @"temp_installcheck_script_enabled", @[self.installCheckScriptTextView]],
+        @[@"uninstallcheck_script", @"temp_uninstallcheck_script", @"temp_uninstallcheck_script_enabled", @[self.uninstallCheckScriptTextView]],
+        @[@"version_script", @"temp_version_script", @"temp_version_script_enabled", @[self.versionScriptTextView]],
+        @[@"blocking_applications_quit_script", @"temp_blocking_applications_quit_script",
+          @"temp_blocking_applications_quit_script_enabled", @[self.blockingApplicationsQuitScriptTextView]],
+    ];
+    
+    for (NSArray *def in defs) {
+        MAPackageScriptSlot *slot = [self makeSlotWithKey:def[0]
+                                             tempProperty:def[1]
+                                          enabledProperty:def[2]
+                                                textViews:def[3]];
+        self.scriptSlotsByKey[slot.pkginfoKey] = slot;
+        for (NSTextView *tv in slot.textViews) {
+            if (tv) {
+                [self installExternalEditorChromeForSlot:slot onTextView:tv];
+            }
+        }
+    }
+    
+    for (MAPackageScriptSlot *slot in self.scriptSlotsByKey.allValues) {
+        [self addObserver:self
+               forKeyPath:slot.enabledProperty
+                  options:NSKeyValueObservingOptionNew | NSKeyValueObservingOptionOld
+                  context:NULL];
+    }
+    self.observingScriptEnabledKeys = YES;
+}
+
+- (MAPackageScriptSlot *)slotForSession:(MAExternalScriptEditSession *)session
+{
+    return self.scriptSlotsByKey[session.scriptKey];
+}
+
+- (void)setStatus:(NSString *)status forSlot:(MAPackageScriptSlot *)slot
+{
+    for (NSTextField *field in slot.statusFields) {
+        field.stringValue = status ?: @"";
+    }
+}
+
+- (void)lockTextViewsForSlot:(MAPackageScriptSlot *)slot
+{
+    for (NSTextView *tv in slot.textViews) {
+        if (!tv) {
+            continue;
+        }
+        if (self.window.firstResponder == tv ||
+            ([self.window.firstResponder isKindOfClass:[NSTextView class]] &&
+             [(NSTextView *)self.window.firstResponder delegate] == (id)tv)) {
+            [self.window makeFirstResponder:self.window];
+        }
+        [tv unbind:NSEditableBinding];
+        tv.editable = NO;
+        tv.selectable = YES;
+    }
+}
+
+- (void)unlockTextViewsForSlot:(MAPackageScriptSlot *)slot
+{
+    for (NSTextView *tv in slot.textViews) {
+        if (!tv) {
+            continue;
+        }
+        [tv bind:NSEditableBinding
+        toObject:self
+     withKeyPath:slot.enabledProperty
+         options:nil];
+    }
+}
+
+- (void)applyExternalScriptContents:(NSString *)contents forKey:(NSString *)key
+{
+    MAPackageScriptSlot *slot = self.scriptSlotsByKey[key];
+    if (!slot || !contents) {
+        return;
+    }
+    [self setValue:contents forKey:slot.tempProperty];
+}
+
+- (void)stopExternalScriptSessionForKey:(NSString *)key flush:(BOOL)flush
+{
+    MAExternalScriptEditSession *session = self.externalScriptSessions[key];
+    if (!session) {
+        return;
+    }
+    if (flush) {
+        NSString *contents = [session readContentsNow];
+        [self applyExternalScriptContents:contents forKey:key];
+    }
+    MAPackageScriptSlot *slot = self.scriptSlotsByKey[key];
+    [session invalidate];
+    [self.externalScriptSessions removeObjectForKey:key];
+    if (slot) {
+        [self unlockTextViewsForSlot:slot];
+        [self setStatus:@"" forSlot:slot];
+    }
+}
+
+- (void)stopAllExternalScriptSessions
+{
+    NSArray *keys = [self.externalScriptSessions.allKeys copy];
+    for (NSString *key in keys) {
+        [self stopExternalScriptSessionForKey:key flush:NO];
+    }
+}
+
+- (void)flushExternalScriptSessionsToTempProperties
+{
+    for (MAExternalScriptEditSession *session in self.externalScriptSessions.allValues) {
+        NSString *contents = [session readContentsNow];
+        [self applyExternalScriptContents:contents forKey:session.scriptKey];
+    }
+}
+
+- (BOOL)confirmProceedWithActiveExternalScriptSessions
+{
+    if (self.externalScriptSessions.count == 0) {
+        return YES;
+    }
+    [self flushExternalScriptSessionsToTempProperties];
+    NSAlert *alert = [[NSAlert alloc] init];
+    alert.messageText = NSLocalizedString(@"Scripts are open in an external editor", @"");
+    alert.informativeText = NSLocalizedString(@"Unsaved buffers in the external editor are not included. Only what has already been saved to disk will be kept.", @"");
+    [alert addButtonWithTitle:NSLocalizedString(@"Continue", @"")];
+    [alert addButtonWithTitle:NSLocalizedString(@"Go Back", @"")];
+    return ([alert runModal] == NSAlertFirstButtonReturn);
+}
+
+- (void)editScriptInExternalEditorAction:(id)sender
+{
+    NSString *key = nil;
+    if ([sender respondsToSelector:@selector(identifier)]) {
+        key = [sender identifier];
+    }
+    MAPackageScriptSlot *slot = key.length ? self.scriptSlotsByKey[key] : nil;
+    if (!slot) {
+        DDLogError(@"editScriptInExternalEditorAction: unknown script key %@", key);
+        return;
+    }
+    
+    NSURL *preferredEditor = [self preferredExternalScriptEditorURL];
+    
+    MAExternalScriptEditSession *existing = self.externalScriptSessions[slot.pkginfoKey];
+    if (existing) {
+        if ([[NSFileManager defaultManager] fileExistsAtPath:existing.fileURL.path]) {
+            [existing reopenInEditorWithApplicationURL:preferredEditor];
+            NSString *name = existing.editorDisplayName ?: NSLocalizedString(@"external editor", @"");
+            [self setStatus:[NSString stringWithFormat:NSLocalizedString(@"Open in %@", @""), name] forSlot:slot];
+            return;
+        }
+        [self stopExternalScriptSessionForKey:slot.pkginfoKey flush:NO];
+    }
+    
+    [self endEditingInWindow];
+    
+    if (![[self valueForKey:slot.enabledProperty] boolValue]) {
+        [self setValue:@YES forKey:slot.enabledProperty];
+    }
+    
+    NSString *body = [self valueForKey:slot.tempProperty] ?: @"";
+    if ([[body stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]] length] == 0) {
+        body = @"#!/bin/bash\n";
+        [self setValue:body forKey:slot.tempProperty];
+    }
+    
+    NSError *createError = nil;
+    NSString *uniqueToken = self.pkginfoToEdit.relativePath.length
+        ? self.pkginfoToEdit.relativePath
+        : [[self.pkginfoToEdit.objectID URIRepresentation] absoluteString];
+    MAExternalScriptEditSession *session =
+        [[MAExternalScriptEditSession alloc] initWithScriptKey:slot.pkginfoKey
+                                                      contents:body
+                                                   packageName:self.pkginfoToEdit.munki_name
+                                                packageVersion:self.pkginfoToEdit.munki_version
+                                                   uniqueToken:uniqueToken
+                                       preferredApplicationURL:preferredEditor
+                                                         error:&createError];
+    if (!session) {
+        NSAlert *alert = [[NSAlert alloc] init];
+        alert.messageText = NSLocalizedString(@"Could not create a temporary file for the script.", @"");
+        if (createError.localizedDescription.length) {
+            alert.informativeText = createError.localizedDescription;
+        }
+        [alert runModal];
+        return;
+    }
+    
+    session.delegate = self;
+    self.externalScriptSessions[slot.pkginfoKey] = session;
+    [self lockTextViewsForSlot:slot];
+    
+    NSError *openError = nil;
+    if (![session startWatchingAndOpenEditorWithApplicationURL:preferredEditor error:&openError]) {
+        [self.externalScriptSessions removeObjectForKey:slot.pkginfoKey];
+        [session invalidate];
+        [self unlockTextViewsForSlot:slot];
+        NSAlert *alert = [[NSAlert alloc] init];
+        alert.messageText = NSLocalizedString(@"Could not open the script in an external editor. Check that a default application is assigned for this file type.", @"");
+        if (openError.localizedDescription.length) {
+            alert.informativeText = openError.localizedDescription;
+        }
+        [alert runModal];
+        return;
+    }
+    
+    NSString *name = session.editorDisplayName ?: NSLocalizedString(@"external editor", @"");
+    [self setStatus:[NSString stringWithFormat:NSLocalizedString(@"Open in %@", @""), name] forSlot:slot];
+}
+
+- (void)externalScriptEditSession:(MAExternalScriptEditSession *)session didReadFileContents:(NSString *)contents
+{
+    MAPackageScriptSlot *slot = [self slotForSession:session];
+    if (!slot) {
+        return;
+    }
+    [self setValue:contents forKey:slot.tempProperty];
+    NSString *name = session.editorDisplayName ?: NSLocalizedString(@"external editor", @"");
+    [self setStatus:[NSString stringWithFormat:NSLocalizedString(@"Open in %@", @""), name] forSlot:slot];
+}
+
+- (void)externalScriptEditSessionFileWasDeleted:(MAExternalScriptEditSession *)session
+{
+    NSString *key = session.scriptKey;
+    MAPackageScriptSlot *slot = self.scriptSlotsByKey[key];
+    [session invalidate];
+    [self.externalScriptSessions removeObjectForKey:key];
+    if (slot) {
+        [self unlockTextViewsForSlot:slot];
+        [self setStatus:NSLocalizedString(@"External file was deleted. In-app text was not changed.", @"") forSlot:slot];
+    }
+}
+
+- (void)externalScriptEditSession:(MAExternalScriptEditSession *)session didFailToOpenWithError:(NSError *)error
+{
+    NSString *key = session.scriptKey;
+    MAPackageScriptSlot *slot = self.scriptSlotsByKey[key];
+    [self.externalScriptSessions removeObjectForKey:key];
+    [session invalidate];
+    if (slot) {
+        [self unlockTextViewsForSlot:slot];
+        [self setStatus:@"" forSlot:slot];
+    }
+    NSAlert *alert = [[NSAlert alloc] init];
+    alert.messageText = NSLocalizedString(@"Could not open the script in an external editor. Check that a default application is assigned for this file type.", @"");
+    if (error.localizedDescription.length) {
+        alert.informativeText = error.localizedDescription;
+    }
+    [alert runModal];
+}
+
+- (void)externalScriptEditSession:(MAExternalScriptEditSession *)session didFailToReadWithError:(NSError *)error
+{
+    MAPackageScriptSlot *slot = [self slotForSession:session];
+    if (slot) {
+        [self setStatus:error.localizedDescription ?: NSLocalizedString(@"Could not read the external script file.", @"") forSlot:slot];
+    }
+}
+
+- (void)observeValueForKeyPath:(NSString *)keyPath ofObject:(id)object change:(NSDictionary *)change context:(void *)context
+{
+    if (object != self) {
+        return;
+    }
+    for (MAPackageScriptSlot *slot in self.scriptSlotsByKey.allValues) {
+        if (![keyPath isEqualToString:slot.enabledProperty]) {
+            continue;
+        }
+        BOOL oldValue = [change[NSKeyValueChangeOldKey] boolValue];
+        BOOL newValue = [change[NSKeyValueChangeNewKey] boolValue];
+        if (oldValue && !newValue && self.externalScriptSessions[slot.pkginfoKey]) {
+            [self stopExternalScriptSessionForKey:slot.pkginfoKey flush:NO];
+        }
+        return;
+    }
+}
+
 - (void)commitChangesToCurrentPackage
 {
+    [self flushExternalScriptSessionsToTempProperties];
+    
     /*
      Empty list of blocking applications. Either key can be the empty one:
      keep the key(s) that were empty when the pkginfo was read, and use an
@@ -714,9 +1112,13 @@ NSString *stringObjectPboardType = @"stringObjectPboardType";
 {
     DDLogVerbose(@"%@", NSStringFromSelector(_cmd));
     
-    [self endEditingInWindow];
+    if (![self confirmProceedWithActiveExternalScriptSessions]) {
+        return;
+    }
     
+    [self endEditingInWindow];
     [self commitChangesToCurrentPackage];
+    [self stopAllExternalScriptSessions];
     
     [[self window] orderOut:sender];
     [NSApp stopModal];
@@ -729,6 +1131,7 @@ NSString *stringObjectPboardType = @"stringObjectPboardType";
 - (void)cancelAction:(id)sender
 {
     [self endEditingInWindow];
+    [self stopAllExternalScriptSessions];
     
     [[self window] orderOut:sender];
     [NSApp stopModal];
@@ -1170,7 +1573,8 @@ NSString *stringObjectPboardType = @"stringObjectPboardType";
     [self.blockingApplicationsQuitScriptTextView setTextColor:[NSColor controlTextColor]];
     self.blockingApplicationsQuitScriptTextView.automaticQuoteSubstitutionEnabled = NO;
     self.blockingApplicationsQuitScriptTextView.automaticDashSubstitutionEnabled = NO;
-
+    
+    [self buildScriptSlotsAndChrome];
 
     pkginfoSelector = [[MASelectPkginfoItemsWindow alloc] initWithWindowNibName:@"MASelectPkginfoItemsWindow"];
     
@@ -1309,6 +1713,8 @@ NSString *stringObjectPboardType = @"stringObjectPboardType";
 
 - (void)setDefaultValuesFromPackage:(PackageMO *)aPackage
 {
+    [self stopAllExternalScriptSessions];
+    
     // Mark the package as edited
     aPackage.hasUnstagedChangesValue = YES;
     
@@ -1492,5 +1898,16 @@ NSString *stringObjectPboardType = @"stringObjectPboardType";
     
 }
 */
+
+- (void)dealloc
+{
+    [self stopAllExternalScriptSessions];
+    if (self.observingScriptEnabledKeys) {
+        for (MAPackageScriptSlot *slot in self.scriptSlotsByKey.allValues) {
+            [self removeObserver:self forKeyPath:slot.enabledProperty];
+        }
+        self.observingScriptEnabledKeys = NO;
+    }
+}
 
 @end

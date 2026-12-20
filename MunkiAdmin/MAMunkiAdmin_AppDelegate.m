@@ -2133,6 +2133,10 @@ DDLogLevel ddLogLevel;
 {
     DDLogVerbose(@"%@", NSStringFromSelector(_cmd));
     
+    if (![advancedPackageEditor confirmProceedWithActiveExternalScriptSessions]) {
+        return;
+    }
+    
     // Commit any changes
     [advancedPackageEditor endEditingInWindow];
     [advancedPackageEditor commitChangesToCurrentPackage];
@@ -2152,6 +2156,10 @@ DDLogLevel ddLogLevel;
 - (IBAction)selectPreviousPackageForEditing:(id)sender
 {
     DDLogVerbose(@"%@", NSStringFromSelector(_cmd));
+    
+    if (![advancedPackageEditor confirmProceedWithActiveExternalScriptSessions]) {
+        return;
+    }
     
     // Commit any changes
     [advancedPackageEditor endEditingInWindow];
@@ -3330,7 +3338,10 @@ DDLogLevel ddLogLevel;
             reply = NSTerminateNow;
         }
     }
+    // Only tear down external script temps when we are actually quitting —
+    // Cancel on the unstaged alert must leave live sessions alone.
     if (reply == NSTerminateNow) {
+        [advancedPackageEditor stopAllExternalScriptSessions];
         DDLogError(@"Terminating MunkiAdmin version %@", [[NSBundle mainBundle] objectForInfoDictionaryKey:@"CFBundleShortVersionString"]);
     }
     return reply;
