@@ -2715,7 +2715,17 @@ static dispatch_queue_t serialQueue;
 {
     NSURL *catalogsURL = [(MAMunkiAdmin_AppDelegate *)[NSApp delegate] catalogsURL];
     NSFileManager *fileManager = [NSFileManager defaultManager];
-    for (CatalogMO *catalog in [self pendingNewCatalogs]) {
+    NSSet *pendingCatalogs = [self pendingNewCatalogs];
+    // The catalogs directory is optional when opening a repository
+    if (pendingCatalogs.count > 0 && ![fileManager fileExistsAtPath:catalogsURL.path]) {
+        NSError *createError = nil;
+        if ([fileManager createDirectoryAtURL:catalogsURL withIntermediateDirectories:YES attributes:nil error:&createError]) {
+            DDLogInfo(@"Created catalogs directory %@", catalogsURL.path);
+        } else {
+            DDLogError(@"Failed to create catalogs directory %@: %@", catalogsURL.path, createError.localizedDescription);
+        }
+    }
+    for (CatalogMO *catalog in pendingCatalogs) {
         NSURL *catalogURL = [catalogsURL URLByAppendingPathComponent:catalog.title];
         if ([fileManager fileExistsAtPath:catalogURL.path]) continue;
         if ([fileManager createFileAtPath:catalogURL.path contents:nil attributes:nil]) {
