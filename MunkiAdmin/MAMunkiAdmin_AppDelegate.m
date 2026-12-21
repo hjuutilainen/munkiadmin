@@ -822,8 +822,12 @@ DDLogLevel ddLogLevel;
 	self.queueIsRunning = NO;
 	[self.progressIndicator setUsesThreadedAnimation:YES];
 		
-	// Define default repository contents
-    self.defaultRepoContents = @[@"catalogs", @"manifests", @"pkgsinfo"];
+	/*
+	 Subdirectories a repository must have to be opened. Everything else
+	 (catalogs, pkgs, icons) is optional: catalogs may be built elsewhere,
+	 for example in a CI pipeline, and makecatalogs creates the directory.
+	 */
+    self.defaultRepoContents = @[@"manifests", @"pkgsinfo"];
 	
 	// Set sort descriptors for array controllers
     NSSortDescriptor *sortManifestsByTitle = [NSSortDescriptor sortDescriptorWithKey:@"parentManifest.title" ascending:YES selector:@selector(localizedStandardCompare:)];
@@ -2848,7 +2852,7 @@ DDLogLevel ddLogLevel;
 		NSAlert *alert = [[NSAlert alloc] init];
 		[alert addButtonWithTitle:NSLocalizedString(@"OK", @"")];
 		alert.messageText = NSLocalizedString(@"Invalid repository", @"");
-		alert.informativeText = NSLocalizedString(@"Munki repositories usually contain subdirectories for catalogs, manifests and pkginfo files.", @"");
+		alert.informativeText = [NSString stringWithFormat:NSLocalizedString(@"Munki repositories contain manifests and pkgsinfo subdirectories. This one is missing: %@.", @""), [missingRepoContents componentsJoinedByString:@", "]];
 		alert.alertStyle = NSAlertStyleInformational;
 		alert.showsSuppressionButton = NO;
 		[alert runModal];
@@ -2989,11 +2993,17 @@ DDLogLevel ddLogLevel;
 	NSFileManager *fm = [NSFileManager defaultManager];
 	NSManagedObjectContext *moc = [self managedObjectContext];
 	NSEntityDescription *entityDescription = [NSEntityDescription entityForName:@"Catalog" inManagedObjectContext:moc];
-	
-	NSDirectoryEnumerator *catalogsDirEnum = [fm enumeratorAtURL:self.catalogsURL includingPropertiesForKeys:keysToget options:(NSDirectoryEnumerationSkipsPackageDescendants | NSDirectoryEnumerationSkipsHiddenFiles) errorHandler:^BOOL(NSURL *url, NSError *error) {
-        DDLogError(@"Failed to enumerate %@: %@", [url path], [error localizedDescription]);
-        return YES;
-    }];
+
+	// The catalogs directory is optional, so a missing one is not an error
+	NSDirectoryEnumerator *catalogsDirEnum = nil;
+	if ([fm fileExistsAtPath:self.catalogsURL.path]) {
+		catalogsDirEnum = [fm enumeratorAtURL:self.catalogsURL includingPropertiesForKeys:keysToget options:(NSDirectoryEnumerationSkipsPackageDescendants | NSDirectoryEnumerationSkipsHiddenFiles) errorHandler:^BOOL(NSURL *url, NSError *error) {
+			DDLogError(@"Failed to enumerate %@: %@", [url path], [error localizedDescription]);
+			return YES;
+		}];
+	} else {
+		DDLogInfo(@"No catalogs directory at %@, skipping catalog file scan", self.catalogsURL.path);
+	}
 	for (NSURL *aCatalogFile in catalogsDirEnum)
 	{
 		NSNumber *isDir;
